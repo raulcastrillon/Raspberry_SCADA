@@ -1,0 +1,16 @@
+[
+    {
+        "authmode": 3,
+        "hidden": false,
+        "rssi": -67,
+        "ssid": "TIGO-5D9D",
+        "channel": 1
+    },
+    {
+        "authmode": 3,
+        "hidden": false,
+        "rssi": -67,
+        "ssid": "On.Going",
+        "channel": 1
+    }
+]

@@ -1,0 +1,81 @@
+from sys import platform
+
+CONFIG = "config.ini"
+
+
+# Obtener la ruta raíz de los archivos estáticos
+def get_root_path():
+    if platform == "esp32":
+        return "data/"
+    return "data/"
+
+
+# Leer archivo de configuración con secciones
+def load_config():
+    config = {}
+    current_section = None
+
+    try:
+        with open(f"{get_root_path()}{CONFIG}", "r") as f:
+            for line in f:
+                line = line.strip()
+                # Ignorar líneas vacías o comentarios
+                if not line or line.startswith("#"):
+                    continue
+
+                # Detectar secciones
+                if line.startswith("[") and line.endswith("]"):
+                    current_section = line[1:-1].strip("'\"\t ")
+                    config[current_section] = {}
+                # Parsear clave=valor dentro de una sección
+                elif "=" in line and current_section:
+                    key, value = line.split("=", 1)
+                    key = key.strip("'\"\t ")
+                    value = value.strip("'\"\t ")
+
+                    # Detectar si es un array (contiene comas)
+                    if value.startswith("[") and value.endswith("]"):
+                        # Remover brackets y dividir por comas
+                        value = value[1:-1]  # quita los []
+                        config[current_section][key] = [
+                            v.strip("'\"\t ") for v in value.split(",")
+                        ]
+                    else:
+                        config[current_section][key] = value
+                else:
+                    raise ValueError(f"Formato inválido en línea: {line}")
+        return config
+    except Exception as e:
+        print("Error leyendo el archivo de configuración:", e)
+        return config
+
+
+# Función para guardar o actualizar una configuración en un archivo .txt
+def update_config(section, key, value):
+    config = load_config()
+    # Actualizar o añadir la clave-valor
+    if section in config:
+        config[section][key] = str(value)
+    else:
+        config[section] = {}
+    config[section][key] = str(value)
+
+    try:
+        with open(f"{get_root_path()}{CONFIG}", "w") as f:
+            for f_section, values in config.items():
+                # Escribir el nombre de la sección
+                f.write(f"[{f_section}]\n")
+                for f_key, f_value in values.items():
+                    # Escribir cada clave=valor
+                    f.write(f"{f_key} = {f_value}\n")
+                f.write("\n")  # Línea en blanco entre secciones
+        print(f"Configuración: {section} -> {key} = {value}")
+    except Exception as e:
+        print("Error guardando la configuración:", e)
+
+def print_config():
+    try:
+        with open(f"{get_root_path()}{CONFIG}", "r") as f:
+            print(f.read())
+    except Exception as e:
+        print("Error reading config file:", e)

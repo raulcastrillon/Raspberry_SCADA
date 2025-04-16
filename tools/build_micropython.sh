@@ -298,9 +298,45 @@ else
                     elif [ -d "$MODULE_SOURCE" ]; then
                         # Es un directorio, copiar todos los archivos Python
                         echo -e "Copiando módulos de directorio ${GREEN}$module_path${NC} al firmware..."
-                        cp -r "$MODULE_SOURCE"/*.py "$BUILD_DIR/micropython/$FREEZE_DIR/" 2>/dev/null || {
-                            echo -e "${RED}No se encontraron archivos .py en $module_path${NC}"
-                        }
+                        # Contar los archivos Python en el directorio
+                        PY_FILE_COUNT=$(find "$MODULE_SOURCE" -name "*.py" | wc -l)
+
+                        echo -e "Número de archivos Python encontrados: ${GREEN}$PY_FILE_COUNT${NC}"
+
+                        # Si hay muchos archivos Python, crear una carpeta con el nombre del directorio
+                        if [ "$PY_FILE_COUNT" -gt 1 ]; then
+                            # Crear directorio destino con el nombre de la carpeta
+                            SOURCE_BASENAME=$(basename "$module_path")
+                            TARGET_DIR="$BUILD_DIR/micropython/$FREEZE_DIR/$SOURCE_BASENAME"
+                            mkdir -p "$TARGET_DIR"
+                            
+                            echo -e "Creando carpeta ${GREEN}$SOURCE_BASENAME${NC} para organizar los múltiples archivos Python..."
+                            
+                            # Copiar archivos Python manteniendo la estructura de directorios
+                            cd "$MODULE_SOURCE" || { 
+                                echo -e "${RED}Error: No se pudo acceder a $MODULE_SOURCE${NC}";
+                                continue;
+                            }
+                            
+                            # Encontrar todos los archivos .py y copiarlos preservando la estructura
+                            find . -name "*.py" | while read -r file; do
+                                # Crear el directorio destino si no existe
+                                dir_path=$(dirname "$file")
+                                if [ "$dir_path" != "." ]; then
+                                    mkdir -p "$TARGET_DIR/$dir_path"
+                                fi
+                                
+                                # Copiar el archivo manteniendo la ruta relativa
+                                cp "$file" "$TARGET_DIR/$file" || {
+                                    echo -e "${RED}Error al copiar $file${NC}"
+                                }
+                                echo -e "Copiado archivo: ${GREEN}$file${NC}"
+                            done
+                        else
+                            cp -r "$MODULE_SOURCE"/*.py "$BUILD_DIR/micropython/$FREEZE_DIR/" 2>/dev/null || {
+                                echo -e "${RED}No se encontraron archivos .py en $module_path${NC}"
+                            }
+                        fi
                     else
                         echo -e "${RED}No se encontró $module_path en el repositorio${NC}"
                     fi
@@ -334,10 +370,15 @@ else
                 
                 if [ -f "$SOURCE_PATH" ]; then
                     # Es un archivo, copiar directamente
-                    echo -e "Copiando archivo ${GREEN}$freeze_path${NC} al firmware..."
-                    cp "$SOURCE_PATH" "$BUILD_DIR/micropython/$FREEZE_DIR/" || {
-                        echo -e "${RED}Error al copiar $freeze_path${NC}"
-                    }
+                    echo -e "Copiando ${PY_FILE_COUNT} archivos Python directamente al directorio de congelación..."
+
+                    find "$SOURCE_PATH" -name "*.py" -exec cp {} "$BUILD_DIR/micropython/$FREEZE_DIR/" \;
+
+                    # Volver al directorio de trabajo
+                    cd "$WORK_DIR" || echo -e "${YELLOW}Advertencia: No se pudo volver al directorio de trabajo${NC}"
+                    
+                    echo -e "Archivos Python de ${GREEN}$freeze_path${NC} copiados al firmware"
+                    
                 elif [ -d "$SOURCE_PATH" ]; then
                     # Es un directorio, copiar todos los archivos Python manteniendo la estructura
                     echo -e "Copiando recursivamente directorio ${GREEN}$freeze_path${NC} al firmware..."

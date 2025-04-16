@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- <ignore> -->
+  <!-- This block of code will be changed automatically. -->
+  <!-- Don't erase the <ignore> </ignore> comments -->
+  <link rel="stylesheet" href="style.css">
+  <!-- </ignore> -->
+</head>
+
+<!-- Don't erase -->
+<!-- <style> -->
+
+<body>
+  <div class="topnav"></div>
+  <div class="ctn">
+    <div class="ctn-form">
+      <fieldset>
+        <legend>Wifi</legend>
+        <h3>SSID:</h3>
+        <select id="combox" onchange="onChangeSelect(this)">
+          <option></option>
+          <option value="customOption">[Hidden Network]</option>
+        </select><input style="display: none;" id="SSID" onchange="onChangeInput(this)" />
+        <h3>Password:</h3>
+        <div class="password-container">
+          <input type="password" id="PASSWORD" placeholder="Password" />
+          <button type="button" class="btn-toggle-password" onclick="togglePasswordVisibility('PASSWORD')">
+            <span id="visibilityIconContainer">
+              <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="#e3e3e3"><path d="m644-428-58-58q9-47-27-88t-93-32l-58-58q17-8 34.5-12t37.5-4q75 0 127.5 52.5T660-500q0 20-4 37.5T644-428Zm128 126-58-56q38-29 67.5-63.5T832-500q-50-101-143.5-160.5T480-720q-29 0-57 4t-55 12l-62-62q41-17 84-25.5t90-8.5q151 0 269 83.5T920-500q-23 59-60.5 109.5T772-302Zm20 246L624-222q-35 11-70.5 16.5T480-200q-151 0-269-83.5T40-500q21-53 53-98.5t73-81.5L56-792l56-56 736 736-56 56ZM222-624q-29 26-53 57t-41 67q50 101 143.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z"/></svg>
+            </span>
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Auxiliary Modem</legend>
+        <select id="AUXMODEM" onchange="onSelectModemChange(this)">
+          <option value="None">None</option>
+          <option value="GSM">GSM</option>
+          <option value="ETHERNET">ETHERNET</option>
+        </select>
+      </fieldset>
+
+      <div id="dynamic_modem"></div>
+
+      <fieldset>
+        <legend>Configuration</legend>
+        <h3>Time Zone:</h3>
+        <select name="ciudad1" size="1" id="TIME_ZONE">
+          <option value="-12.0">(GMT -12:00) Eniwetok, Kwajalein</option>
+          <option value="-11.0">(GMT -11:00) Midway Island, Samoa</option>
+          <option value="-10.0">(GMT -10:00) Hawaii</option>
+          <option value="-9.0">(GMT -9:00) Alaska</option>
+          <option value="-8.0">(GMT -8:00) Pacific Time (US &amp; Canada)</option>
+          <option value="-7.0">(GMT -7:00) Mountain Time (US &amp; Canada)</option>
+          <option value="-6.0">(GMT -6:00) Central Time (US &amp; Canada), Mexico City</option>
+          <option value="-5.0">(GMT -5:00) Eastern Time (US &amp; Canada), Bogota, Lima</option>
+          <option value="-4.0">(GMT -4:00) Atlantic Time (Canada), Caracas, La Paz</option>
+          <option value="-3.5">(GMT -3:30) Newfoundland</option>
+          <option value="-3.0">(GMT -3:00) Brazil, Buenos Aires, Georgetown</option>
+          <option value="-2.0">(GMT -2:00) Mid-Atlantic</option>
+          <option value="-1.0">(GMT -1:00 hour) Azores, Cape Verde Islands</option>
+          <option value="0.0">(GMT) Western Europe Time, London, Lisbon, Casablanca</option>
+          <option value="1.0">(GMT +1:00 hour) Brussels, Copenhagen, Madrid, Paris</option>
+          <option value="2.0">(GMT +2:00) Kaliningrad, South Africa</option>
+          <option value="3.0">(GMT +3:00) Baghdad, Riyadh, Moscow, St. Petersburg</option>
+          <option value="3.5">(GMT +3:30) Tehran</option>
+          <option value="4.0">(GMT +4:00) Abu Dhabi, Muscat, Baku, Tbilisi</option>
+          <option value="4.5">(GMT +4:30) Kabul</option>
+          <option value="5.0">(GMT +5:00) Ekaterinburg, Islamabad, Karachi, Tashkent</option>
+          <option value="5.5">(GMT +5:30) Bombay, Calcutta, Madras, New Delhi</option>
+          <option value="5.75">(GMT +5:45) Kathmandu</option>
+          <option value="6.0">(GMT +6:00) Almaty, Dhaka, Colombo</option>
+          <option value="7.0">(GMT +7:00) Bangkok, Hanoi, Jakarta</option>
+          <option value="8.0">(GMT +8:00) Beijing, Perth, Singapore, Hong Kong</option>
+          <option value="9.0">(GMT +9:00) Tokyo, Seoul, Osaka, Sapporo, Yakutsk</option>
+          <option value="9.5">(GMT +9:30) Adelaide, Darwin</option>
+          <option value="10.0">(GMT +10:00) Eastern Australia, Guam, Vladivostok</option>
+          <option value="11.0">(GMT +11:00) Magadan, Solomon Islands, New Caledonia</option>
+          <option value="12.0">(GMT +12:00) Auckland, Wellington, Fiji, Kamchatka</option>
+        </select>
+
+        <h3>Sampling:</h3>
+        <input type="text" id="SAMPLING_TIME" />
+
+        <h3>Name:</h3>
+        <input type="text" id="DEVICE_NAME" />
+        <h3>API:</h3>
+        <input type="text" id="DEVICE_PASSWORD" />
+      </fieldset>
+
+      <div id="alarms"></div>
+      <!-- Dynamic -->
+      <fieldset>
+        <legend>Admin</legend>
+        <h3>Username:</h3>
+        <input type="text" id="HTTP_USERNAME" placeholder="user" /><br />
+        <h3>Password:</h3>
+        <input type="password" id="HTTP_PASSWORD" placeholder="Password" />
+      </fieldset>
+    </div>
+    <button onclick="saveForm()">Save</button>
+  </div>
+
+  <!-- Don't erase -->
+  <!-- <script> -->
+  <!-- <ignore> -->
+  <!-- This block of code will be changed automatically. -->
+  <!-- Don't erase the <ignore> </ignore> comments -->
+  <script src="script.js"></script>
+  <!-- </ignore> -->
+</body>
+
+</html>
