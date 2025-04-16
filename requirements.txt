@@ -1,0 +1,16 @@
+# Módulos estándar de micropython-lib
+urequests
+logging
+aioble
+
+# Módulos desde GitHub con diferentes formatos
+# Formato: github:usuario/repositorio[@rama][:ruta/al/archivo_o_carpeta]
+github:jczic/MicroDNSSrv@master:microDNSSrv.py
+github:inmcm/micropyGPS@master:micropyGPS.py
+github:miguelgrinberg/microdot@main:src/microdot/microdot.py
+github:glenn20/micropython-esp32-ota@main:mip/ota/
+
+# Módulos locales para congelar (carpetas o archivos individuales)
+# Formato: freeze:ruta/al/archivo_o_carpeta
+# freeze:src/main.py
+# freeze:src/fft
