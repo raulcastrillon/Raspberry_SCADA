@@ -450,13 +450,13 @@ echo -e "${YELLOW}Creando un subconjunto de certificados importantes...${NC}"
 
 # Lista de autoridades de certificación comunes
 COMMON_CAS=(
-  "DigiCert Global Root"
-  "Baltimore CyberTrust Root"
-  "Amazon Root"
-  "GlobalSign Root"
-  "GeoTrust Global"
+  "DigiCert"
+  "Baltimore"
+  "Amazon"
+  "GlobalSign"
+  "GeoTrust"
   "Verisign"
-  "Google Trust Services"
+  "Google"
   "Let's Encrypt"
   "Sectigo"
   "Comodo"
@@ -474,14 +474,27 @@ in_cert=false
 save_current=false
 cert_buffer=""
 cert_name=""
+current_header=""
 
 while IFS= read -r line; do
+    # Verificar si es un encabezado de certificado (línea antes de =====)
+    if [[ "$in_cert" == false && "$save_current" == false  ]]; then
+        current_header="$line"
+            
+        # Comprobar si el encabezado contiene alguna de las CA comunes
+        for ca in "${COMMON_CAS[@]}"; do
+            if [[ "$current_header" == *"$ca"* ]]; then
+                save_current=true
+                cert_name="$current_header"
+                break
+            fi
+        done
+    fi
+
     # Inicio de un nuevo certificado
     if [[ "$line" == "-----BEGIN CERTIFICATE-----" ]]; then
         in_cert=true
-        save_current=false
         cert_buffer="$line"$'\n'
-        cert_name=""
         continue
     fi
     
@@ -493,30 +506,20 @@ while IFS= read -r line; do
             echo -e "Guardando certificado: ${GREEN}$cert_name${NC}"
         fi
         in_cert=false
+        save_current=false
         continue
     fi
     
     # Dentro de un certificado
     if [[ "$in_cert" == true ]]; then
         cert_buffer+="$line"$'\n'
-        
-        # Buscar líneas que contienen "O =" o "CN =" para identificar el CA
-        if [[ "$line" =~ CN[[:space:]]*=[[:space:]]*(.*) || "$line" =~ O[[:space:]]*=[[:space:]]*(.*) ]]; then
-            for ca in "${COMMON_CAS[@]}"; do
-                if [[ "$line" =~ $ca ]]; then
-                    save_current=true
-                    cert_name="${BASH_REMATCH[1]}"
-                    break
-                fi
-            done
-        fi
     fi
 done < "$BUNDLER_PATH"
 
 # Verificar si el archivo resultante contiene certificados
 if [ ! -s "$MINI_BUNDLER_PATH" ]; then
     echo -e "${RED}Error: No se encontraron certificados que coincidan con las CAs especificadas${NC}"
-    echo -e "${YELLOW}Utilizando los primeros 10 certificados como fallback...${NC}"
+    echo -e "${YELLOW}Utilizando los primeros 40 certificados como fallback...${NC}"
     
     # Extraer los primeros 10 certificados como solución de respaldo
     cert_count=0
@@ -533,7 +536,7 @@ if [ ! -s "$MINI_BUNDLER_PATH" ]; then
             cert_count=$((cert_count + 1))
             in_cert=false
             
-            if [[ $cert_count -ge 10 ]]; then
+            if [[ $cert_count -ge 40 ]]; then
                 break
             fi
         elif [[ "$in_cert" == true ]]; then
