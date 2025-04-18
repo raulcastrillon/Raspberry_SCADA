@@ -435,9 +435,139 @@ else
     fi
 fi
 
-# Listar los módulos instalados
-echo -e "\n${YELLOW}Módulos instalados en el directorio de congelación:${NC}"
-ls -la "$BUILD_DIR/micropython/$FREEZE_DIR"
+# Descargar y procesar el bundler SSL
+echo -e "\n${YELLOW}Procesando certificados SSL...${NC}"
+BUNDLER_URL="https://curl.se/ca/cacert.pem"
+BUNDLER_PATH="$BUILD_DIR/cacert.pem"
+MINI_BUNDLER_PATH="$BUILD_DIR/mini_cacert.pem"
+COMPRESSED_BUNDLER_PY="$BUILD_DIR/micropython/$FREEZE_DIR/cacert_compressed.py"
+
+# Descargar el archivo
+curl -o "$BUNDLER_PATH" "$BUNDLER_URL" || { echo -e "${RED}Error al descargar el bundler SSL.${NC}"; exit 1; }
+
+# Extraer un subconjunto de certificados importantes
+echo -e "${YELLOW}Creando un subconjunto de certificados importantes...${NC}"
+
+# Lista de autoridades de certificación comunes
+COMMON_CAS=(
+  "DigiCert Global Root"
+  "Baltimore CyberTrust Root"
+  "Amazon Root"
+  "GlobalSign Root"
+  "GeoTrust Global"
+  "Verisign"
+  "Google Trust Services"
+  "Let's Encrypt"
+  "Sectigo"
+  "Comodo"
+  "Starfield"
+  "Microsoft"
+  "Go Daddy"
+)
+
+# Crear un archivo temporal
+> "$MINI_BUNDLER_PATH"
+
+# Extraer los certificados que queremos mantener
+echo -e "${YELLOW}Extrayendo certificados seleccionados...${NC}"
+in_cert=false
+save_current=false
+cert_buffer=""
+cert_name=""
+
+while IFS= read -r line; do
+    # Inicio de un nuevo certificado
+    if [[ "$line" == "-----BEGIN CERTIFICATE-----" ]]; then
+        in_cert=true
+        save_current=false
+        cert_buffer="$line"$'\n'
+        cert_name=""
+        continue
+    fi
+    
+    # Fin de un certificado
+    if [[ "$line" == "-----END CERTIFICATE-----" && "$in_cert" == true ]]; then
+        cert_buffer+="$line"$'\n'
+        if [[ "$save_current" == true ]]; then
+            echo "$cert_buffer" >> "$MINI_BUNDLER_PATH"
+            echo -e "Guardando certificado: ${GREEN}$cert_name${NC}"
+        fi
+        in_cert=false
+        continue
+    fi
+    
+    # Dentro de un certificado
+    if [[ "$in_cert" == true ]]; then
+        cert_buffer+="$line"$'\n'
+        
+        # Buscar líneas que contienen "O =" o "CN =" para identificar el CA
+        if [[ "$line" =~ CN[[:space:]]*=[[:space:]]*(.*) || "$line" =~ O[[:space:]]*=[[:space:]]*(.*) ]]; then
+            for ca in "${COMMON_CAS[@]}"; do
+                if [[ "$line" =~ $ca ]]; then
+                    save_current=true
+                    cert_name="${BASH_REMATCH[1]}"
+                    break
+                fi
+            done
+        fi
+    fi
+done < "$BUNDLER_PATH"
+
+# Verificar si el archivo resultante contiene certificados
+if [ ! -s "$MINI_BUNDLER_PATH" ]; then
+    echo -e "${RED}Error: No se encontraron certificados que coincidan con las CAs especificadas${NC}"
+    echo -e "${YELLOW}Utilizando los primeros 10 certificados como fallback...${NC}"
+    
+    # Extraer los primeros 10 certificados como solución de respaldo
+    cert_count=0
+    in_cert=false
+    cert_buffer=""
+    
+    while IFS= read -r line; do
+        if [[ "$line" == "-----BEGIN CERTIFICATE-----" ]]; then
+            in_cert=true
+            cert_buffer="$line"$'\n'
+        elif [[ "$line" == "-----END CERTIFICATE-----" && "$in_cert" == true ]]; then
+            cert_buffer+="$line"$'\n'
+            echo "$cert_buffer" >> "$MINI_BUNDLER_PATH"
+            cert_count=$((cert_count + 1))
+            in_cert=false
+            
+            if [[ $cert_count -ge 10 ]]; then
+                break
+            fi
+        elif [[ "$in_cert" == true ]]; then
+            cert_buffer+="$line"$'\n'
+        fi
+    done < "$BUNDLER_PATH"
+    
+    echo -e "${GREEN}Se han guardado los primeros $cert_count certificados como fallback${NC}"
+fi
+
+# Comprimir el archivo reducido y convertirlo en bytearray
+echo -e "${YELLOW}Generando archivo Python con el subconjunto de certificados comprimidos...${NC}"
+
+# Calcular tamaño antes y después
+ORIGINAL_SIZE=$(wc -c < "$BUNDLER_PATH")
+MINI_SIZE=$(wc -c < "$MINI_BUNDLER_PATH")
+REDUCTION=$(( 100 - (MINI_SIZE * 100 / ORIGINAL_SIZE) ))
+
+echo -e "${GREEN}Tamaño original: ${ORIGINAL_SIZE} bytes${NC}"
+echo -e "${GREEN}Tamaño reducido: ${MINI_SIZE} bytes${NC}"
+echo -e "${GREEN}Reducción: ${REDUCTION}%${NC}"
+
+# Generar Python con el contenido comprimido
+echo "# Certificados SSL importantes" > "$COMPRESSED_BUNDLER_PY"
+echo "# Reducidos al ${REDUCTION}% del tamaño original" >> "$COMPRESSED_BUNDLER_PY"
+echo "bundler_ssl = bytearray(" >> "$COMPRESSED_BUNDLER_PY"
+
+# Comprimir y convertir a hexadecimal con un enfoque más ligero
+gzip -c "$MINI_BUNDLER_PATH" | hexdump -v -e '1/1 "0x%02x, "' >> "$COMPRESSED_BUNDLER_PY"
+
+# Cerrar el array
+echo ")" >> "$COMPRESSED_BUNDLER_PY"
+
+echo -e "${GREEN}Archivo Python generado: ${COMPRESSED_BUNDLER_PY}${NC}"
 
 # Ir al directorio esp32
 cd "$BUILD_DIR/micropython/ports/esp32" || { echo -e "${RED}No se pudo acceder al directorio ports/esp32.${NC}"; exit 1; }
