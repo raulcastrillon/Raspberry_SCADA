@@ -57,7 +57,8 @@ fi
 python3 -m venv "$BUILD_DIR/venv" || { echo -e "${RED}No se pudo crear el entorno virtual.${NC}"; exit 1; }
 source "$BUILD_DIR/venv/bin/activate" || { echo -e "${RED}No se pudo activar el entorno virtual.${NC}"; exit 1; }
 pip install --upgrade pip
-pip install esptool pyparsing mpremote
+pip install --upgrade certifi
+pip install esptool pyparsing mpremote click
 
 cd "$BUILD_DIR" || { echo -e "${RED}No se pudo acceder al directorio de construcción.${NC}"; exit 1; }
 
@@ -68,7 +69,7 @@ echo -e "\n${YELLOW}Configurando para ESP32 con SpiRAM...${NC}"
 if [ -d "$HOME/esp/v5.4.1/esp-idf" ]; then
     export ESPIDF="$HOME/esp/v5.4.1/esp-idf"
 elif [ -d "$HOME/esp/esp-idf" ]; then
-    export ESPIDF="/esp/esp-idf"
+    export ESPIDF="$HOME/esp/esp-idf"
 elif [ -d "/opt/esp/idf" ]; then
     export ESPIDF="/opt/esp/idf"
 elif [ -d "$IDF_PATH" ]; then
@@ -76,49 +77,42 @@ elif [ -d "$IDF_PATH" ]; then
 else
     echo -e "${YELLOW}No se encontró ESP-IDF automáticamente.${NC}"
     
-    # Pedir al usuario que introduzca la ruta
-    read -p "${YELLOW}Por favor, introduce la ruta completa a ESP-IDF: " USER_IDF_PATH
-    
-    if [ -d "$USER_IDF_PATH" ]; then
-        export ESPIDF="$USER_IDF_PATH"
+    # Preguntar al usuario si desea instalar ESP-IDF
+    read -p "¿Desea instalar ESP-IDF automáticamente? (s/n): " INSTALL_IDF
+    if [ "$INSTALL_IDF" = "s" ]; then
+        echo -e "${YELLOW}Instalando ESP-IDF...${NC}"
+        mkdir -p "$HOME/esp"
+        cd "$HOME/esp" || { echo -e "${RED}No se pudo crear el directorio $HOME/esp.${NC}"; exit 1; }
+        
+        # Descargar ESP-IDF
+        git clone --recursive https://github.com/espressif/esp-idf.git || { echo -e "${RED}Error al clonar ESP-IDF.${NC}"; exit 1; }
+        cd esp-idf || { echo -e "${RED}No se pudo acceder al directorio esp-idf.${NC}"; exit 1; }
+        
+        # Configurar la versión recomendada
+        git checkout v5.4.1 || { echo -e "${RED}Error al cambiar a la versión v5.4.1.${NC}"; exit 1; }
+        git submodule update --init --recursive || { echo -e "${RED}Error al inicializar submódulos de ESP-IDF.${NC}"; exit 1; }
+        
+        # Ejecutar el script de instalación
+        ./install.sh || { echo -e "${RED}Error al ejecutar el script de instalación de ESP-IDF.${NC}"; exit 1; }
+        
+        export ESPIDF="$HOME/esp/esp-idf"
+        echo -e "${GREEN}ESP-IDF instalado correctamente en: $ESPIDF${NC}"
     else
-        echo -e "${RED}La ruta proporcionada no existe. No se utilizará ESP-IDF.${NC}"
-        echo -e "${YELLOW}Intentando compilar sin ESP-IDF específico...${NC}"
+        echo -e "${RED}ESP-IDF no está instalado. No se puede continuar.${NC}"
+        exit 1
     fi
 fi
 
+# Configurar el entorno ESP-IDF si existe el script export.sh
 if [ -n "$ESPIDF" ] && [ -d "$ESPIDF" ]; then
     echo -e "${GREEN}Usando ESP-IDF en: ${ESPIDF}${NC}"
-    
-    # Configurar el entorno ESP-IDF si existe el script export.sh
     if [ -f "$ESPIDF/export.sh" ]; then
         echo -e "${YELLOW}Configurando entorno ESP-IDF...${NC}"
-        # Guardar el entorno actual
-        OLD_PATH=$PATH
-        # Configurar el entorno IDF de forma completa (no silenciada para poder ver errores)
         source "$ESPIDF/export.sh"
-        
-        # Verificar que idf.py está disponible
-        if ! command -v idf.py &> /dev/null; then
-            echo -e "${RED}Error: idf.py no está disponible después de cargar el entorno ESP-IDF.${NC}"
-            echo -e "${YELLOW}Comprobando la estructura del ESP-IDF...${NC}"
-            # Comprobar si existe directamente en la carpeta ESP-IDF
-            if [ -f "$ESPIDF/tools/idf.py" ]; then
-                echo -e "${YELLOW}Encontrado idf.py en $ESPIDF/tools/, añadiendo al PATH...${NC}"
-                export PATH="$ESPIDF/tools:$PATH"
-            else
-                echo -e "${RED}No se pudo encontrar idf.py. Esto puede afectar la compilación.${NC}"
-            fi
-        else
-            echo -e "${GREEN}idf.py encontrado en: $(which idf.py)${NC}"
-        fi
-        
-        # Verificar la versión de ESP-IDF
-        echo -e "${YELLOW}ESP-IDF versión:${NC}"
-        python -c "import os; exec(open(os.path.join('$ESPIDF','tools/idf_py_actions/tools.py')).read()); print(IDF_VERSION)" 2>/dev/null || echo -e "${YELLOW}No se pudo determinar la versión de ESP-IDF${NC}"
     fi
 else
-    echo -e "${YELLOW}Compilando sin especificar ESP-IDF. Esto podría funcionar si ESP-IDF está en el PATH.${NC}"
+    echo -e "${RED}No se pudo configurar ESP-IDF. Verifique la instalación.${NC}"
+    exit 1
 fi
 
 # Clonar MicroPython si no existe
