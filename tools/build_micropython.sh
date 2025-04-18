@@ -18,6 +18,10 @@ BUILD_DIR="${WORK_DIR}/../build"
 FIRMWARE_DIR="${BUILD_DIR}/firmware"
 FREEZE_DIR="ports/esp32/modules"
 
+GIT_HASH=$(git rev-parse --short HEAD) || { echo -e "${RED}Error al obtener el hash del commit.${NC}"; exit 1; }
+echo -e "${GREEN}Hash del commit: ${GIT_HASH}${NC}"
+
+
 # Verificar si ya existe el directorio de compilación
 if [ -d "$BUILD_DIR" ]; then
     echo -e "${YELLOW}El directorio de compilación ya existe.${NC}"
@@ -155,6 +159,7 @@ cd ports/esp32 || { echo -e "${RED}No se pudo acceder al directorio ports/esp32.
 echo -e "\n${YELLOW}Inicializando submódulos de ESP32...${NC}"
 make submodules || { echo -e "${RED}Error al inicializar submódulos de ESP32.${NC}"; exit 1; }
 
+
 ESP32_DIR="${BUILD_DIR}/micropython/ports/esp32/boards/ESP32_GENERIC"
 
 # Archivo de configuración personalizado para sdkconfig
@@ -162,12 +167,16 @@ cat > $ESP32_DIR/sdkconfig.16mb << 'EOL'
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_16mb.csv"
+CONFIG_MBEDTLS_SSL_MAX_CONTENT_LEN=16384
+CONFIG_MBEDTLS_TLS_ENABLED=y
+CONFIG_MBEDTLS_TLS_CLIENT=y
+CONFIG_MBEDTLS_TLS_SERVER=y
 EOL
 
 # Archivo de configuración personalizado para sdkconfig
-cat > $ESP32_DIR/mpconfigvariant_16MB.cmake << 'EOL'
+cat > $ESP32_DIR/mpconfigvariant_16MB.cmake << EOL
 set(SDKCONFIG_DEFAULTS
-    ${SDKCONFIG_DEFAULTS}
+    \${SDKCONFIG_DEFAULTS}
     boards/ESP32_GENERIC/sdkconfig.ota
     boards/ESP32_GENERIC/sdkconfig.16mb
     boards/sdkconfig.spiram
@@ -184,22 +193,22 @@ set(MICROPY_PY_ULAB_NUMERICAL (1))
 set(MICROPY_PY_ULAB_POLY (1))
 
 # Incluir ulab en el build (agregar directorios a incluir)
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../lib/ulab/code)
+list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../lib/ulab/code)
 
 list(APPEND MICROPY_DEF_BOARD
-    MICROPY_HW_BOARD_NAME="FRACTTAL SENSE"
+    MICROPY_HW_BOARD_NAME="FRACTTAL MPY ${GIT_HASH}"
 )
 EOL
 
 # Crear archivo de particiones para OTA
 cat > partitions_16mb.csv << 'EOL'
 # Nombre,   Tipo, SubTipo, Offset,   Tamaño, Flags
-nvs,      data, nvs,     0x9000,   0x4000,
-otadata,  data, ota,     0xd000,   0x2000,
-phy_init, data, phy,     0xf000,   0x1000,
-ota_0,    app,  ota_0,   0x10000,  0x270000,
-ota_1,    app,  ota_1,   0x280000, 0x270000,
-vfs,      data, fat,     0x4f0000, 0xb10000,
+nvs,      data, nvs,     0x9000,   16K,
+otadata,  data, ota,     0xd000,   8K,
+phy_init, data, phy,     0xf000,   4K,
+ota_0,    app,  ota_0,   0x10000,  5M,
+ota_1,    app,  ota_1,   0x510000, 5M,
+vfs,      data, fat,     0xa10000, 6080K,
 EOL
 
 # Compilar el firmware
