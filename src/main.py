@@ -94,7 +94,3 @@ async def main():
         await create_tasks(mode)
         print("Reiniciando tareas...")
         await asyncio.sleep(2)
-
-
-# Inicia el bucle principal
-asyncio.run(main())

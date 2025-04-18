@@ -593,6 +593,24 @@ fi
 echo -e "\n${YELLOW}Copiando firmware a la carpeta de salida...${NC}"
 cp build-ESP32_GENERIC-16MB/firmware.bin "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin"
 
+# Calcular el SHA-256 del archivo
+sha=$(sha256sum "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin" | awk '{ print $1 }')
+
+# Obtener el tamaño del archivo
+length=$(stat -f "%z" "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin")
+
+# Formar el JSON
+json=$(cat <<EOF
+{
+  "firmware": "firmware_$(date +"%Y%m%d").bin",
+  "sha": "$sha",
+  "length": $length
+}
+EOF
+)
+
+echo "$json" > "$FIRMWARE_DIR/ota.json"
+
 # Salida
 echo -e "\n${GREEN}Compilación completada con éxito!${NC}"
 echo -e "${GREEN}El firmware está disponible en:${NC} ${FIRMWARE_DIR}/firmware_$(date +"%Y%m%d").bin"
