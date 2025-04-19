@@ -1,10 +1,6 @@
 from .sensor import Sensor
 from libs.app.measurement import Measurement
-
-try:
-    from machine import Pin
-except ModuleNotFoundError:
-    from unix.machine import Pin
+from machine import Pin
 
 
 class DigitalInput(Sensor):

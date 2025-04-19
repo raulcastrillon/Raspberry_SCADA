@@ -1,17 +1,6 @@
-# This module is responsible for sending AT commands to the modem
-try:
-    import machine
-    import asyncio
-    import time
-except ImportError:
-    import unix.machine as machine
-    import unix.micropython as micropython  # for @micropython.native stub
-
-    asyncio = micropython.patch_asyncio()
-    time = micropython.patch_time()
-
-    ticks_ms = time.ticks_ms
-    ticks_diff = time.ticks_diff
+import machine
+import asyncio
+import time
 
 
 class Command:

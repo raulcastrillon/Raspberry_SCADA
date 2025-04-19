@@ -3,7 +3,7 @@ from time import time
 
 class Measurement:
     THRESHOLD_TIMEOUT = 2
-    
+
     class IoType:
         INVALID = 0
         DI_LOGIC_STATUS = 1
@@ -12,7 +12,7 @@ class Measurement:
     class ThresholdStatus:
         OUT_OF_RANGE = 0
         IN_RANGE = 1
-    
+
     def __init__(
         self,
         channel,
@@ -65,7 +65,7 @@ class Measurement:
             return value
         if self._last_error_time + self._error_timeout < time():
             self.type = Measurement.IoType.INVALID
-       
+
         return None
 
     def _run_callback(self, status: ThresholdStatus):
@@ -83,7 +83,7 @@ class Measurement:
             self._threshold_error_timeout = time() + Measurement.THRESHOLD_TIMEOUT
             self._run_callback(Measurement.ThresholdStatus.IN_RANGE)
             return
-        
+
         if self._threshold_error_timeout < time():
             self._run_callback(Measurement.ThresholdStatus.OUT_OF_RANGE)
 

@@ -1,4 +1,4 @@
-from . import BaseModel
+from libs.models.base_model import BaseModel
 from libs.app.sensor import Sensor
 from libs.app.measurement import Measurement
 from random import random

@@ -1,10 +1,7 @@
 from .sensor import Sensor
 from libs.app.measurement import Measurement
 
-try:
-    from machine import Pin, I2C
-except ModuleNotFoundError:
-    from unix.machine import Pin, I2C
+from machine import Pin, I2C
 
 
 class SHT30(Sensor):
@@ -41,7 +38,6 @@ class SHT30(Sensor):
 
         self.tem_measurement.update(temperature)
         self.hum_measurement.update(humidity)
-
 
     async def config_async(self, settings=None):
         return True

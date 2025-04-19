@@ -1,18 +1,13 @@
 import asyncio
+import network
 
 from libs.app.config import load_config
 from libs.driver.quetel import QuectelEC25
 from libs.driver.w5500 import get_W5500
 from libs.app.utils import update_ntp_time
 
-try:
-    import network
 
-    IP = "0.0.0.0"
-except ImportError:
-    from unix.network import network
-
-    IP = "127.0.0.1"
+IP = "0.0.0.0"
 
 
 class _NetworkManager:

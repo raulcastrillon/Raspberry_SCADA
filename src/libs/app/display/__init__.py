@@ -1,4 +1,3 @@
-
 from libs.app.config import load_config
 from libs.driver.nextion import Nextion
 
@@ -9,7 +8,7 @@ BTN_OTA = "f"
 BTN_SEND_DATA = "o"
 BTN_RESET = "r"
 
-PAGE_CONFIG = "conect" # Error de pantalla
+PAGE_CONFIG = "conect"  # Error de pantalla
 PAGE_EVENT_CONFIG = "connect"
 PAGE_NETWORK = "network"
 PAGE_MAIN = "main"

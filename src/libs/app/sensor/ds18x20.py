@@ -2,14 +2,9 @@ import asyncio
 from .sensor import Sensor
 from libs.app.measurement import Measurement
 
-try:
-    import machine
-    import onewire as ow
-    import ds18x20 as ds
-except ImportError:
-    import unix.machine as machine
-    import mock.onewire as ow
-    import mock.ds18x20 as ds
+import machine
+import onewire as ow
+import ds18x20 as ds
 
 
 class DS18X20(Sensor):
@@ -21,10 +16,10 @@ class DS18X20(Sensor):
     async def read_async(self):
         if not self.ds:
             return []
-        
+
         try:
             self.ds.convert_temp()
-        
+
             # this delay is necessary for the conversion to take place
             await asyncio.sleep(0.75)
             if self.roms:
@@ -32,8 +27,6 @@ class DS18X20(Sensor):
         except Exception as e:
             if self.roms:
                 self.measurements[0].update(None)
-
-
 
     async def config_async(self, settings=None):
         dat = machine.Pin(self.data_pin)

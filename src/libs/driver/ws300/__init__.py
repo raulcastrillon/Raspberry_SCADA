@@ -3,7 +3,7 @@ import aioble
 from bluetooth import UUID
 import struct
 import math
-from fft.fft import compute_fft, plot_spectrum_ascii, rms_global, guardar_csv
+from fft.fft import compute_fft, plot_spectrum_ascii, rms_global
 from ulab import numpy as np
 
 
@@ -406,8 +406,3 @@ async def main():
         # Asegurar la desconexión
         if "ws300" in locals() and ws300.connection:
             await ws300.disconnect()
-
-
-# Ejecutar el loop de eventos
-if __name__ == "__main__":
-    asyncio.run(main())

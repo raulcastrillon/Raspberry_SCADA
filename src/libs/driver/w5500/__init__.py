@@ -1,10 +1,6 @@
-try:
-    import machine
-    import network
-    from libs.app.config import load_config
-except ImportError:
-    import unix.machine as machine
-    import unix.network as network
+import machine
+import network
+from libs.app.config import load_config
 
 
 def get_W5500():
