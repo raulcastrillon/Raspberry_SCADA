@@ -5,13 +5,13 @@ from libs.app.utils import get_local_time
 from libs.app.display import PAGE_MAIN, display
 from libs.app.network import network_manager
 from libs.models import BaseModel
-from .Task_Base import Task_Base
+from .TaskBase import TaskBase
 
 GENERAL = "general"
 REPORTING_PERIOD = "reporting_period"
 
 
-class IoTask(Task_Base):
+class IoTask(TaskBase):
     def __init__(self, model: BaseModel):
         super().__init__("io", "Read sensors and update display")
 

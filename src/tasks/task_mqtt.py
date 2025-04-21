@@ -7,7 +7,7 @@ from libs.app.display import display, BTN_SEND_DATA
 from libs.app.measurement import Measurement
 from libs.app.utils import get_utc_time
 from libs.models import BaseModel
-from tasks.Task_Base import Task_Base
+from tasks.TaskBase import TaskBase
 from time import time
 
 GENERAL = "general"
@@ -45,7 +45,7 @@ class RealtimeData:
         self.timestamp = time()
 
 
-class TaskMqtt(Task_Base):
+class TaskMqtt(TaskBase):
     def __init__(self, model: BaseModel | None = None):
         super().__init__("TaskMqtt", "Handle MQTT connection")
         self.model = model
@@ -100,7 +100,10 @@ class TaskMqtt(Task_Base):
         utc = get_utc_time()
         measurements = self.model.get_measurements()
         data = {
-            "time": f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z",
+            "time": (
+                f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}"
+                f"T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"
+            ),
             "measurements": [
                 [m.channel, m.type, m.value if is_manual else m.average()]
                 for m in measurements

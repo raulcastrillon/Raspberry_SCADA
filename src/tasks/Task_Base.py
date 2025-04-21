@@ -1,7 +1,7 @@
 import asyncio
 
 
-class Task_Base:
+class TaskBase:
     def __init__(self, name, description):
         self.name = name
         self.description = description

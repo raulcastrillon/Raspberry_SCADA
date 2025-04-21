@@ -1,6 +1,6 @@
 from libs.app.sensor.sensor import Sensor
 from machine import I2C, Pin
-from libs.driver.ads1x15 import ADS1015
+from ads1x15 import ADS1015
 from libs.app.measurement import Measurement
 
 
@@ -59,8 +59,12 @@ class Ultrasound(Sensor):
                 self.porcentage_measurement.update(percentage)
 
                 print(
-                    f"Raw: {raw}, V: {voltage:.3f}V -> Dist: {distance:.3f}m -> "
-                    f"Level: {level:.3f}m -> Vol: {volume:.3f}m³ -> %: {percentage:.2f}%"
+                    (
+                        f"Raw: {raw}, V: {voltage:.3f}"
+                        f"V -> Dist: {distance:.3f}m -> "
+                        f"Level: {level:.3f}m -> "
+                        f"Vol: {volume:.3f}m³ -> %: {percentage:.2f}%"
+                    )
                 )
             return self.get_measurements()
         except Exception as e:

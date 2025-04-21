@@ -1,5 +1,5 @@
 import asyncio
-from tasks.Task_Base import Task_Base
+from tasks.TaskBase import TaskBase
 from libs.app.config import load_config, update_config
 
 # taken from https://github.com/glenn20/micropython-esp32-ota.git
@@ -7,7 +7,7 @@ import ota.update
 import ota.status
 
 
-class OtaTask(Task_Base):
+class OtaTask(TaskBase):
     def __init__(self, on_start_update_process=None, on_finish_update_process=None):
         super().__init__("OtaTask", "OTA Update Task")
         self.on_start_update_process = on_start_update_process

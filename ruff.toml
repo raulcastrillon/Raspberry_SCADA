@@ -1,12 +1,13 @@
 
 src = ["src"]
-line-length = 88
+line-length = 120
 indent-width = 4
 
 target-version = "py37"
 
 [lint]
-select = ["E", "W"]
+select = ["E", "W", "F", "N"]
+ignore = ["E731"]
 
 [format]
 quote-style = "double"

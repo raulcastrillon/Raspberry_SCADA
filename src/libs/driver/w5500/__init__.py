@@ -3,7 +3,7 @@ import network
 from libs.app.config import load_config
 
 
-def get_W5500():
+def get_w5500():
     # W5500
     w5500_config = load_config().get("w5500", {})
     spi_num = int(w5500_config.get("spi_num", 2))

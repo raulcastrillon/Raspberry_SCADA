@@ -1,5 +1,3 @@
-from sys import platform
-
 CONFIG = "config.ini"
 
 

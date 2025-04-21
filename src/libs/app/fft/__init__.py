@@ -58,7 +58,7 @@ def pad_to_next_pow2(signal):
 
 def rms_global(signal, fs=1000):
     # 1. Parámetros
-    DT = 1 / fs
+    dt = 1 / fs
 
     # 2. Asegurarse de que la señal es un array de numpy
     aceleracion = np.array(signal)
@@ -66,7 +66,7 @@ def rms_global(signal, fs=1000):
     # 4. Integrar para obtener velocidad en m/s
     velocidad = np.zeros(len(aceleracion))
     for i in range(1, len(aceleracion)):
-        velocidad[i] = velocidad[i - 1] + aceleracion[i] * DT
+        velocidad[i] = velocidad[i - 1] + aceleracion[i] * dt
 
     # 5. Calcular RMS de la velocidad
     return np.sqrt(np.mean(velocidad**2))

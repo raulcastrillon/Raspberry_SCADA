@@ -1,4 +1,3 @@
-import sys
 from pathlib import Path
 from css_html_js_minify import html_minify  # Changed import
 from csscompressor import compress as css_compress

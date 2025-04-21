@@ -24,14 +24,14 @@ class DS18X20(Sensor):
             await asyncio.sleep(0.75)
             if self.roms:
                 self.measurements[0].update(self.ds.read_temp(self.roms[0]))
-        except Exception as e:
+        except Exception:
             if self.roms:
                 self.measurements[0].update(None)
 
     async def config_async(self, settings=None):
         dat = machine.Pin(self.data_pin)
         self.ds = ds.DS18X20(ow.OneWire(dat))
-        self._add_measurement(Measurement(1, f"°C"))
+        self._add_measurement(Measurement(1, "°C"))
         self.roms = self.ds.scan()
         print("found devices:", self.roms)
         return True if self.roms else False

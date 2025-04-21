@@ -3,7 +3,7 @@ from libs.models.base_model import BaseModel
 from libs.app.sensor.analog_input import Analog
 
 
-class Analog_sensor(BaseModel):
+class AnalogSensor(BaseModel):
     def __init__(self):
         super().__init__()
         self.analog_input = None  # Initialize the Analog sensor as None

@@ -49,7 +49,8 @@ class Analog(Sensor):
                 value = self.sensor_value(current)  # Calculate the physical value
                 measurement.update(value)
                 print(
-                    f"Channel {channel + 1}: Raw: {raw}, V: {volts:.3f}V -> Current: {current:.3f}mA -> Value: {value:.3f}"
+                    f"Channel {channel + 1}: Raw: {raw}, V: {volts:.3f}V -> "
+                    f"Current: {current:.3f}mA -> Value: {value:.3f}"
                 )
             return self.get_measurements()
 

@@ -24,7 +24,7 @@ async def index(_):
     return send_file(f"{get_root_path()}www/index.html")
 
 
-@app.route("/<re:.*\.(js|css|ico)$:path>")
+@app.route("/<re:.*\.(js|css|ico)$:path>")  # noqa: W605
 async def static(_, path):
     if ".." in path:
         # directory traversal is not allowed
@@ -84,28 +84,28 @@ async def get_config(_):
 @app.post("/config")
 async def config(request):
     # if request.method == "POST":
-    cData = request.json
+    c_data = request.json
 
-    if "wifi" in cData:
-        update_config("wifi", "ssid", cData["wifi"]["ssid"])
-        update_config("wifi", "password", cData["wifi"]["password"])
+    if "wifi" in c_data:
+        update_config("wifi", "ssid", c_data["wifi"]["ssid"])
+        update_config("wifi", "password", c_data["wifi"]["password"])
 
-    if "gsm" in cData:
-        update_config("lte_ppp", "apn", cData["gsm"]["apn"])
-        update_config("lte_ppp", "user", cData["gsm"]["user"])
-        update_config("lte_ppp", "password", cData["gsm"]["password"])
+    if "gsm" in c_data:
+        update_config("lte_ppp", "apn", c_data["gsm"]["apn"])
+        update_config("lte_ppp", "user", c_data["gsm"]["user"])
+        update_config("lte_ppp", "password", c_data["gsm"]["password"])
 
-    if "ethernet" in cData:
-        update_config("ethernet", "mac", cData["ethernet"]["mac"])
-        update_config("ethernet", "local_ip", cData["ethernet"]["local_ip"])
-        update_config("ethernet", "mask", cData["ethernet"]["mask"])
-        update_config("ethernet", "dns", cData["ethernet"]["dns"])
-        update_config("ethernet", "gateway", cData["ethernet"]["gateway"])
-        update_config("ethernet", "use_local_ip", cData["ethernet"]["use_local_ip"])
+    if "ethernet" in c_data:
+        update_config("ethernet", "mac", c_data["ethernet"]["mac"])
+        update_config("ethernet", "local_ip", c_data["ethernet"]["local_ip"])
+        update_config("ethernet", "mask", c_data["ethernet"]["mask"])
+        update_config("ethernet", "dns", c_data["ethernet"]["dns"])
+        update_config("ethernet", "gateway", c_data["ethernet"]["gateway"])
+        update_config("ethernet", "use_local_ip", c_data["ethernet"]["use_local_ip"])
 
-    update_config("general", "device_name", cData.get("device_name", ""))
-    update_config("general", "api_key", cData.get("device_password", ""))
-    update_config("general", "reporting_period", cData.get("sampling_time", 3600))
+    update_config("general", "device_name", c_data.get("device_name", ""))
+    update_config("general", "api_key", c_data.get("device_password", ""))
+    update_config("general", "reporting_period", c_data.get("sampling_time", 3600))
 
     return {"success": True}
 
@@ -115,7 +115,7 @@ async def start_web_server(host, port=80, debug=False):
     await app.start_server(host=host, port=port, debug=debug)
 
 
-def stationMode():
+def station_mode():
     global networks
 
     # Configure ESP32 in Station mode
@@ -152,7 +152,7 @@ def stationMode():
     sta.active(False)  # Deactivate station mode
 
 
-def accessPoint():
+def access_point():
     global mac, ip, subnet_mask, gateway, dns_server, ssid, password
 
     ap = network.WLAN(network.AP_IF)
@@ -183,9 +183,9 @@ def update_display():
 
 
 def setup_access_point():
-    stationMode()
+    station_mode()
     time.sleep(4)
-    accessPoint()
+    access_point()
     # Display
     display.on_page(PAGE_NETWORK, update_display)
 

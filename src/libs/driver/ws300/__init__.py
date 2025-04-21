@@ -81,13 +81,12 @@ class WS300Device:
             # Escribir la configuración
             read_rate = struct.pack("<B", 1)  # in hours, 0 = Never
             g_mode = struct.pack("<B", 2)  # 0: 8g, 1: 16g, 2: 32g, 3: 64g
-            freq_mode = struct.pack(
-                "<B", 5
-            )  # 0: 400hz, 1: 800hz, 2: 1600hz, 3: 3200hz, 4: 6400hz, 5: 12800hz, 6: 25600hz
+            # 0: 400hz, 1: 800hz, 2: 1600hz, 3: 3200hz
+            # 4: 6400hz, 5: 12800hz, 6: 25600hz
+            freq_mode = struct.pack("<B", 5)
             coupling = struct.pack("<B", 0)  # 0: AC, 1: DC
-            num_samples = struct.pack(
-                "<I", 12800
-            )  # Number of samples in a reading (1600, 3200, 6400, 12800, 25600, 51200, 64000)
+            # Num of samples in a reading (1600, 3200, 6400, 12800, 25600, 51200, 64000)
+            num_samples = struct.pack("<I", 12800)
 
             await config_char.write(
                 read_rate + g_mode + freq_mode + coupling + num_samples
@@ -322,10 +321,10 @@ class WS300Device:
                     print("Frecuencia (Hz) | Magnitud")
                     print("-" * 30)
 
-                    # # Ignorar la componente DC (frecuencia cero)
+                    # Ignorar la componente DC (frecuencia cero)
                     magnitude[0] = 0
 
-                    # # Copiar magnitudes para poder modificarlas durante la búsqueda de picos
+                    # Copiar magnitudes para evitar modificar la original
                     mag_for_peaks = magnitude.copy()
 
                     for i in range(10):

@@ -3,7 +3,7 @@ import network
 
 from libs.app.config import load_config
 from libs.driver.quetel import QuectelEC25
-from libs.driver.w5500 import get_W5500
+from libs.driver.w5500 import get_w5500
 from libs.app.utils import update_ntp_time
 
 
@@ -22,7 +22,7 @@ class _NetworkManager:
     def __init__(self):
         print("Inicializando NetworkManager")
         try:
-            self.ethernet = network.LAN(**get_W5500())
+            self.ethernet = network.LAN(**get_w5500())
         except Exception as e:
             print("Error inicializando Ethernet:", e)
             self.ethernet = None
