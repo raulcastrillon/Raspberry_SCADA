@@ -16,8 +16,8 @@ class Command:
     async def _execute_at_command(
         self,
         command,
-        excpected_end,
-        timeout=0.1,
+        expected_end,
+        timeout_sec=0.1,
         end_cmd="\r\n",
     ):
         # Execute the AT command
@@ -25,10 +25,10 @@ class Command:
 
         print("Send:", command)
         await asyncio.sleep_ms(100)
-        response = await self._read_response(excpected_end, timeout, end_cmd)
+        response = await self._read_response(expected_end, timeout_sec, end_cmd)
         return response
 
-    async def _read_response(self, excpected_end, timeout_sec, end_cmd="\r\n"):
+    async def _read_response(self, expected_end, timeout_sec, end_cmd="\r\n"):
         timeout_ms = timeout_sec * 1000
         start = time.ticks_ms()
         line = b""
@@ -40,8 +40,12 @@ class Command:
                 line_str = line.decode("utf-8")
 
             # If we had a pre-end, do we have the expected end?
-            if excpected_end and line_str == f"{excpected_end}{end_cmd}":
+            if expected_end and line_str == f"{expected_end}{end_cmd}":
                 print("Detected exact end")
+                break
+
+            if "ERROR" in line_str:
+                print("Detected ERROR")
                 break
 
             await asyncio.sleep_ms(10)  # Small delay to prevent busy waiting

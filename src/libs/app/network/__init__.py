@@ -2,7 +2,7 @@ import asyncio
 import network
 
 from libs.app.config import load_config
-from libs.driver.quetel import QuectelEC25
+from libs.driver.quectel import QuectelEC25
 from libs.driver.w5500 import get_w5500
 from libs.app.utils import update_ntp_time
 

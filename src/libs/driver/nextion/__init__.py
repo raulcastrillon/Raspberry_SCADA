@@ -1,4 +1,3 @@
-# Instantiate the micropyGPS object
 import machine
 import time
 from libs.driver.command import Command
