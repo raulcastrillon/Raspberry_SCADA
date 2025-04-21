@@ -5,5 +5,8 @@ indent-width = 4
 
 target-version = "py37"
 
+[lint]
+select = ["E", "W"]
+
 [format]
 quote-style = "double"

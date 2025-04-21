@@ -76,8 +76,8 @@ class TaskMqtt(Task_Base):
             f"{mqtt_config.get(REAL_TIME_TOPIC, 'realtime')}/{api_key}"
         )
         self.report_topic = f"{mqtt_config.get(REPORT_TOPIC, 'report')}/{api_key}"
-        self.sub_topic = f"{mqtt_config.get(SUB_TOPIC, "commands")}/{api_key}"
-        self.status_topic = f"{mqtt_config.get(STATUS_TOPIC, "status")}/{api_key}"
+        self.sub_topic = f"{mqtt_config.get(SUB_TOPIC, 'commands')}/{api_key}"
+        self.status_topic = f"{mqtt_config.get(STATUS_TOPIC, 'status')}/{api_key}"
 
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.verify_mode = ssl.CERT_NONE
@@ -135,22 +135,25 @@ class TaskMqtt(Task_Base):
 
         # if message_list:
         #     self.mqttc.publish(self.realtime_topic, ujson.dumps(message_list))
-        
+
         # Track last time realtime data was sent
         current_time = time()
-        if not hasattr(self, 'last_realtime_send') or current_time - self.last_realtime_send >= 5:
+        if (
+            not hasattr(self, "last_realtime_send")
+            or current_time - self.last_realtime_send >= 5
+        ):
             message_list = [
-            {
-                "channel": m.channel,
-                "value": m.value,
-            }
-            for m in self.model.get_measurements()
+                {
+                    "channel": m.channel,
+                    "value": m.value,
+                }
+                for m in self.model.get_measurements()
             ]
 
             if message_list:
                 print("Sending realtime data:", message_list)
                 self.mqttc.publish(self.realtime_topic, ujson.dumps(message_list))
-            
+
             # Update last send time
             self.last_realtime_send = current_time
 
@@ -246,11 +249,9 @@ class TaskMqtt(Task_Base):
         await self._setup_credentials_()
         await self._setup_mqtt_()
 
-
         self.last_realtime_send = time()
 
         while True:
-
             if self.is_suspend_requested():
                 self.mqttc.disconnect()
                 await self.acknowledge_suspend()

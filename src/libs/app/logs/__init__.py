@@ -10,7 +10,8 @@ BUFFER_SIZE = 5  # Escribir después de 5 mensajes
 def get_current_log_index():
     """
     Determina el índice del archivo de log actual basado en su tamaño.
-    Devuelve el índice del primer archivo con espacio disponible o el último archivo lleno.
+    Devuelve el índice del primer archivo con espacio disponible o el último
+    archivo lleno.
     """
     for index, log_file in enumerate(LOG_FILES):
         try:
@@ -47,7 +48,8 @@ def get_timestamp():
     """
     # Obtiene el tiempo local (tu dispositivo debe estar configurado)
     t = time.gmtime()
-    return f"{t[0]:04d}-{t[1]:02d}-{t[2]:02d} {t[3]:02d}:{t[4]:02d}:{t[5]:02d} UTC"  # Formato YYYY-MM-DD HH:MM:SS UTC
+    # Formato YYYY-MM-DD HH:MM:SS UTC
+    return f"{t[0]:04d}-{t[1]:02d}-{t[2]:02d} {t[3]:02d}:{t[4]:02d}:{t[5]:02d} UTC"
 
 
 def rotate_logs():

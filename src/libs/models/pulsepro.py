@@ -1,35 +1,43 @@
 from libs.app.config import load_config
 from libs.models.base_model import BaseModel
-from libs.app.sensor.ds18x20 import DS18X20
-from libs.app.sensor.vibration import Vibration
+from libs.app.sensor import Vibration, DS18X20
 
 
 class PulsePro(BaseModel):
     def __init__(self):
         super().__init__()
-        self.ds18x20 = None
         self.vibration = None
 
     async def _setup_sensors_async(self, settings=None):
-        print(f"{self.__class__.__name__} setup sensors")
-        io_pulse = load_config().get("io_pulse", {})
+        """
+        Configure the PulsePro sensors, including vibration and temperature sensors.
+        """
+        print(f"{self.__class__.__name__} configuring sensors")
+        io = load_config().get("io", {})
 
-        # Configure DS18X20
-        self.ds18x20 = DS18X20(int(io_pulse.get("dat_pin", 26)))
-        if not await self.ds18x20.config_async():
-            print("Error configurando DS18X20")
-            return False
-
-        # Configure Vibration (Current Measurement)
+        # Configure Vibration Sensor
         self.vibration = Vibration(
-            i2c_number=1,
-            scl_pin=int(io_pulse.get("scl_pin", 4)),
-            sda_pin=int(io_pulse.get("sda_pin", 25)),
+            int(io.get("i2c_number", 0)),
+            int(io.get("scl_pin", 4)),
+            int(io.get("sda_pin", 25)),
+            int(io.get("i2c_address", "0x48"), 16),  # Asegúrate de que addr sea válido
         )
-        if not await self.vibration.config_async():
-            print("Error configurando Vibration")
+        ds18x20 = DS18X20(int(io.get("dat_pin", 26)))
+        await ds18x20.config_async()
+
+        try:
+            # Configure the vibration sensor
+            if not await self.vibration.config_async(settings=settings):
+                print("Error configuring Vibration")
+                return False
+        except OSError as e:
+            print(f"Error initializing Vibration: {e}")
             return False
 
-        # Add both sensors to the model
-        self._add_sensor([self.ds18x20, self.vibration])
+        # Assign channels to the measurements of all sensors
+        for i, m in enumerate(self.vibration.get_measurements()):
+            m.channel = i + 1
+
+        # Add the vibration sensor to the list of sensors
+        self._add_sensor([self.vibration, ds18x20])
         return True

@@ -5,8 +5,6 @@ CONFIG = "config.ini"
 
 # Obtener la ruta raíz de los archivos estáticos
 def get_root_path():
-    if platform == "esp32":
-        return "data/"
     return "data/"
 
 
@@ -72,6 +70,7 @@ def update_config(section, key, value):
         print(f"Configuración: {section} -> {key} = {value}")
     except Exception as e:
         print("Error guardando la configuración:", e)
+
 
 def print_config():
     try:
