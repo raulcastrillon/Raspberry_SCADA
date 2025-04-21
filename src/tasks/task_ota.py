@@ -40,9 +40,9 @@ class OtaTask(Task_Base):
         """
         Perform OTA (Over-The-Air) firmware update.
 
-        This function retrieves the OTA configuration, checks if the firmware is already up to date,
-        and updates the firmware if a new version is available. It also updates the OTA configuration
-        with the new firmware's SHA and triggers a reboot.
+        This function retrieves the OTA configuration, checks if the firmware is already
+        up to date, and updates the firmware if a new version is available. It also
+        updates the OTA configuration with the new firmware's SHA and triggers a reboot.
 
         Raises:
             Exception: If an error occurs while updating the firmware.

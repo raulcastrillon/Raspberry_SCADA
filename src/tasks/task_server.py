@@ -144,7 +144,8 @@ def stationMode():
                 }
             )
             print(
-                f"SSID: {ssid}, RSSI: {rssi}, Channel: {channel}, Auth: {authmode}, Hidden: {hidden}"
+                f"SSID: {ssid}, RSSI: {rssi}, Channel: {channel}, "
+                f" Auth: {authmode}, Hidden: {hidden}"
             )
 
     sta.disconnect()  # Disconnect from station mode

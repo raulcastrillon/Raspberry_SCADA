@@ -93,7 +93,7 @@ class QuectelEC25(Command):
             raise Exception(f'Unknown command "{command}"')
 
         # Support vars
-        command_string = f"{commands[command]["string"]}\r\n"
+        command_string = f"{commands[command]['string']}\r\n"
         excpected_end = commands[command]["end"]
         timeout = commands[command]["timeout"]
 

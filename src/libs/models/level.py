@@ -2,6 +2,7 @@ from libs.app.config import load_config
 from libs.models.base_model import BaseModel
 from libs.app.sensor.ultrasound import Ultrasound
 
+
 class Level(BaseModel):
     def __init__(self):
         super().__init__()
@@ -9,7 +10,7 @@ class Level(BaseModel):
 
     async def _setup_sensors_async(self, settings=None):
         io = load_config().get("io", {})
-     
+
         self.ultrasound = Ultrasound(
             int(io.get("i2c_number", 0)),
             int(io.get("scl_pin", 22)),

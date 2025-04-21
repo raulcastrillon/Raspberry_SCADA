@@ -161,7 +161,7 @@ class TaskMqtt(Task_Base):
         config = load_config().get(MQTT, {})
         uuid = None
 
-        while not USER in config or not PASSWORD in config:
+        while USER not in config or PASSWORD not in config:
             from libs.app.network import network_manager as network
             import requests
 
