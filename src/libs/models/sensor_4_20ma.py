@@ -2,32 +2,34 @@ from libs.app.config import load_config
 from libs.models.base_model import BaseModel
 from libs.app.sensor.analog_input import Analog
 
-
 class Analog_sensor(BaseModel):
     def __init__(self):
         super().__init__()
-        self.Analog = None
+        self.analog_input = None  # Initialize the Analog sensor as None
 
     async def _setup_sensors_async(self, settings=None):
         print(f"{self.__class__.__name__} setup sensors")
-        io_4_20ma = load_config().get("io_4_20ma", {})
-
-        # Configure  (Current Measurement)
-        self.Analog = Analog(
-            i2c_number=1,
-            scl_pin=int(io_4_20ma.get("scl_pin", 22)),
-            sda_pin=int(io_4_20ma.get("sda_pin", 21)),
+        io = load_config().get("io", {})
+        
+        # Configure the Analog sensor with I2C settings
+        self.analog_input = Analog(
+            int(io.get("i2c_number", 0)),  # I2C bus number
+            int(io.get("scl_pin", 22)),   # I2C SCL pin
+            int(io.get("sda_pin", 21)),   # I2C SDA pin
+            int(io.get("i2c_address", "0x48"), 16),  # I2C address
         )
-        if not await self.Analog.config_async():
-            print("Error configurando Analog")
+        try:
+            if not await self.analog_input.config_async(settings=settings):
+                print("Error configuring Analog sensor")
+                return False
+        except OSError as e:
+            print(f"Error initializing Analog sensor: {e}")
             return False
 
-        self._add_sensor([self.Analog])
-        return True
+        # Assign channels to the measurements of the Analog sensor
+        for i, m in enumerate(self.analog_input.get_measurements()):
+            m.channel = i + 1
 
-    async def read_async(self):
-        try:
-            return await self.Analog.read_async() if self.Analog else []
-        except Exception as e:
-            print(f"Error reading Analog: {e}")
-            return []
+        # Add the Analog sensor to the list of sensors
+        self._add_sensor([self.analog_input])
+        return True

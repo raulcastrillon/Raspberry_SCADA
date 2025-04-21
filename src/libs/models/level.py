@@ -2,31 +2,33 @@ from libs.app.config import load_config
 from libs.models.base_model import BaseModel
 from libs.app.sensor.ultrasound import Ultrasound
 
-
 class Level(BaseModel):
     def __init__(self):
         super().__init__()
-        self.level = None
+        self.ultrasound = None
 
     async def _setup_sensors_async(self, settings=None):
-        print(f"{self.__class__.__name__} setup sensors")
-        level_config = load_config().get("level_sensor", {})
-
-        self.level = Ultrasound(
-            i2c_number=1,
-            scl_pin=int(level_config.get("scl_pin", 22)),
-            sda_pin=int(level_config.get("sda_pin", 21)),
+        io = load_config().get("io", {})
+     
+        self.ultrasound = Ultrasound(
+            int(io.get("i2c_number", 0)),
+            int(io.get("scl_pin", 22)),
+            int(io.get("sda_pin", 21)),
+            int(io.get("i2c_address", "0x48"), 16),
         )
-        if not await self.level.config_async():
-            print("Error configuring level sensor")
+        try:
+            # Configurar el sensor
+            if not await self.ultrasound.config_async(settings=settings):
+                print("Error configurando Ultrasound")
+                return False
+        except OSError as e:
+            print(f"Error inicializando Ultrasound: {e}")
             return False
 
-        self._add_sensor([self.level])
-        return True
+        # Asignar canales a las mediciones del sensor ultrasound
+        for i, m in enumerate(self.ultrasound.get_measurements()):
+            m.channel = i + 1
 
-    async def read_async(self):
-        try:
-            return await self.level.read_async() if self.level else []
-        except Exception as e:
-            print(f"Error reading level: {e}")
-            return []
+        # Agregar el sensor Analog a la lista de sensores
+        self._add_sensor([self.ultrasound])
+        return True
