@@ -1,5 +1,7 @@
 import time
 import machine
+import ota.rollback
+
 from libs.app.config import update_config
 from libs.app.display import (
     display,
@@ -10,7 +12,7 @@ from libs.app.display import (
     BTN_RESET,
     PAGE_CONFIG,
 )
-import ota.rollback
+
 
 buzzer = machine.Pin(13, machine.Pin.OUT)  # GPIO4 configurado como entrada con pull-up
 
@@ -50,9 +52,7 @@ def reset_to_factory(hard=False):
     time.sleep(1)
     buzzer.off()
     print("Parámetros restaurados.")
-    update_config(
-        "general", "mode", PAGE_EVENT_CONFIG
-    )  # Actualiza el archivo de configuración
+    update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración
     if hard:
         update_config("wifi", "ssid", "")
         update_config("wifi", "password", "")
@@ -98,9 +98,7 @@ def machine_events(mode, on_start_update=None):
     )  # Botón de fábrica "hard"
     # display.on_button(BTN_OTA, event_ota_update)  # Botón de actualización de firmware
     if _on_start_update_process_:
-        display.on_button(
-            BTN_OTA, _on_start_update_process_
-        )  # Botón de actualización de firmware
+        display.on_button(BTN_OTA, _on_start_update_process_)  # Botón de actualización de firmware
     display.on_button(BTN_RESET, reset_machine)  # Botón de reinicio
 
     # Crear un temporizador OTA

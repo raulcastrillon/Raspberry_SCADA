@@ -1,14 +1,16 @@
 import ssl
 import asyncio
 import ujson
+from time import time
 from umqtt.simple import MQTTClient
+
+from .task_base import TaskBase
 from libs.app.config import load_config, update_config
 from libs.app.display import display, BTN_SEND_DATA
 from libs.app.measurement import Measurement
 from libs.app.utils import get_utc_time
 from libs.models import BaseModel
-from tasks.TaskBase import TaskBase
-from time import time
+
 
 GENERAL = "general"
 API_KEY = "api_key"
@@ -72,9 +74,7 @@ class TaskMqtt(TaskBase):
 
         self.reporting_period = int(config.get(GENERAL, {}).get(REPORTING_PERIOD, 3600))
 
-        self.realtime_topic = (
-            f"{mqtt_config.get(REAL_TIME_TOPIC, 'realtime')}/{api_key}"
-        )
+        self.realtime_topic = f"{mqtt_config.get(REAL_TIME_TOPIC, 'realtime')}/{api_key}"
         self.report_topic = f"{mqtt_config.get(REPORT_TOPIC, 'report')}/{api_key}"
         self.sub_topic = f"{mqtt_config.get(SUB_TOPIC, 'commands')}/{api_key}"
         self.status_topic = f"{mqtt_config.get(STATUS_TOPIC, 'status')}/{api_key}"
@@ -100,10 +100,7 @@ class TaskMqtt(TaskBase):
         utc = get_utc_time()
         measurements = self.model.get_measurements()
         data = {
-            "time": (
-                f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}"
-                f"T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"
-            ),
+            "time": (f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"),
             "measurements": [
                 [m.channel, m.type, m.value if is_manual else m.average()]
                 for m in measurements
@@ -141,10 +138,7 @@ class TaskMqtt(TaskBase):
 
         # Track last time realtime data was sent
         current_time = time()
-        if (
-            not hasattr(self, "last_realtime_send")
-            or current_time - self.last_realtime_send >= 5
-        ):
+        if not hasattr(self, "last_realtime_send") or current_time - self.last_realtime_send >= 5:
             message_list = [
                 {
                     "channel": m.channel,
@@ -185,9 +179,7 @@ class TaskMqtt(TaskBase):
                 uuid = uuid_response.json().get("uuid")
 
             # Get credentials using UUID
-            cred_response = requests.get(
-                f"{base_url}{config.get(CREDENTIALS_API, '')}", json={"uuid": uuid}
-            )
+            cred_response = requests.get(f"{base_url}{config.get(CREDENTIALS_API, '')}", json={"uuid": uuid})
 
             if cred_response.status_code == 200:
                 creds = cred_response.json()
@@ -219,9 +211,7 @@ class TaskMqtt(TaskBase):
                     else:
                         for m in self.model.get_measurements():
                             if m.channel not in [d.channel for d in self.realtime_data]:
-                                self.realtime_data.append(
-                                    RealtimeData(m.channel, duration)
-                                )
+                                self.realtime_data.append(RealtimeData(m.channel, duration))
                             else:
                                 for d in self.realtime_data:
                                     if d.channel == m.channel:

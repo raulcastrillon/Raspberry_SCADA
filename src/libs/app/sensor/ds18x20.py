@@ -1,10 +1,10 @@
 import asyncio
-from .sensor import Sensor
-from libs.app.measurement import Measurement
-
 import machine
 import onewire as ow
 import ds18x20 as ds
+
+from .sensor import Sensor
+from libs.app.measurement import Measurement
 
 
 class DS18X20(Sensor):

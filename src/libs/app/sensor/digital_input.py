@@ -1,7 +1,6 @@
+from machine import Pin
 from .sensor import Sensor
 from libs.app.measurement import Measurement
-from machine import Pin
-
 
 class DigitalInput(Sensor):
     def __init__(self, pin):

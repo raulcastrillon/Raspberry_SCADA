@@ -1,7 +1,8 @@
-from libs.app.sensor.sensor import Sensor
 from machine import I2C, Pin
 from ads1x15 import ADS1015
+
 from libs.app.measurement import Measurement
+from libs.app.sensor.sensor import Sensor
 
 
 class Ultrasound(Sensor):
@@ -31,9 +32,7 @@ class Ultrasound(Sensor):
         if self.config["altura"] == 0:
             return 0  # Avoid division by zero if the tank height is not configured
         percentage = (level / self.config["altura"]) * 100
-        return min(
-            max(percentage, 0), 100
-        )  # Ensure the percentage is between 0 and 100
+        return min(max(percentage, 0), 100)  # Ensure the percentage is between 0 and 100
 
     def calculate_level(self, distance):
         if self.config["altura"] == 0 and self.config["area"] == 0:

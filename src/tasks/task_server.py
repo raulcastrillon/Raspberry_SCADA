@@ -1,10 +1,11 @@
 import time
 import network
-from libs.app.display import PAGE_NETWORK, display
-from libs.app.config import update_config, get_root_path, load_config
+
 from microDNSSrv import MicroDNSSrv
 from microdot import Microdot, send_file
 
+from libs.app.display import PAGE_NETWORK, display
+from libs.app.config import update_config, get_root_path, load_config
 
 networks = list()
 app = Microdot()
@@ -61,11 +62,7 @@ async def get_config(_):
             "mask": config["ethernet"].get("mask", ""),
             "dns": config["ethernet"].get("dns", ""),
             "gateway": config["ethernet"].get("gateway", ""),
-            "use_local_ip": (
-                True
-                if config["ethernet"].get("use_local_ip", False).lower() == "true"
-                else False
-            ),
+            "use_local_ip": (True if config["ethernet"].get("use_local_ip", False).lower() == "true" else False),
         },
         "gsm": {
             "apn": config["lte_ppp"].get("apn", ""),
@@ -143,10 +140,7 @@ def station_mode():
                     "hidden": hidden,
                 }
             )
-            print(
-                f"SSID: {ssid}, RSSI: {rssi}, Channel: {channel}, "
-                f" Auth: {authmode}, Hidden: {hidden}"
-            )
+            print(f"SSID: {ssid}, RSSI: {rssi}, Channel: {channel},  Auth: {authmode}, Hidden: {hidden}")
 
     sta.disconnect()  # Disconnect from station mode
     sta.active(False)  # Deactivate station mode

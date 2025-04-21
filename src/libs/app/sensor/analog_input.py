@@ -1,8 +1,7 @@
-from libs.app.sensor.sensor import Sensor
 from machine import I2C, Pin
 from ads1x15 import ADS1015
 from libs.app.measurement import Measurement
-
+from libs.app.sensor.sensor import Sensor
 
 class Analog(Sensor):
     def __init__(self, i2c_number, scl_pin, sda_pin, addr):

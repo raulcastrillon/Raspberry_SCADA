@@ -1,7 +1,7 @@
+from machine import Pin, I2C
+
 from .sensor import Sensor
 from libs.app.measurement import Measurement
-
-from machine import Pin, I2C
 
 
 class SHT30(Sensor):

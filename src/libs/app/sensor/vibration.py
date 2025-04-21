@@ -1,7 +1,8 @@
-from libs.app.sensor.sensor import Sensor
 from machine import I2C, Pin
 from ads1x15 import ADS1015
+
 from libs.app.measurement import Measurement
+from libs.app.sensor.sensor import Sensor
 
 
 class Vibration(Sensor):
@@ -34,9 +35,7 @@ class Vibration(Sensor):
 
     def calculate_risk(self, value):
         risk_range = self.risk_failure["maxValue"] - self.risk_failure["minValue"]
-        risk = (
-            max(0, value) / self.sensor["maxValue"]
-        ) * risk_range + self.risk_failure["minValue"]
+        risk = (max(0, value) / self.sensor["maxValue"]) * risk_range + self.risk_failure["minValue"]
         return max(0, risk)
 
     async def read_async(self):
@@ -71,9 +70,7 @@ class Vibration(Sensor):
             )
 
             # Create ADS object with default settings
-            self.ads = ADS1015(
-                self.i2c, address=self.addr
-            )  # Usar self.addr correctamente
+            self.ads = ADS1015(self.i2c, address=self.addr)  # Usar self.addr correctamente
 
             # Verify that the device responds
             devices = self.i2c.scan()
@@ -81,9 +78,7 @@ class Vibration(Sensor):
                 print(f"Error: ADS1015 not found at address {hex(self.addr)}")
                 return False
 
-            print(
-                f"ADS1015 found at address {hex(self.addr)}. Devices on I2C: {devices}"
-            )
+            print(f"ADS1015 found at address {hex(self.addr)}. Devices on I2C: {devices}")
 
             # Update configuration if settings are provided
             if settings:

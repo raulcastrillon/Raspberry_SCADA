@@ -33,9 +33,7 @@ def load_config():
                     if value.startswith("[") and value.endswith("]"):
                         # Remover brackets y dividir por comas
                         value = value[1:-1]  # quita los []
-                        config[current_section][key] = [
-                            v.strip("'\"\t ") for v in value.split(",")
-                        ]
+                        config[current_section][key] = [v.strip("'\"\t ") for v in value.split(",")]
                     else:
                         config[current_section][key] = value
                 else:

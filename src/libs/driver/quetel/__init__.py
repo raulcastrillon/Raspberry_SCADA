@@ -1,19 +1,8 @@
+import machine
+import asyncio
+
 from libs.app.config import load_config
 from libs.driver.command import Command
-
-try:
-    import machine
-    import asyncio
-    import time
-except ImportError:
-    import unix.machine as machine
-    import unix.micropython as micropython  # for @micropython.native stub
-
-    asyncio = micropython.patch_asyncio()
-    time = micropython.patch_time()
-
-    ticks_ms = time.ticks_ms
-    ticks_diff = time.ticks_diff
 
 
 class QuectelEC25(Command):

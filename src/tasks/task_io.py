@@ -5,7 +5,7 @@ from libs.app.utils import get_local_time
 from libs.app.display import PAGE_MAIN, display
 from libs.app.network import network_manager
 from libs.models import BaseModel
-from .TaskBase import TaskBase
+from .task_base import TaskBase
 
 GENERAL = "general"
 REPORTING_PERIOD = "reporting_period"
