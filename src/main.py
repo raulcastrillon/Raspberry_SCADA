@@ -1,11 +1,9 @@
 import asyncio
-from tasks import IoTask, TaskMqtt, OtaTask
-from tasks.task_factory import PAGE_EVENT_CONFIG, machine_events
-from libs.app.config import load_config
-from libs.app.display import display, PAGE_MAIN
+from core.tasks import IoTask, TaskMqtt, OtaTask
+from core.tasks.task_factory import PAGE_EVENT_CONFIG, machine_events
+from core.board.config import load_config
+from core.board.display import display, PAGE_MAIN
 
-# from libs.models import RHTemp as appModel
-from libs.models import Tester as appModel
 
 mqtt_worker: TaskMqtt | None = None
 ota_worker: OtaTask | None = None
@@ -43,20 +41,32 @@ async def on_finish_update_process():
     display.goto_page(PAGE_MAIN)
 
 
-async def create_tasks(mode):
+async def create_tasks(mode, model):
     global io_worker
+
+    if model == "rh_temp":
+        from models import RHTemp as appModel
+    elif model == "4_20ma":
+        from models import Analog420ma as appModel
+    elif model == "pulse_pro":
+        from models import PulsePro as appModel
+    elif model == "level":
+        from models import Level as appModel
+    elif model == "tester":
+        from models import Tester as appModel
+
     model = appModel()
     io_worker = IoTask(model)
     task_list = []
     task_list.append(asyncio.create_task(io_worker.execute()))
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
-        from tasks.task_server import (
+        from core.tasks.task_server import (
             start_web_server,
             start_dns_server,
             setup_access_point,
         )
-        from libs.app.network import IP
+        from core.board.network import IP
 
         setup_access_point()
 
@@ -64,7 +74,7 @@ async def create_tasks(mode):
         task_list.append(asyncio.create_task(start_web_server(host=IP)))
 
     else:
-        from tasks.task_network import internet_connection
+        from core.tasks.task_network import internet_connection
 
         global mqtt_worker, ota_worker
 
@@ -87,10 +97,11 @@ async def create_tasks(mode):
 async def main():
     general = load_config().get("general", {})
     mode = general.get("mode")
+    model = general.get("model")
 
     machine_events(mode, on_update_event)
 
     while True:
-        await create_tasks(mode)
+        await create_tasks(mode, model)
         print("Reiniciando tareas...")
         await asyncio.sleep(2)

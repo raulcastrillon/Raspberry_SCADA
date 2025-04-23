@@ -17,6 +17,7 @@ WORK_DIR=$(pwd)
 BUILD_DIR="${WORK_DIR}/../build"
 FIRMWARE_DIR="${BUILD_DIR}/firmware"
 FREEZE_DIR="ports/esp32/modules"
+V_MPY="v1.25.0"
 
 GIT_HASH=$(git rev-parse --short HEAD) || { echo -e "${RED}Error al obtener el hash del commit.${NC}"; exit 1; }
 echo -e "${GREEN}Hash del commit: ${GIT_HASH}${NC}"
@@ -124,7 +125,7 @@ if [ ! -d "$BUILD_DIR/micropython" ]; then
     echo -e "\n${YELLOW}Clonando repositorio de MicroPython...${NC}"
     git clone https://github.com/micropython/micropython.git || { echo -e "${RED}Error al clonar MicroPython.${NC}"; exit 1; }
     cd micropython || { echo -e "${RED}No se pudo acceder al directorio micropython.${NC}"; exit 1; }
-    git checkout v1.25.0 || { echo -e "${RED}Error al cambiar a la versión 1.25.0.${NC}"; exit 1; }
+    git checkout $V_MPY || { echo -e "${RED}Error al cambiar a la versión 1.25.0.${NC}"; exit 1; }
     git submodule update --init || { echo -e "${RED}Error al inicializar submódulos.${NC}"; exit 1; }
     
     # Clonar el repositorio de ulab si no existe
@@ -180,6 +181,7 @@ set(SDKCONFIG_DEFAULTS
     boards/ESP32_GENERIC/sdkconfig.ota
     boards/ESP32_GENERIC/sdkconfig.16mb
     boards/sdkconfig.spiram
+    boards/sdkconfig.240mhz
 )
 
 # Habilitar ulab como módulo nativo
@@ -584,25 +586,29 @@ make BOARD=ESP32_GENERIC \
     all || { echo -e "${RED}Error al compilar el firmware.${NC}"; exit 1; }
 
 # Verificar si la compilación fue exitosa
-if [ ! -f "build-ESP32_GENERIC-16MB/firmware.bin" ]; then
+if [ ! -f "build-ESP32_GENERIC-16MB/micropython.bin" ]; then
     echo -e "${RED}Error: No se pudo generar el archivo firmware.bin${NC}"
     exit 1
 fi
 
+NAME_BIN_EXT="$(date +"%Y%m%d")_${V_MPY}_${GIT_HASH}.bin"
+
 # Copiar firmware al directorio de salida
 echo -e "\n${YELLOW}Copiando firmware a la carpeta de salida...${NC}"
-cp build-ESP32_GENERIC-16MB/firmware.bin "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin"
+cp build-ESP32_GENERIC-16MB/micropython.bin "$FIRMWARE_DIR/ota_$NAME_BIN_EXT"
+cp build-ESP32_GENERIC-16MB/firmware.bin "$FIRMWARE_DIR/firmware_$NAME_BIN_EXT"
 
 # Calcular el SHA-256 del archivo
-sha=$(sha256sum "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin" | awk '{ print $1 }')
+sha=$(sha256sum "$FIRMWARE_DIR/ota_$NAME_BIN_EXT" | awk '{ print $1 }')
 
 # Obtener el tamaño del archivo
-length=$(stat -f "%z" "$FIRMWARE_DIR/firmware_$(date +"%Y%m%d").bin")
+length=$(stat -f "%z" "$FIRMWARE_DIR/ota_$NAME_BIN_EXT")
 
 # Formar el JSON
 json=$(cat <<EOF
 {
-  "firmware": "firmware_$(date +"%Y%m%d").bin",
+  "firmware": "ota_$NAME_BIN_EXT",
+  "bootloader": "firmware_$NAME_BIN_EXT",
   "sha": "$sha",
   "length": $length
 }
@@ -613,9 +619,10 @@ echo "$json" > "$FIRMWARE_DIR/ota.json"
 
 # Salida
 echo -e "\n${GREEN}Compilación completada con éxito!${NC}"
-echo -e "${GREEN}El firmware está disponible en:${NC} ${FIRMWARE_DIR}/firmware_$(date +"%Y%m%d").bin"
+echo -e "${GREEN}El firmware está disponible en:${NC} ${FIRMWARE_DIR}/ota_$NAME_BIN_EXT"
 echo -e "\n${YELLOW}Para flashear el firmware:${NC}"
-echo -e "esptool.py --chip esp32 --baud 460800 --port /dev/cu.usbserial-XXX write_flash -z 0x1000 ${FIRMWARE_DIR}/firmware_$(date +"%Y%m%d").bin"
+echo -e "${YELLOW}Conectar el ESP32 y ejecutar:${NC}"
+echo -e "esptool --chip esp32 -b 460800 --before default_reset --after hard_reset write_flash --flash_mode dio --flash_size 16MB --flash_freq 40m 0x1000 $BUILD_DIR/micropython/ports/esp32/build-ESP32_GENERIC-16MB/bootloader/bootloader.bin 0x8000 $BUILD_DIR/micropython/ports/esp32/build-ESP32_GENERIC-16MB/partition_table/partition-table.bin 0xd000 $BUILD_DIR/micropython/ports/esp32/build-ESP32_GENERIC-16MB/ota_data_initial.bin 0x10000 $BUILD_DIR/micropython/ports/esp32/build-ESP32_GENERIC-16MB/micropython.bin"
 
 # Desactivar el entorno virtual
 deactivate
