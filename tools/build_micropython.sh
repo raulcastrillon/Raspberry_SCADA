@@ -19,8 +19,16 @@ FIRMWARE_DIR="${BUILD_DIR}/firmware"
 FREEZE_DIR="ports/esp32/modules"
 V_MPY="v1.25.0"
 
-GIT_HASH=$(git rev-parse --short HEAD) || { echo -e "${RED}Error al obtener el hash del commit.${NC}"; exit 1; }
-echo -e "${GREEN}Hash del commit: ${GIT_HASH}${NC}"
+# Intenta obtener el tag más cercano, si falla usa el hash del commit
+GIT_TAG=$(git describe --tags --exact-match 2>/dev/null || echo "")
+if [ -z "$GIT_TAG" ]; then
+    GIT_HASH=$(git rev-parse --short HEAD) || { echo -e "${RED}Error al obtener el hash del commit.${NC}"; exit 1; }
+    VERSION_ID="${GIT_HASH}"
+    echo -e "${GREEN}Hash del commit: ${GIT_HASH}${NC}"
+else
+    VERSION_ID="${GIT_TAG}"
+    echo -e "${GREEN}Tag del commit: ${GIT_TAG}${NC}"
+fi
 
 
 # Verificar si ya existe el directorio de compilación
@@ -591,7 +599,7 @@ if [ ! -f "build-ESP32_GENERIC-16MB/micropython.bin" ]; then
     exit 1
 fi
 
-NAME_BIN_EXT="$(date +"%Y%m%d")_${V_MPY}_${GIT_HASH}.bin"
+NAME_BIN_EXT="$(date +"%Y%m%d")_${V_MPY}_${VERSION_ID}.bin"
 
 # Copiar firmware al directorio de salida
 echo -e "\n${YELLOW}Copiando firmware a la carpeta de salida...${NC}"
