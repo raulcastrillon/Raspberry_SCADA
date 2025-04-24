@@ -1,20 +1,17 @@
 import machine
 import time
-from core.board.command  import Command
+import io
+from core.board.command import Command
 
 
 class Nextion(Command):
+    baudrate = 115200
     current_page = None
-
     version = "0.1.0"
-
-    commands = {
-        "start": {"string": "bkcmd=3" + "\xff\xff\xff", "timeout": 3, "end": "\x01"},
-    }
-
     callback_page = []
     callback_button = []
     callback_load = None
+    upgrading = False
 
     # Event types
     EVENT_PAGE = "page"
@@ -28,26 +25,77 @@ class Nextion(Command):
         baudrate,
         reset_pin,
     ):
-        self.reset_pin = machine.Pin(reset_pin, machine.Pin.OUT)
-        self.reset_pin.value(1)
         super().__init__(
             uart_num,
             tx_pin=tx_pin,
             rx_pin=rx_pin,
             baudrate=baudrate,
         )
+        self.baudrate = baudrate
+        self.reset_pin = machine.Pin(reset_pin, machine.Pin.OUT)
+        self.reset()
 
     def reset(self):
         self.reset_pin.value(0)
         time.sleep(0.5)
         self.reset_pin.value(1)
+        time.sleep(1)
+        self.baudrate = 115200
+        self.write("baud=115200")
+        self.uart.init(baudrate=self.baudrate)
 
     def _text_to_ascii(self, text):
         return bytes([ord(char) for char in text])
 
     def write(self, data):
+        if self.upgrading:
+            return
         self._write_raw(self._text_to_ascii(data))
         self._write_raw(b"\xff\xff\xff")
+
+    def read_event(self):
+        if self.upgrading:
+            return
+
+        data = self._read_raw()
+        split_data = data.split(b"\xff\xff\xff")
+        for cleaned_data in split_data:
+            try:
+                cleaned_data = cleaned_data.decode("utf-8")
+            except UnicodeError:
+                cleaned_data = self.decode_safe(cleaned_data)
+
+            cleaned_data = self.filter_ascii(cleaned_data)
+
+            if cleaned_data and len(cleaned_data) > 0:
+                self.process_event(cleaned_data)
+
+    async def send_firmware(self, file: io.BufferedReader, file_size):
+        self.upgrading = True
+        self._flush()
+        self._write_raw("")
+        self._write_raw(f"whmi-wri {file_size},{self.baudrate},0")
+        self._write_raw(b"\xff\xff\xff")
+        res = self._read_raw(timeout_sec=2)
+
+        if res != b"\x05":
+            print("Error Response: ", res)
+            self.upgrading = False
+            return
+
+        time.sleep(0.5)
+
+        while True:
+            chunk = file.read(4096)
+            if not chunk:
+                break
+            self._write_raw(chunk)
+            res = self._read_raw(timeout_sec=2)
+            if res != b"\x05":
+                print("Error in chunk: ", res)
+                break
+
+        self.upgrading = False
 
     def label(self, label, value):
         self.write(f'{label}.txt="{value}"')
@@ -73,20 +121,6 @@ class Nextion(Command):
             if ord(c) > 32 and ord(c) < 127:
                 data += c
         return data
-
-    def read_event(self):
-        data = self._read_raw()
-        split_data = data.split(b"\xff\xff\xff")
-        for cleaned_data in split_data:
-            try:
-                cleaned_data = cleaned_data.decode("utf-8")
-            except UnicodeError:
-                cleaned_data = self.decode_safe(cleaned_data)
-
-            cleaned_data = self.filter_ascii(cleaned_data)
-
-            if cleaned_data and len(cleaned_data) > 0:
-                self.process_event(cleaned_data)
 
     def process_event(self, data):
         print(f"Event display: {data}")

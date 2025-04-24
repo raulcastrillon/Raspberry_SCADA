@@ -41,18 +41,18 @@ async def on_finish_update_process():
     display.goto_page(PAGE_MAIN)
 
 
-async def create_tasks(mode, model):
+async def create_tasks(mode, config_model, display_num_vars=4):
     global io_worker
 
-    if model == "rh_temp":
+    if config_model == "rh_temp":
         from models import RHTemp as appModel
-    elif model == "4_20ma":
+    elif config_model == "4_20ma":
         from models import Analog420ma as appModel
-    elif model == "pulse_pro":
+    elif config_model == "pulse_pro":
         from models import PulsePro as appModel
-    elif model == "level":
+    elif config_model == "level":
         from models import Level as appModel
-    elif model == "tester":
+    elif config_model == "tester":
         from models import Tester as appModel
 
     model = appModel()
@@ -82,6 +82,7 @@ async def create_tasks(mode, model):
         ota_worker = OtaTask(
             on_start_update_process=on_start_update_process,
             on_finish_update_process=on_finish_update_process,
+            display_num_vars=display_num_vars,
         )
 
         task_list.append(asyncio.create_task(internet_connection()))
@@ -97,11 +98,12 @@ async def create_tasks(mode, model):
 async def main():
     general = load_config().get("general", {})
     mode = general.get("mode")
-    model = general.get("model")
+    config_model = general.get("model")
+    display_num_vars = general.get("display_num_vars")
 
     machine_events(mode, on_update_event)
 
     while True:
-        await create_tasks(mode, model)
+        await create_tasks(mode, config_model=config_model, display_num_vars=display_num_vars)
         print("Reiniciando tareas...")
         await asyncio.sleep(2)

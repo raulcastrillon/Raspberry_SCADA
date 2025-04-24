@@ -83,14 +83,15 @@ class QuectelEC25(Command):
 
         # Support vars
         command_string = f"{commands[command]['string']}\r\n"
-        expected_end = commands[command]["end"]
+        expected = commands[command]["end"]
         timeout = commands[command]["timeout"]
 
         response = await self._execute_at_command(
             command=command_string,
-            expected_end=expected_end,
+            expected=expected,
             timeout_sec=timeout,
             end_cmd="\r\n",
+            error="ERROR"
         )
 
         # Remove the command string from the output

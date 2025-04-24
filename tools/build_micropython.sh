@@ -618,11 +618,70 @@ json=$(cat <<EOF
   "firmware": "ota_$NAME_BIN_EXT",
   "bootloader": "firmware_$NAME_BIN_EXT",
   "sha": "$sha",
-  "length": $length
+  "length": $length,
+  "data_files": ["logo.webp", "favicon.ico", "index.html", "script.js", "style.css", "config.init"],
+  "tft_files": [
+EOF
+)
+
+
+# Buscar y procesar archivos .tft en el directorio display
+DISPLAY_DIR="${WORK_DIR}/../display"
+TFT_FILES_JSON=""
+TFT_FILES_COUNT=0
+
+echo -e "\n${YELLOW}Procesando archivos TFT...${NC}"
+
+# Verificar si existe el directorio display
+if [ -d "$DISPLAY_DIR" ]; then
+    # Encontrar todos los archivos .tft
+    TFT_FILES=$(find "$DISPLAY_DIR" -name "*.tft" -type f)
+    
+    # Inicializar contador
+    for tft_file in $TFT_FILES; do
+        # Obtener solo el nombre del archivo
+        filename=$(basename "$tft_file")
+        
+        # Calcular SHA-256
+        file_sha=$(sha256sum "$tft_file" | awk '{ print $1 }')
+        
+        # Obtener tamaño del archivo
+        file_length=$(stat -f "%z" "$tft_file")
+        
+        echo -e "Archivo TFT: ${GREEN}$filename${NC} (Tamaño: $file_length bytes)"
+        
+        # Añadir al JSON
+        if [ $TFT_FILES_COUNT -gt 0 ]; then
+            TFT_FILES_JSON="${TFT_FILES_JSON},"
+        fi
+        
+        TFT_FILES_JSON="${TFT_FILES_JSON}
+    {
+      \"name\": \"$filename\",
+      \"sha\": \"$file_sha\",
+      \"length\": $file_length
+    }"
+        # Copiar el archivo TFT a la carpeta firmware
+        echo -e "Copiando ${GREEN}$filename${NC} a la carpeta firmware..."
+        cp "$tft_file" "$FIRMWARE_DIR/"
+
+        TFT_FILES_COUNT=$((TFT_FILES_COUNT + 1))
+    done
+    
+    echo -e "${GREEN}Total de archivos TFT procesados: $TFT_FILES_COUNT${NC}"
+else
+    echo -e "${YELLOW}Advertencia: No se encontró el directorio 'display'${NC}"
+fi
+
+json=$(cat <<EOF
+${json}${TFT_FILES_JSON}
+  ]
 }
 EOF
 )
 
+# Guardar el JSON en un archivo
+echo -e "\n${YELLOW}Guardando información de firmware en ota.json...${NC}"
 echo "$json" > "$FIRMWARE_DIR/ota.json"
 
 # Salida
