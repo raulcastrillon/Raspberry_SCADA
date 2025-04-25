@@ -12,9 +12,9 @@ class QuectelEC25(Command):
     def __init__(
         self,
         apn="internet.movistar.com.co",
-        uart_num=1,
-        tx_pin=14,
-        rx_pin=27,
+        uart_num=2,
+        tx_pin=33,
+        rx_pin=32,
         baudrate=115200,
     ):
         lte_config = load_config().get("lte_ppp")

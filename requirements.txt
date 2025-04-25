@@ -10,6 +10,7 @@ github:inmcm/micropyGPS@master:micropyGPS.py
 github:miguelgrinberg/microdot@main:src/microdot/microdot.py
 github:glenn20/micropython-esp32-ota@main:mip/ota
 github:brainelectronics/micropython-modbus@develop:umodbus
+github:agronaut/SC16IS752-micropython-library@main:sc16is752.py
 github:robert-hh/ads1x15
 
 # Módulos locales para congelar (carpetas o archivos individuales)

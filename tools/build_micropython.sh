@@ -16,7 +16,7 @@ echo -e "${YELLOW}============================================${NC}"
 WORK_DIR=$(pwd)
 BUILD_DIR="${WORK_DIR}/../build"
 FIRMWARE_DIR="${BUILD_DIR}/firmware"
-FREEZE_DIR="ports/esp32/modules"
+CUSTOM_FREEZE_DIR="${BUILD_DIR}/modules" # Nueva carpeta para módulos congelados
 V_MPY="v1.25.0"
 
 # Intenta obtener el tag más cercano, si falla usa el hash del commit
@@ -226,20 +226,29 @@ echo -e "\n${YELLOW}Compilando firmware MicroPython para ESP32...${NC}"
 
 # Crear archivo manifest para funcionalidades adicionales y asegurarnos de que se guarde en la ubicación correcta
 MANIFEST_FILE="$(pwd)/manifest_16mb.py"
-cat > "$MANIFEST_FILE" << 'EOL'
+cat > "$MANIFEST_FILE" << EOL
 # Include the default board manifest
-include("$(MPY_DIR)/ports/esp32/boards/manifest.py")
+include("\$(MPY_DIR)/ports/esp32/boards/manifest.py")
 
 # Add required packages from micropython-lib
+
+freeze("${CUSTOM_FREEZE_DIR}")
+
 EOL
 
 # Limpiar compilaciones anteriores
 make clean
 
+# Crear y limpiar directorio custom-freezer
+echo -e "\n${YELLOW}Preparando directorio custom-freezer...${NC}"
+if [ -d "$CUSTOM_FREEZE_DIR" ]; then
+    echo -e "${YELLOW}Limpiando directorio custom-freezer existente...${NC}"
+    rm -rf "$CUSTOM_FREEZE_DIR"
+fi
+mkdir -p "$CUSTOM_FREEZE_DIR"
+
 # Leer línea por línea el archivo de requerimientos y manejar posibles errores
 echo -e "\n${YELLOW}Instalando módulos requeridos...${NC}"
-# Crear directorio de módulos si no existe
-mkdir -p "$BUILD_DIR/micropython/$FREEZE_DIR"
 
 # Verificar que el archivo requirements.txt existe
 if [ ! -f "${WORK_DIR}/../requirements.txt" ]; then
@@ -305,7 +314,7 @@ else
                     if [ -f "$MODULE_SOURCE" ]; then
                         # Es un archivo, copiar directamente
                         echo -e "Copiando módulo ${GREEN}$module_path${NC} al firmware..."
-                        cp "$MODULE_SOURCE" "$BUILD_DIR/micropython/$FREEZE_DIR/" || {
+                        cp "$MODULE_SOURCE" "$CUSTOM_FREEZE_DIR/" || {
                             echo -e "${RED}Error al copiar $module_path${NC}"
                         }
                     elif [ -d "$MODULE_SOURCE" ]; then
@@ -320,7 +329,7 @@ else
                         if [ "$PY_FILE_COUNT" -gt 1 ]; then
                             # Crear directorio destino con el nombre de la carpeta
                             SOURCE_BASENAME=$(basename "$module_path")
-                            TARGET_DIR="$BUILD_DIR/micropython/$FREEZE_DIR/$SOURCE_BASENAME"
+                            TARGET_DIR="$CUSTOM_FREEZE_DIR/$SOURCE_BASENAME"
                             mkdir -p "$TARGET_DIR"
                             
                             echo -e "Creando carpeta ${GREEN}$SOURCE_BASENAME${NC} para organizar los múltiples archivos Python..."
@@ -346,7 +355,7 @@ else
                                 echo -e "Copiado archivo: ${GREEN}$file${NC}"
                             done
                         else
-                            cp -r "$MODULE_SOURCE"/*.py "$BUILD_DIR/micropython/$FREEZE_DIR/" 2>/dev/null || {
+                            cp -r "$MODULE_SOURCE"/*.py "$CUSTOM_FREEZE_DIR/" 2>/dev/null || {
                                 echo -e "${RED}No se encontraron archivos .py en $module_path${NC}"
                             }
                         fi
@@ -356,7 +365,7 @@ else
                 else
                     # No se especificó una ruta, buscar archivos Python en la raíz
                     echo -e "Copiando módulos de la raíz del repositorio ${GREEN}$user_repo${NC} al firmware..."
-                    cp "$TEMP_DIR/$user_repo"/*.py "$BUILD_DIR/micropython/$FREEZE_DIR/" 2>/dev/null || {
+                    cp "$TEMP_DIR/$user_repo"/*.py "$CUSTOM_FREEZE_DIR/" 2>/dev/null || {
                         echo -e "${YELLOW}No se encontraron archivos .py en la raíz del repositorio.${NC}"
                         
                         # Buscar en carpetas típicas
@@ -364,7 +373,7 @@ else
                         for dir in "${COMMON_DIRS[@]}"; do
                             if [ -d "$TEMP_DIR/$user_repo/$dir" ]; then
                                 echo -e "Copiando módulos de ${GREEN}$dir/${NC} al firmware..."
-                                cp "$TEMP_DIR/$user_repo/$dir"/*.py "$BUILD_DIR/micropython/$FREEZE_DIR/" 2>/dev/null && found=true
+                                cp "$TEMP_DIR/$user_repo/$dir"/*.py "$CUSTOM_FREEZE_DIR/" 2>/dev/null && found=true
                             fi
                         done
                     }
@@ -385,7 +394,7 @@ else
                     # Es un archivo, copiar directamente
                     echo -e "Copiando ${PY_FILE_COUNT} archivos Python directamente al directorio de congelación..."
 
-                    find "$SOURCE_PATH" -name "*.py" -exec cp {} "$BUILD_DIR/micropython/$FREEZE_DIR/" \;
+                    find "$SOURCE_PATH" -name "*.py" -exec cp {} "$CUSTOM_FREEZE_DIR/" \;
 
                     # Volver al directorio de trabajo
                     cd "$WORK_DIR" || echo -e "${YELLOW}Advertencia: No se pudo volver al directorio de trabajo${NC}"
@@ -398,7 +407,7 @@ else
                     
                     # Crear directorio destino
                     SOURCE_BASENAME=$(basename "$freeze_path")
-                    TARGET_DIR="$BUILD_DIR/micropython/$FREEZE_DIR/$SOURCE_BASENAME"
+                    TARGET_DIR="$CUSTOM_FREEZE_DIR/$SOURCE_BASENAME"
                     mkdir -p "$TARGET_DIR"
                     
                     # Copiar archivos Python manteniendo la estructura de directorios
@@ -450,7 +459,7 @@ echo -e "\n${YELLOW}Procesando certificados SSL...${NC}"
 BUNDLER_URL="https://curl.se/ca/cacert.pem"
 BUNDLER_PATH="$BUILD_DIR/cacert.pem"
 MINI_BUNDLER_PATH="$BUILD_DIR/mini_cacert.pem"
-COMPRESSED_BUNDLER_PY="$BUILD_DIR/micropython/$FREEZE_DIR/cacert_compressed.py"
+COMPRESSED_BUNDLER_PY="$CUSTOM_FREEZE_DIR/cacert_compressed.py"
 
 # Descargar el archivo
 curl -o "$BUNDLER_PATH" "$BUNDLER_URL" || { echo -e "${RED}Error al descargar el bundler SSL.${NC}"; exit 1; }
