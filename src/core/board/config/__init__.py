@@ -1,4 +1,5 @@
 CONFIG = "config.ini"
+SHIELD = "shield.ini"
 
 
 # Obtener la ruta raíz de los archivos estáticos
@@ -7,12 +8,12 @@ def get_root_path():
 
 
 # Leer archivo de configuración con secciones
-def load_config():
+def load_config(file=None):
     config = {}
     current_section = None
 
     try:
-        with open(f"{get_root_path()}{CONFIG}", "r") as f:
+        with open(f"{get_root_path()}{file if file else CONFIG}", "r") as f:
             for line in f:
                 line = line.strip()
                 # Ignorar líneas vacías o comentarios

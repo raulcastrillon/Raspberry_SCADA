@@ -36,6 +36,13 @@ class I2CUart(SC16IS752):
                 freq=100000,
             )
 
+        self.devices = i2c.scan()
+        if address in self.devices:
+            print(f"SC16IS752 detectado en addr: {address}")
+        else:
+            self.devices = None
+            return
+
         # Crystal frequency is 14.7456 MHz (14745600 Hz)
         xtal = 14745600
         prescaler = 1
@@ -99,6 +106,9 @@ class I2CUart(SC16IS752):
 
     def write(self, buf):
         """Write the buffer of bytes to the bus."""
+        if isinstance(buf, bytearray):
+            # If the data is a bytes object, convert it to a bytearray
+            buf = bytes(buf)
         return self.uart.write(buf)
 
     def deinit(self):

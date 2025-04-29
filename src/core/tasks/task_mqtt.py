@@ -1,16 +1,14 @@
 import ssl
 import asyncio
-import ujson
+import json
 from time import time
+
 from umqtt.robust import MQTTClient
 
 from .task_base import TaskBase
 from core.board.config import load_config, update_config
 from core.board.display import display, BTN_SEND_DATA
-from core.board.measurement import Measurement
-from core.board.utils import get_utc_time
-from models import BaseModel
-
+from shields import ShieldBase
 
 GENERAL = "general"
 API_KEY = "api_key"
@@ -37,7 +35,7 @@ class RealtimeData:
         self.timestamp = time()
 
     def to_json(self):
-        return ujson.dumps(self.__dict__)
+        return json.dumps(self.__dict__)
 
     def is_active(self):
         return time() <= self.timestamp + self.duration
@@ -48,9 +46,9 @@ class RealtimeData:
 
 
 class TaskMqtt(TaskBase):
-    def __init__(self, model: BaseModel | None = None):
+    def __init__(self, shield: ShieldBase | None = None):
         super().__init__("TaskMqtt", "Handle MQTT connection")
-        self.model = model
+        self.shield = shield
         self.mqttc = None
         self.pub_allowed = False
         self.pub_timer = 0
@@ -61,6 +59,7 @@ class TaskMqtt(TaskBase):
         self.realtime_data = []
         self.reporting_timeout = time() + 60
         self.reporting_period = 3600
+        self.last_realtime_send = None
 
     async def _setup_mqtt_(self):
         config = load_config()
@@ -97,17 +96,7 @@ class TaskMqtt(TaskBase):
         display.on_button(BTN_SEND_DATA, lambda: self._report_data_(is_manual=True))
 
     def _report_data_(self, is_manual=False):
-        utc = get_utc_time()
-        measurements = self.model.get_measurements()
-        data = {
-            "time": (f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"),
-            "measurements": [
-                [m.channel, m.type, m.value if is_manual else m.average()]
-                for m in measurements
-                if m.type is not Measurement.IoType.INVALID
-            ],
-        }
-        data = ujson.dumps(data)
+        data = self.shield.to_json(is_manual=is_manual)
         print("Sending data:", data)
         self.mqttc.publish(self.report_topic, data)
 
@@ -117,39 +106,12 @@ class TaskMqtt(TaskBase):
             self._report_data_()
 
     def _send_realtime_data_(self):
-        # # Remove inactive data
-        # self.realtime_data = [data for data in self.realtime_data if data.is_active()]
-
-        # if not self.realtime_data:
-        #     return
-
-        # measurements_by_channel = {m.channel: m for m in self.model.get_measurements()}
-        # message_list = [
-        #     {
-        #         "channel": data.channel,
-        #         "value": measurements_by_channel[data.channel].value,
-        #     }
-        #     for data in self.realtime_data
-        #     if data.channel in measurements_by_channel
-        # ]
-
-        # if message_list:
-        #     self.mqttc.publish(self.realtime_topic, ujson.dumps(message_list))
-
         # Track last time realtime data was sent
         current_time = time()
-        if not hasattr(self, "last_realtime_send") or current_time - self.last_realtime_send >= 5:
-            message_list = [
-                {
-                    "channel": m.channel,
-                    "value": m.value,
-                }
-                for m in self.model.get_measurements()
-            ]
-
-            if message_list:
-                print("Sending realtime data:", message_list)
-                self.mqttc.publish(self.realtime_topic, ujson.dumps(message_list))
+        if self.last_realtime_send is None or current_time - self.last_realtime_send >= 5:
+            data = self.shield.to_json()
+            print("Sending realtime data:", data)
+            self.mqttc.publish(self.realtime_topic, data)
 
             # Update last send time
             self.last_realtime_send = current_time
@@ -192,7 +154,7 @@ class TaskMqtt(TaskBase):
 
     def cb_on_message(self, tpc, msg):
         try:
-            json_msg = ujson.loads(msg)
+            json_msg = json.loads(msg)
             if "action" in json_msg:
                 if json_msg["action"] == "start":
                     duration = json_msg.get("duration", 30)
@@ -209,7 +171,7 @@ class TaskMqtt(TaskBase):
                                 )
                             )
                     else:
-                        for m in self.model.get_measurements():
+                        for m in self.shield.get_measurements():
                             if m.channel not in [d.channel for d in self.realtime_data]:
                                 self.realtime_data.append(RealtimeData(m.channel, duration))
                             else:

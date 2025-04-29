@@ -1,12 +1,13 @@
-import asyncio
 from time import time
+
+from core.board.measurement import IoType
 
 from .task_base import TaskBase
 from core.board.config import load_config
 from core.board.utils import get_local_time
 from core.board.display import PAGE_MAIN, display
 from core.board.network import network_manager
-from models import BaseModel
+from shields import ShieldBase
 
 
 GENERAL = "general"
@@ -14,15 +15,15 @@ REPORTING_PERIOD = "reporting_period"
 
 
 class IoTask(TaskBase):
-    def __init__(self, model: BaseModel):
+    def __init__(self, shield: ShieldBase):
         super().__init__("io", "Read sensors and update display")
 
-        if not model:
-            raise Exception("Model not set")
+        if not shield:
+            raise Exception("Shield not set")
 
         self.allow_print_values = True
         self.last_print_time = 0
-        self.model = model
+        self.shield = shield
         self.print_period = 10
         self.values = {}
         self.sampling_time = -1
@@ -53,46 +54,40 @@ class IoTask(TaskBase):
 
     async def read_io(self):
         self.values = {}
-        measurements = await self.model.read_async()
+        measurements = await self.shield.read_async()
 
         update_average = self.sampling_time < 0 or time() >= self.sampling_time
         if update_average:
             self.sampling_time = time() + self.sampling_period
 
-        for i, m in enumerate(measurements):
+        for channel, measure in enumerate(measurements):
             if update_average:
                 self.sampling_time = time() + self.sampling_period
-                m.update_average()
-            self.values[f"lbl_{i}"] = m.unit
-            self.values[f"value_{i}"] = f"{m.value:.1f}" if m.type != m.IoType.INVALID else "---"
+                measure.update_average()
+            self.values[f"lbl_{channel}"] = measure.unit
+            self.values[f"value_{channel}"] = f"{measure.value:.1f}" if measure.type != IoType.INVALID else "---"
 
-    async def io_scan(self):
-        try:
-            display.read_event()
-            await self.read_io()
-            if display.current_page == PAGE_MAIN:
-                self.update_display()
-
-        except Exception as e:
-            print("Error reading sensors:", e)
-
-    async def _set_up_(self):
-        await self.model.config_async()
+    async def execute(self):
+        await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
 
-        max_samples = max([m.max_samples for m in self.model.get_measurements()])
+        max_samples = max([m.max_samples for m in self.shield.get_measurements()])
         self.sampling_period = float(load_config().get(GENERAL, {}).get(REPORTING_PERIOD, 3600)) / max_samples
+
         if self.sampling_period < 3:
             self.sampling_period = 3
         print(f"Sampling period: {self.sampling_period}")
 
-    async def execute(self):
-        await self._set_up_()
         while True:
-            if self.is_suspend_requested():
-                await self.acknowledge_suspend()
-            if self.is_resume_requested():
-                self.acknowledge_resume()
+            try:
+                if self.is_suspend_requested():
+                    await self.acknowledge_suspend()
+                if self.is_resume_requested():
+                    self.acknowledge_resume()
 
-            await self.io_scan()
-            await asyncio.sleep(1)
+                display.read_event()
+                await self.read_io()
+                if display.current_page == PAGE_MAIN:
+                    self.update_display()
+            except Exception as e:
+                print("Error reading sensors:", e)

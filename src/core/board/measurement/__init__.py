@@ -1,22 +1,26 @@
 from time import time
+from typing import Callable
+
+
+class IoType:
+    INVALID = 0
+    DI_LOGIC_STATUS = 1
+    AI_PHYSICAL = 2
+
+
+class ThresholdStatus:
+    OUT_OF_RANGE = 0
+    IN_RANGE = 1
 
 
 class Measurement:
     THRESHOLD_TIMEOUT = 2
 
-    class IoType:
-        INVALID = 0
-        DI_LOGIC_STATUS = 1
-        AI_PHYSICAL = 2
-
-    class ThresholdStatus:
-        OUT_OF_RANGE = 0
-        IN_RANGE = 1
-
     def __init__(
         self,
-        channel,
-        unit,
+        get_value: Callable[[str], None],
+        channel: int = "1",
+        unit: str = "",
         type: IoType = IoType.AI_PHYSICAL,
         max_samples: int = 100,
         io_samples: int = 5,
@@ -36,7 +40,7 @@ class Measurement:
         self._last_error_time = 0
         self._threshold_callback = None
         self._threshold_error_timeout = time() + Measurement.THRESHOLD_TIMEOUT
-        self._threshold_status = Measurement.ThresholdStatus.IN_RANGE
+        self._threshold_status = ThresholdStatus.IN_RANGE
         self.channel = channel
         self.default_type = type
         self.high_threshold = high_threshold
@@ -47,9 +51,10 @@ class Measurement:
         self.max_value = max_value
         self.min_value = min_value
         self.samples = []
-        self.type = Measurement.IoType.INVALID
+        self.type = IoType.INVALID
         self.unit = unit
         self.value = None
+        self.get_value = get_value
 
     def _is_in_valid_range(self, value):
         return (
@@ -64,7 +69,7 @@ class Measurement:
             self._last_error_time = time()
             return value
         if self._last_error_time + self._error_timeout < time():
-            self.type = Measurement.IoType.INVALID
+            self.type = IoType.INVALID
 
         return None
 
@@ -77,17 +82,16 @@ class Measurement:
             self._threshold_callback(status)
 
     def _handle_threshold(self, value):
-        if (self.low_threshold and value > self.low_threshold) or (
-            self.high_threshold and value < self.high_threshold
-        ):
+        if (self.low_threshold and value > self.low_threshold) or (self.high_threshold and value < self.high_threshold):
             self._threshold_error_timeout = time() + Measurement.THRESHOLD_TIMEOUT
-            self._run_callback(Measurement.ThresholdStatus.IN_RANGE)
+            self._run_callback(ThresholdStatus.IN_RANGE)
             return
 
         if self._threshold_error_timeout < time():
-            self._run_callback(Measurement.ThresholdStatus.OUT_OF_RANGE)
+            self._run_callback(ThresholdStatus.OUT_OF_RANGE)
 
-    def update(self, value):
+    async def update(self):
+        value = await self.get_value()
         if self._handle_value_range(value) is None:
             return
 

@@ -628,7 +628,7 @@ json=$(cat <<EOF
   "bootloader": "firmware_$NAME_BIN_EXT",
   "sha": "$sha",
   "length": $length,
-  "data_files": ["logo.webp", "favicon.ico", "index.html", "script.js", "style.css", "config.init"],
+  "data_files": ["logo.webp", "favicon.ico", "index.html", "script.js", "style.css", "config.init", "shield.ini"],
   "tft_files": [
 EOF
 )

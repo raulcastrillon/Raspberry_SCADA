@@ -44,18 +44,19 @@ async def on_finish_update_process():
 async def create_tasks(mode, config_model, display_num_vars=4):
     global io_worker
 
-    if config_model == "rh_temp":
-        from models import RHTemp as appModel
-    elif config_model == "4_20ma":
-        from models import Analog420ma as appModel
-    elif config_model == "pulse_pro":
-        from models import PulsePro as appModel
+    if config_model == "4_20ma":
+        from shields import shield_1 as model
+    elif config_model == "rh_temp":
+        from shields import shield_2 as model
     elif config_model == "level":
-        from models import Level as appModel
-    elif config_model == "tester":
-        from models import Tester as appModel
+        from shields import shield_2 as model
+    elif config_model == "pulse_pro":
+        from shields import shield_3 as model
+    elif config_model == "modbus":
+        from shields import shield_3 as model
+    else:
+        from shields import shield_dummy as model
 
-    model = appModel()
     io_worker = IoTask(model)
     task_list = []
     task_list.append(asyncio.create_task(io_worker.execute()))

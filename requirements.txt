@@ -1,10 +1,12 @@
 # Módulos estándar de micropython-lib
-urequests
+requests
 logging
 aioble
+functools
 
 # Módulos desde GitHub con diferentes formatos
 # Formato: github:usuario/repositorio[@rama][:ruta/al/archivo_o_carpeta]
+github:josverl/micropython-stubs@main:mip/typing.py
 github:jczic/MicroDNSSrv@master:microDNSSrv.py
 github:inmcm/micropyGPS@master:micropyGPS.py
 github:miguelgrinberg/microdot@main:src/microdot/microdot.py
