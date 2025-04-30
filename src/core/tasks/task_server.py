@@ -107,12 +107,7 @@ async def config(request):
     return {"success": True}
 
 
-async def start_web_server(host, port=80, debug=False):
-    # Start Microdot web server
-    await app.start_server(host=host, port=port, debug=debug)
-
-
-def station_mode():
+def scan_wifi():
     global networks
 
     # Configure ESP32 in Station mode
@@ -146,6 +141,16 @@ def station_mode():
     sta.active(False)  # Deactivate station mode
 
 
+def update_display():
+    display.page_network(
+        mac,
+        ip,
+        ssid,
+        "1.0",
+        -50,
+    )
+
+
 def access_point():
     global mac, ip, subnet_mask, gateway, dns_server, ssid, password
 
@@ -159,30 +164,25 @@ def access_point():
     # Verify if AP is active
     if ap.active():
         print("Access point activated")
-        print("IP Address:", ap.ifconfig())
+        print(f"SSID: {ssid}")
+        print(f"Password: {password}")
+        print(f"http://{ip}")
     else:
         print("Error activating access point")
 
     mac = ":".join("{:02x}".format(x) for x in ap.config("mac"))
 
 
-def update_display():
-    display.page_network(
-        mac,
-        ip,
-        ssid,
-        "1.0",
-        -50,
-    )
-
-
-def setup_access_point():
-    station_mode()
+async def start_web_server(host, port=80, dns=False, debug=False):
+    # Start Microdot web server
+    scan_wifi()
     time.sleep(4)
     access_point()
-    # Display
     display.on_page(PAGE_NETWORK, update_display)
 
+    if dns and MicroDNSSrv.Create({"*": "192.168.4.1"}):
+        print("MicroDNSSrv started.")
+    else:
+        print("MicroDNSSrv !!not started!!")
 
-async def start_dns_server():
-    MicroDNSSrv.Create({"*": "192.168.4.1"})
+    await app.start_server(host=host, port=port, debug=debug)

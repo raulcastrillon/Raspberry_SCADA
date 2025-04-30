@@ -62,17 +62,10 @@ async def create_tasks(mode, config_model, display_num_vars=4):
     task_list.append(asyncio.create_task(io_worker.execute()))
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
-        from core.tasks.task_server import (
-            start_web_server,
-            start_dns_server,
-            setup_access_point,
-        )
+        from core.tasks.task_server import start_web_server
         from core.board.network import IP
 
-        setup_access_point()
-
-        task_list.append(asyncio.create_task(start_dns_server()))
-        task_list.append(asyncio.create_task(start_web_server(host=IP)))
+        task_list.append(asyncio.create_task(start_web_server(host=IP, dns=False)))
 
     else:
         from core.tasks.task_network import internet_connection

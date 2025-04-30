@@ -5,7 +5,7 @@ from core.board.config import load_config
 
 def get_w5500():
     # W5500
-    w5500_config = load_config().get("w5500", {})
+    w5500_config = load_config().get("ethernet", {})
     spi_num = int(w5500_config.get("spi_num", 2))
     sck_pin = int(w5500_config.get("sck_pin", 18))
     mosi_pin = int(w5500_config.get("mosi_pin", 23))
