@@ -7,9 +7,6 @@ from .w5500 import get_w5500
 from core.board.utils import update_ntp_time
 
 
-IP = "0.0.0.0"
-
-
 class _NetworkManager:
     lte = QuectelEC25()
     ethernet = None

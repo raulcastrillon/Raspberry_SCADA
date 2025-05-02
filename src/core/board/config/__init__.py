@@ -35,6 +35,12 @@ def load_config(file=None):
                         # Remover brackets y dividir por comas
                         value = value[1:-1]  # quita los []
                         config[current_section][key] = [v.strip("'\"\t ") for v in value.split(",")]
+                    elif value.lower() == "none":
+                        config[current_section][key] = None
+                    elif value.lower() == "true":
+                        config[current_section][key] = True
+                    elif value.lower() == "false":
+                        config[current_section][key] = False
                     else:
                         config[current_section][key] = value
                 else:

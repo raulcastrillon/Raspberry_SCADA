@@ -180,16 +180,18 @@ CONFIG_MBEDTLS_SSL_MAX_CONTENT_LEN=16384
 CONFIG_MBEDTLS_TLS_ENABLED=y
 CONFIG_MBEDTLS_TLS_CLIENT=y
 CONFIG_MBEDTLS_TLS_SERVER=y
+CONFIG_SPIRAM_SPEED=80
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
 EOL
 
 # Archivo de configuración personalizado para sdkconfig
 cat > $ESP32_DIR/mpconfigvariant_16MB.cmake << EOL
 set(SDKCONFIG_DEFAULTS
     \${SDKCONFIG_DEFAULTS}
-    boards/ESP32_GENERIC/sdkconfig.ota
-    boards/ESP32_GENERIC/sdkconfig.16mb
     boards/sdkconfig.spiram
     boards/sdkconfig.240mhz
+    boards/ESP32_GENERIC/sdkconfig.ota
+    boards/ESP32_GENERIC/sdkconfig.16mb
 )
 
 # Habilitar ulab como módulo nativo

@@ -7,9 +7,8 @@ functools
 # Módulos desde GitHub con diferentes formatos
 # Formato: github:usuario/repositorio[@rama][:ruta/al/archivo_o_carpeta]
 github:josverl/micropython-stubs@main:mip/typing.py
-github:jczic/MicroDNSSrv@master:microDNSSrv.py
+github:belyalov/tinydns@master:tinydns
 github:inmcm/micropyGPS@master:micropyGPS.py
-github:miguelgrinberg/microdot@main:src/microdot/microdot.py
 github:glenn20/micropython-esp32-ota@main:mip/ota
 github:brainelectronics/micropython-modbus@develop:umodbus
 github:agronaut/SC16IS752-micropython-library@main:sc16is752.py
@@ -20,4 +19,4 @@ github:robert-hh/ads1x15
 # freeze:src/boot.py
 # freeze:src/main.py
 # freeze:src/core
-# freeze:src/models
+# freeze:src/shields

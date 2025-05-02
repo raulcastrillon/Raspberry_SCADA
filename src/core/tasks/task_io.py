@@ -71,9 +71,11 @@ class IoTask(TaskBase):
     async def execute(self):
         await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
+        config = load_config().get(GENERAL, {})
 
         max_samples = max([m.max_samples for m in self.shield.get_measurements()])
-        self.sampling_period = float(load_config().get(GENERAL, {}).get(REPORTING_PERIOD, 3600)) / max_samples
+        reporting_period = config.get(REPORTING_PERIOD) or 3600
+        self.sampling_period = float(reporting_period) / max_samples
 
         if self.sampling_period < 3:
             self.sampling_period = 3

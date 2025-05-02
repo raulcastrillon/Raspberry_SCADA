@@ -41,8 +41,13 @@ async def on_finish_update_process():
     display.goto_page(PAGE_MAIN)
 
 
-async def create_tasks(mode, config_model, display_num_vars=4):
-    global io_worker
+async def main():
+    general = load_config().get("general", {})
+    mode = general.get("mode")
+    config_model = general.get("model")
+    display_num_vars = general.get("display_num_vars")
+
+    machine_events(mode, on_update_event)
 
     if config_model == "4_20ma":
         from shields import shield_1 as model
@@ -59,13 +64,12 @@ async def create_tasks(mode, config_model, display_num_vars=4):
 
     io_worker = IoTask(model)
     task_list = []
-    task_list.append(asyncio.create_task(io_worker.execute()))
+    task_list.append(io_worker.execute())
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
         from core.tasks.task_server import start_web_server
-        from core.board.network import IP
 
-        task_list.append(asyncio.create_task(start_web_server(host=IP, dns=False)))
+        task_list.append(start_web_server())
 
     else:
         from core.tasks.task_network import internet_connection
@@ -79,25 +83,8 @@ async def create_tasks(mode, config_model, display_num_vars=4):
             display_num_vars=display_num_vars,
         )
 
-        task_list.append(asyncio.create_task(internet_connection()))
-        task_list.append(asyncio.create_task(mqtt_worker.execute()))
-        task_list.append(asyncio.create_task(ota_worker.execute()))
+        task_list.append(internet_connection())
+        task_list.append(mqtt_worker.execute())
+        task_list.append(ota_worker.execute())
 
-    try:
-        await asyncio.gather(*task_list)
-    except asyncio.CancelledError:
-        pass
-
-
-async def main():
-    general = load_config().get("general", {})
-    mode = general.get("mode")
-    config_model = general.get("model")
-    display_num_vars = general.get("display_num_vars")
-
-    machine_events(mode, on_update_event)
-
-    while True:
-        await create_tasks(mode, config_model=config_model, display_num_vars=display_num_vars)
-        print("Reiniciando tareas...")
-        await asyncio.sleep(2)
+    await asyncio.gather(*task_list)

@@ -1,0 +1,31 @@
+/* Tabs Styles */
+.tabs {
+  width: 100%;
+}
+
+.tab-header {
+  display: flex;
+  border-bottom: 1px solid #ccc;
+}
+
+.tab-button {
+  padding: 10px 15px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 4px 4px 0 0;
+  margin-right: 2px;
+}
+
+.tab-button.active {
+  background-color: #f0f0f0;
+  border: 1px solid #ccc;
+  border-bottom: none;
+}
+
+.tab-content {
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-top: none;
+  min-height: 200px;
+}
