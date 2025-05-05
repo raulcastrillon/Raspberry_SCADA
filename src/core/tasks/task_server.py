@@ -63,7 +63,7 @@ async def wifi_scan(_):
 async def get_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
-    if session is None and session != config["general"].get("cookie"):
+    if session is None or session != config["general"].get("cookie"):
         await server.send_response({"error": "Invalid credentials"}, 401)
         return
 
@@ -103,7 +103,7 @@ async def get_config(request):
 async def post_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
-    if session is None and session != config["general"].get("cookie"):
+    if session is None or session != config["general"].get("cookie"):
         await server.send_response({"error": "Invalid credentials"}, 401)
         return
 
