@@ -1,12 +1,8 @@
-import React, {
-  render,
-  useState,
-  setRerender,
-} from "@ui/microreact";
+import React, { useState } from "react";
 import Tabs from "@components/Tabs";
-import "@ui/ui.css";
+import Loading from "@components/Loading";
 
-function App() {
+export default function Admin() {
   const [showForm, setShowForm] = useState(false);
   const [WifiForm, setWifiForm] = useState(null);
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
@@ -24,17 +20,8 @@ function App() {
 
   return (
     <Tabs tabs={["Tab 1", "Tab 2"]} onClick={toggleForm}>
-      {isLoading && <div className="loading">Loading...</div>}
+      {isLoading && <Loading />}
       {showForm && WifiForm && <WifiForm />}
     </Tabs>
   );
 }
-
-function rerender() {
-  document.getElementById("app").innerHTML = ""; // Limpiar el contenedor antes de renderizar
-  render(<App />, document.getElementById("app"));
-}
-
-setRerender(rerender);
-
-rerender();

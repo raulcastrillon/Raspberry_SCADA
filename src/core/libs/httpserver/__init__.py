@@ -109,6 +109,7 @@ class HttpServer(object):
                                 "method": route["method"],
                                 "path": route["path"],
                                 "headers": route["headers"],
+                                "cookies": route["cookies"],
                                 "body": route["body"],
                             }
                         )
@@ -118,6 +119,7 @@ class HttpServer(object):
                                 "method": route["method"],
                                 "path": route["path"],
                                 "headers": route["headers"],
+                                "cookies": route["cookies"],
                                 "body": route["body"],
                             }
                         )
@@ -178,10 +180,15 @@ class HttpServer(object):
         method, path, _ = header_lines[0].split()
 
         # Leer headers
+        cookies = {}
         headers = {}
         for line in header_lines[1:]:
             k, v = line.split(":", 1)
             headers[k.strip().lower()] = v.strip()
+            if k.strip().lower() == "cookie":
+                for cookie in v.split("; "):
+                    name, value = cookie.strip().split("=", 1)
+                    cookies[name] = value
 
         for route in self._routes:
             if method != route["method"]:
@@ -192,6 +199,7 @@ class HttpServer(object):
                     "handler": route["handler"],
                     "method": method,
                     "headers": headers,
+                    "cookies": cookies,
                     "body": remaining,
                 }
             else:
@@ -203,6 +211,7 @@ class HttpServer(object):
                         "method": method,
                         "headers": headers,
                         "request": request,
+                        "cookies": cookies,
                         "body": remaining,
                     }
         print("No matching route found")
@@ -253,7 +262,19 @@ class HttpServer(object):
             await self.send("Error: " + str_error)
             print(str_error)
 
-    async def send_response(self, response, http_code=200, content_type="text/html", extend_headers=dict | None):
+    def create_cookie(self, name, value, path="/", domain=None, expires=None):
+        """create cookie header"""
+        cookie = str(name) + "=" + str(value)
+        if path:
+            cookie = cookie + "; path=" + path
+        if domain:
+            cookie = cookie + "; domain=" + domain
+        if expires:
+            cookie = cookie + "; expires=" + expires
+
+        return {"Set-Cookie": cookie}
+
+    async def send_response(self, response, http_code=200, content_type="text/html", extend_headers=None):
         """send response"""
 
         if isinstance(response, dict) or isinstance(response, list):
@@ -302,6 +323,8 @@ class HttpServer(object):
 
             with open(file_path, "rb") as f:
                 content = f.read()
+
+            extend_headers["Content-Length"] = str(len(content))
 
             await self.send_response(content, 200, content_type=content_type, extend_headers=extend_headers)
         except Exception as e:

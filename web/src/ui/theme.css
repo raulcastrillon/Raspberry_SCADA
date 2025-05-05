@@ -1,0 +1,29 @@
+:root {
+  --bg-color: #f6f6f6;
+  --paper-color: #fff;
+  --fg-color: #000;
+  --input-bg: #fff;
+  --border-color: #bcbcbc;
+  --primary-color: #007bff;
+  --primary-color-hover: #0056b3;
+  --primary-color-active: #004085;
+}
+
+body {
+  background: var(--bg-color);
+  color: var(--fg-color);
+  font-family: sans-serif;
+  height: 100vh;
+  width: 100%;
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0.5em 0;
+}
+
+.p2 {
+  padding: 0.5em;
+}

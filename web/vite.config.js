@@ -9,6 +9,7 @@ export default defineConfig({
       '@components': path.resolve(__dirname, 'src/components'),
       '@pages': path.resolve(__dirname, 'src/pages'),
       '@ui': path.resolve(__dirname, 'src/ui'), // otro ejemplo
+      'react': path.resolve(__dirname, 'src/ui/microreact.js'), //alias para react
     }
   },
   esbuild: {
@@ -50,4 +51,12 @@ export default defineConfig({
       deleteOriginFile: true,
     }),
   ],
+  server: {
+    proxy: {
+      '/api/': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      }
+    }
+  }
 });

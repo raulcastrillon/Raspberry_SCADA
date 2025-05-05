@@ -1,4 +1,4 @@
-import React from "@ui/microreact.js";
+import React from "react";
 import "./style.css";
 
 export default function Tabs(props) {

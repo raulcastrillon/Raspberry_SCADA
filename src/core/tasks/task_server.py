@@ -1,6 +1,7 @@
 import asyncio
 import json
 import network
+import random
 
 from core.libs.httpserver import HttpServer
 from core.board.display import PAGE_NETWORK, display
@@ -33,12 +34,39 @@ async def static(req):
         return await server._route_not_found(req)
 
 
+def random_cookie():
+    resultado = 0
+    for _ in range(15):
+        digito = random.getrandbits(4) % 10  # número entre 0 y 9
+        resultado = resultado * 10 + digito
+    if resultado < 10**14:  # asegurar que tiene 15 dígitos
+        resultado += 10**14
+    return resultado
+
+
+async def user(request):
+    config = load_config()
+    data = json.loads(request["body"])
+    if data["user"] == config["general"].get("user") and data["password"] == config["general"].get("password"):
+        random_value = random_cookie()
+        update_config("general", "session", random_value)
+        cookie = server.create_cookie("session", random_value)
+        await server.send_response({"status": "OK"}, extend_headers=cookie)
+    else:
+        await server.send_response({"error": "Invalid credentials"}, 401)
+
+
 async def wifi_scan(_):
     await server.send_response(networks, 200)
 
 
-async def get_config(_):
+async def get_config(request):
     config = load_config()
+    session = request["cookies"].get("session", None)
+    if session is None and session != config["general"].get("cookie"):
+        await server.send_response({"error": "Invalid credentials"}, 401)
+        return
+
     res = {
         "wifi": {
             "ssid": config["wifi"].get("ssid", ""),
@@ -48,8 +76,6 @@ async def get_config(_):
         "sampling_time": config["general"].get("reporting_period", 3600),
         "device_name": config["general"].get("device_name", ""),
         "device_password": config["general"].get("api_key", ""),
-        "http_username": "admin",
-        "http_password": "admin",
         "auxmodem": "None",
         "ethernet": {
             "mac": config["ethernet"].get("mac", ""),
@@ -75,27 +101,33 @@ async def get_config(_):
 
 
 async def post_config(request):
-    c_data = json.loads(request["body"])
-    if "wifi" in c_data:
-        update_config("wifi", "ssid", c_data["wifi"]["ssid"])
-        update_config("wifi", "password", c_data["wifi"]["password"])
+    config = load_config()
+    session = request["cookies"].get("session", None)
+    if session is None and session != config["general"].get("cookie"):
+        await server.send_response({"error": "Invalid credentials"}, 401)
+        return
 
-    if "gsm" in c_data:
-        update_config("lte_ppp", "apn", c_data["gsm"]["apn"])
-        update_config("lte_ppp", "user", c_data["gsm"]["user"])
-        update_config("lte_ppp", "password", c_data["gsm"]["password"])
+    data = json.loads(request["body"])
+    if "wifi" in data:
+        update_config("wifi", "ssid", data["wifi"]["ssid"])
+        update_config("wifi", "password", data["wifi"]["password"])
 
-    if "ethernet" in c_data:
-        update_config("ethernet", "mac", c_data["ethernet"]["mac"])
-        update_config("ethernet", "local_ip", c_data["ethernet"]["local_ip"])
-        update_config("ethernet", "mask", c_data["ethernet"]["mask"])
-        update_config("ethernet", "dns", c_data["ethernet"]["dns"])
-        update_config("ethernet", "gateway", c_data["ethernet"]["gateway"])
-        update_config("ethernet", "use_local_ip", c_data["ethernet"]["use_local_ip"])
+    if "gsm" in data:
+        update_config("lte_ppp", "apn", data["gsm"]["apn"])
+        update_config("lte_ppp", "user", data["gsm"]["user"])
+        update_config("lte_ppp", "password", data["gsm"]["password"])
 
-    update_config("general", "device_name", c_data.get("device_name", ""))
-    update_config("general", "api_key", c_data.get("device_password", ""))
-    update_config("general", "reporting_period", c_data.get("sampling_time", 3600))
+    if "ethernet" in data:
+        update_config("ethernet", "mac", data["ethernet"]["mac"])
+        update_config("ethernet", "local_ip", data["ethernet"]["local_ip"])
+        update_config("ethernet", "mask", data["ethernet"]["mask"])
+        update_config("ethernet", "dns", data["ethernet"]["dns"])
+        update_config("ethernet", "gateway", data["ethernet"]["gateway"])
+        update_config("ethernet", "use_local_ip", data["ethernet"]["use_local_ip"])
+
+    update_config("general", "device_name", data.get("device_name", ""))
+    update_config("general", "api_key", data.get("device_password", ""))
+    update_config("general", "reporting_period", data.get("sampling_time", 3600))
 
     await server.send_response({"success": True})
 
@@ -170,11 +202,18 @@ async def start_web_server(host="0.0.0.0", port=80, debug=False):
     scan_wifi()
     await asyncio.sleep(1)
     access_point()
+
+    config = load_config()
+    password = config["general"].get("password", None)
+    if password is None:
+        update_config("general", "password", mac.lower()[-5:])
+
     display.on_page(PAGE_NETWORK, update_display)
 
     server.add_route("/", index)
-    server.add_route("\/assets\/.*\.(js|css|ico|svg)", static)  # noqa: W605
-    server.add_route("/scan", wifi_scan)
-    server.add_route("/config", get_config)
-    server.add_route("/config", post_config, method="POST")
+    server.add_route(".*\.(js|css|ico|svg|webp)", static)  # noqa: W605
+    server.add_route("/api/user", user, method="POST")
+    server.add_route("/api/scan", wifi_scan)
+    server.add_route("/api/config", get_config)
+    server.add_route("/api/config", post_config, method="POST")
     await server.start()

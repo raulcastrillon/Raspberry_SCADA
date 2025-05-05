@@ -97,6 +97,7 @@ let rerender = () => {};
  */
 export function setRerender(fn) {
   rerender = fn;
+  rerender(); // Llama a la función de re-renderizado inmediatamente
 }
 
 /**

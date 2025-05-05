@@ -1,0 +1,6 @@
+.bg-paper {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background-color: var(--paper-color);
+  padding: 20px;
+}

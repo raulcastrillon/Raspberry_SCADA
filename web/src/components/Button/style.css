@@ -1,0 +1,18 @@
+.boton {
+  background-color: var(--primary-color); /* azul estilo Google */
+  color: white;
+  border: none;
+  padding: 12px 40px;
+  font-size: 16px;
+  border-radius: 999px; /* esto lo hace redondo */
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.boton:hover {
+  background-color: var(--primary-color-hover); /* azul más claro */
+}
+
+.boton:active {
+  background-color: var(--primary-color-active); /* azul más oscuro */
+}

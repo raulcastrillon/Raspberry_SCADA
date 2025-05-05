@@ -1,10 +1,28 @@
-export default function TextField({ label, type = "text", value, onChange }) {
+import React from "react";
+import "./style.css";
+
+export default function TextField({
+  label,
+  name = null,
+  type = "text",
+  placeholder = "",
+  required = false,
+  value,
+  onChange,
+}) {
   return (
-    <div>
-      <label>
-        {label}
-        <input type={type} name={label} value={value} onChange={onChange} />
-      </label>
+    <div class="form-group">
+      <fieldset>
+        <legend>{label}</legend>
+        <input
+          type={type}
+          name={name}
+          placeholder={placeholder}
+          required={required}
+          value={value}
+          onChange={onChange}
+        />
+      </fieldset>
     </div>
   );
 }
