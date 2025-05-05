@@ -1,13 +1,13 @@
+import asyncio
 import json
-import time
 import network
-from core.libs.httpserver import HttpServer
 
+from core.libs.httpserver import HttpServer
 from core.board.display import PAGE_NETWORK, display
 from core.board.config import update_config, get_root_path, load_config
 
 networks = list()
-app = HttpServer()
+server = HttpServer()
 
 # Manual network configuration
 ip = "192.168.4.1"  # ESP32 IP address (DHCP server)
@@ -20,21 +20,21 @@ mac = "00:00:00:00:00:00"
 
 
 async def index(_):
-    return await app.send_file(f"{get_root_path()}www/index.html")
+    return await server.send_file(f"{get_root_path()}www/index.html", gzip=True)
 
 
 async def static(req):
     if ".." in req["path"]:
         # directory traversal is not allowed
-        return await app._route_not_found(req)
+        return await server._route_not_found(req)
     try:
-        return await app.send_file(f"{get_root_path()}www" + req["path"])
+        return await server.send_file(f"{get_root_path()}www" + req["path"], gzip=True)
     except OSError:
-        return await app._route_not_found(req)
+        return await server._route_not_found(req)
 
 
 async def wifi_scan(_):
-    await app.send_response(networks, 200)
+    await server.send_response(networks, 200)
 
 
 async def get_config(_):
@@ -71,7 +71,7 @@ async def get_config(_):
             {"label": "Var 4", "alarmh": 100, "alarml": -1, "gain": 10, "offset": 0},
         ],
     }
-    await app.send_response(res)
+    await server.send_response(res)
 
 
 async def post_config(request):
@@ -97,7 +97,7 @@ async def post_config(request):
     update_config("general", "api_key", c_data.get("device_password", ""))
     update_config("general", "reporting_period", c_data.get("sampling_time", 3600))
 
-    await app.send_response({"success": True})
+    await server.send_response({"success": True})
 
 
 def scan_wifi():
@@ -168,14 +168,13 @@ def access_point():
 
 async def start_web_server(host="0.0.0.0", port=80, debug=False):
     scan_wifi()
-    time.sleep(4)
+    await asyncio.sleep(1)
     access_point()
     display.on_page(PAGE_NETWORK, update_display)
 
-    app.add_route("/", index)
-    app.add_route("\/assets\/.*\.(js|css|ico|svg)", static)  # noqa: W605
-    app.add_route("/scan", wifi_scan)
-    app.add_route("/config", get_config)
-    app.add_route("/config", post_config, method="POST")
-    # Start Microdot web server
-    await app.start()
+    server.add_route("/", index)
+    server.add_route("\/assets\/.*\.(js|css|ico|svg)", static)  # noqa: W605
+    server.add_route("/scan", wifi_scan)
+    server.add_route("/config", get_config)
+    server.add_route("/config", post_config, method="POST")
+    await server.start()

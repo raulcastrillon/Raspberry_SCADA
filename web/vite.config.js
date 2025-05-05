@@ -28,6 +28,7 @@ export default defineConfig({
         comments: false, // elimina comentarios
       },
     },
+    outDir: '../data/www' // aquí defines el nuevo directorio
   },
   plugins: [
     createHtmlPlugin({
@@ -46,7 +47,7 @@ export default defineConfig({
       algorithm: "gzip",
       ext: ".gz",
       threshold: 0, // todo se comprime
-      deleteOriginalAssets: true,
+      deleteOriginFile: true,
     }),
   ],
 });

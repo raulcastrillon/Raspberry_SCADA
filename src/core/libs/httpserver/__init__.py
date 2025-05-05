@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import socket
 import sys
@@ -252,7 +253,7 @@ class HttpServer(object):
             await self.send("Error: " + str_error)
             print(str_error)
 
-    async def send_response(self, response, http_code=200, content_type="text/html", extend_headers=None):
+    async def send_response(self, response, http_code=200, content_type="text/html", extend_headers=dict | None):
         """send response"""
 
         if isinstance(response, dict) or isinstance(response, list):
@@ -262,8 +263,8 @@ class HttpServer(object):
         await self.send("HTTP/1.0 " + str(http_code) + " " + HTTP_CODES.get(http_code) + "\r\n")
         await self.send("Content-Type: " + content_type + "\r\n")
         if extend_headers is not None:
-            for header in extend_headers:
-                await self.send(header + "\r\n")
+            for key, value in extend_headers.items():
+                await self.send(f"{key} :{value}\r\n")
         await self.send("\r\n")
         await self.send(response)
 
@@ -283,14 +284,26 @@ class HttpServer(object):
         else:
             return "application/octet-stream"
 
-    async def send_file(self, file_path, content_type="application/octet-stream"):
+    def file_exists(self, ruta):
+        try:
+            os.stat(ruta)
+            return True
+        except OSError:
+            return False
+
+    async def send_file(self, file_path, content_type="application/octet-stream", gzip=False):
         """send file"""
         try:
+            extend_headers = {}
+            content_type = self.guess_type(file_path)
+            if gzip and self.file_exists(file_path + ".gz"):
+                file_path += ".gz"
+                extend_headers["Content-Encoding"] = "gzip"
+
             with open(file_path, "rb") as f:
-                content_type = self.guess_type(file_path)
                 content = f.read()
 
-            await self.send_response(content, 200, content_type=content_type)
+            await self.send_response(content, 200, content_type=content_type, extend_headers=extend_headers)
         except Exception as e:
             print(f"Error sending file: {e}")
             await self.send("HTTP/1.0 500 Internal Server Error\r\n")
