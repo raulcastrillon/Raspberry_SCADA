@@ -1,23 +1,22 @@
-import React from "react";
 import "./style.css";
 
-export default function Tabs(props) {
+export default function Tabs({ tabs = [], onClick, children }) {
   return (
     <div class="tabs">
       <div class="tab-header">
-        {props.tabs.map((tab, index) => (
+        {tabs.map((tab, index) => (
           <button
             class={`tab-button ${index === 0 ? "active" : ""}`}
             id={`btn-${tab.toLowerCase()}`}
             key={index}
-            onClick={props.onClick}
+            onClick={onClick}
           >
             {tab}
           </button>
         ))}
       </div>
       <div id="content-container" class="tab-content">
-        {props.children}
+        {children}
       </div>
     </div>
   );

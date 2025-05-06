@@ -1,12 +1,13 @@
-import React, { render, useState, setRerender } from "react";
+import { useState } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 import Loading from "@components/Loading";
 import Paper from "@components/Paper";
+import './app.css'
 
 export default function App() {
-  const [MainLayout, setMainLayout] = useState(null);
+  const [AppLayout, setAppLayout] = useState(null);
   const [formData, setFormData] = useState({ user: "", password: "" });
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
 
@@ -30,17 +31,17 @@ export default function App() {
           return;
         }
         const mod = await import("@pages/Admin.jsx");
-        const cached = mod.default || mod;
-        setMainLayout(cached); // Actualizar directamente con el valor importado
+        setIsLoading(false); // Desactivar loading
+        setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
       });
   };
 
-  return MainLayout ? (
-    <MainLayout />
+  return AppLayout ? (
+    <AppLayout />
   ) : (
     <Paper>
       <Stack>
-        <img src="logo.webp"/>
+        <img src="logo.webp" />
         <TextField
           label="User"
           name="user"
@@ -60,10 +61,3 @@ export default function App() {
     </Paper>
   );
 }
-
-function rerender() {
-  document.getElementById("app").innerHTML = ""; // Limpiar el contenedor antes de renderizar
-  render(<App />, document.getElementById("app"));
-}
-
-setRerender(rerender);

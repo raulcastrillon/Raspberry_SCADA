@@ -1,27 +1,33 @@
-import React, { useState } from "react";
+import { useState } from "preact/hooks";
 import Tabs from "@components/Tabs";
 import Loading from "@components/Loading";
 
 export default function Admin() {
-  const [showForm, setShowForm] = useState(false);
-  const [WifiForm, setWifiForm] = useState(null);
+  const [Tab, setTab] = useState(null);
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
 
-  const toggleForm = async () => {
-    if (!WifiForm) {
-      setIsLoading(true); // Activar loading
-      const mod = await import("@pages/Wifi.jsx");
-      const cached = mod.default || mod;
-      setWifiForm(cached); // Actualizar directamente con el valor importado
-      setIsLoading(false); // Desactivar loading
+  const onTabWifi = async (event) => {
+    setIsLoading(true); // Activar loading
+    let mod = null; // Reiniciar el módulo
+    switch (event.target.innerText) {
+      case "Tab 1":
+        setTab(() => null);
+        mod = await import("@pages/Wifi.jsx");
+        setTab(() => mod.default || mod);
+        break;
+      case "Tab 2":
+        setTab(() => null);
+        mod = await import("@pages/Sensors.jsx");
+        setTab(() => mod.default || mod);
+        break;
     }
-    setShowForm(!showForm);
+    setIsLoading(false); // Desactivar loading
   };
 
   return (
-    <Tabs tabs={["Tab 1", "Tab 2"]} onClick={toggleForm}>
+    <Tabs tabs={["Tab 1", "Tab 2"]} onClick={onTabWifi}>
       {isLoading && <Loading />}
-      {showForm && WifiForm && <WifiForm />}
+      {Tab && <Tab />}
     </Tabs>
   );
 }

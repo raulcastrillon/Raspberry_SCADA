@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import { useState } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 
-export default function LazyForm() {
+export default function Wifi() {
   const [formData, setFormData] = useState({ name: "", email: "" });
 
   const handleChange = (event) => {

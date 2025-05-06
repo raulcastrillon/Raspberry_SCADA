@@ -305,28 +305,42 @@ class HttpServer(object):
         else:
             return "application/octet-stream"
 
-    def file_exists(self, ruta):
+    def file_exist(self, ruta):
         try:
-            os.stat(ruta)
-            return True
+            return True, os.stat(ruta)[6]
         except OSError:
-            return False
+            return False, None
 
-    async def send_file(self, file_path, content_type="application/octet-stream", gzip=False):
+    async def send_file(self, file_path, gzip=False):
         """send file"""
         try:
-            extend_headers = {}
-            content_type = self.guess_type(file_path)
-            if gzip and self.file_exists(file_path + ".gz"):
+            headers = {}
+            headers["Content-Type"] = self.guess_type(file_path)
+            info = self.file_exist(file_path + ".gz")
+
+            if gzip and info[0]:
                 file_path += ".gz"
-                extend_headers["Content-Encoding"] = "gzip"
+                headers["Content-Encoding"] = "gzip"
+            else:
+                info = self.file_exist(file_path)
+
+            headers["Content-Length"] = info[1]
+
+            await self.send("HTTP/1.0 " + str(200) + " " + HTTP_CODES.get(200) + "\r\n")
+
+            for key, value in headers.items():
+                await self.send(f"{key} :{value}\r\n")
+
+            await self.send("\r\n")
 
             with open(file_path, "rb") as f:
-                content = f.read()
+                while True:
+                    chunk = f.read(1024)
+                    if not chunk:
+                        break
+                    self._connect.sendall(chunk)
+                    await asyncio.sleep(0)
 
-            extend_headers["Content-Length"] = str(len(content))
-
-            await self.send_response(content, 200, content_type=content_type, extend_headers=extend_headers)
         except Exception as e:
             print(f"Error sending file: {e}")
             await self.send("HTTP/1.0 500 Internal Server Error\r\n")

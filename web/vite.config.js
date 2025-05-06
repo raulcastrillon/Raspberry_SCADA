@@ -1,20 +1,15 @@
 import { defineConfig } from "vite";
-import compression from 'vite-plugin-compression';
-import { createHtmlPlugin } from 'vite-plugin-html';
-import path from 'path';
+import compression from "vite-plugin-compression";
+import { createHtmlPlugin } from "vite-plugin-html";
+import preact from "@preact/preset-vite";
+import path from "path";
 
 export default defineConfig({
   resolve: {
     alias: {
-      '@components': path.resolve(__dirname, 'src/components'),
-      '@pages': path.resolve(__dirname, 'src/pages'),
-      '@ui': path.resolve(__dirname, 'src/ui'), // otro ejemplo
-      'react': path.resolve(__dirname, 'src/ui/microreact.js'), //alias para react
-    }
-  },
-  esbuild: {
-    jsxFactory: "React.createElement",
-    jsxFragment: "React.Fragment", // Actualizado para usar Fragment
+      "@components": path.resolve(__dirname, "src/components"),
+      "@pages": path.resolve(__dirname, "src/pages"),
+    },
   },
   build: {
     minify: "terser", // Usa Terser, más potente que esbuild para minificar
@@ -29,9 +24,11 @@ export default defineConfig({
         comments: false, // elimina comentarios
       },
     },
-    outDir: '../data/www' // aquí defines el nuevo directorio
+    outDir: "../data/www", // aquí defines el nuevo directorio
+    target: "esnext", // target esnext para usar las últimas características de JS
   },
   plugins: [
+    preact(),
     createHtmlPlugin({
       minify: {
         collapseWhitespace: true,
@@ -48,15 +45,15 @@ export default defineConfig({
       algorithm: "gzip",
       ext: ".gz",
       threshold: 0, // todo se comprime
-      deleteOriginFile: true,
+      deleteOriginFile: true, // elimina el archivo original
     }),
   ],
   server: {
     proxy: {
-      '/api/': {
-        target: 'http://localhost:8000',
+      "/api/": {
+        target: "http://localhost:8000",
         changeOrigin: true,
-      }
-    }
-  }
+      },
+    },
+  },
 });
