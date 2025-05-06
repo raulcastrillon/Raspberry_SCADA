@@ -6,21 +6,40 @@ export default function TextField({
   type = "text",
   placeholder = "",
   required = false,
+  select = false,
   value,
   onChange,
+  children,
+  ...props
 }) {
   return (
     <div class="form-group">
-      <fieldset>
-        <legend>{label}</legend>
-        <input
-          type={type}
-          name={name}
-          placeholder={placeholder}
-          required={required}
-          value={value}
-          onChange={onChange}
-        />
+      <fieldset class="form-fieldset">
+        <legend class="form-legend">{label}</legend>
+        {select ? (
+          <select
+            {...props}
+            class="form-select"
+            name={name}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            required={required}
+          >
+            {children}
+          </select>
+        ) : (
+          <input
+            {...props}
+            class="form-input"
+            type={type}
+            name={name}
+            value={value}
+            onChange={onChange}
+            placeholder={placeholder}
+            required={required}
+          />
+        )}
       </fieldset>
     </div>
   );

@@ -52,14 +52,23 @@ def load_config(file=None):
 
 
 # Función para guardar o actualizar una configuración en un archivo .txt
-def update_config(section, key, value):
+def update_config(section, key, value=None):
     config = load_config()
     # Actualizar o añadir la clave-valor
-    if section in config:
-        config[section][key] = str(value)
-    else:
+    if section not in config:
         config[section] = {}
-    config[section][key] = str(value)
+
+    if isinstance(key, dict):
+        config[section] = key
+    elif isinstance(value, list):
+        # Convertir la lista a una cadena con comas
+        config[section][key] = "[" + ",".join([str(v) for v in value]) + "]"
+    elif isinstance(value, bool):
+        config[section][key] = str(value).lower()
+    elif value is None:
+        config[section][key] = "None"
+    else:
+        config[section][key] = str(value)
 
     try:
         with open(f"{get_root_path()}{CONFIG}", "w") as f:

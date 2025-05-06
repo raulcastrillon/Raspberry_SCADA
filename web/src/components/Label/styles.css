@@ -1,0 +1,6 @@
+.label {
+  font-size: 14px;
+  padding: 0 8px;
+  background: var(--paper-color);
+  font-weight: 200;
+}

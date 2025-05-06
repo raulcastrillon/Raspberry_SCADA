@@ -29,7 +29,7 @@ async def static(req):
         # directory traversal is not allowed
         return await server._route_not_found(req)
     try:
-        return await server.send_file(f"{get_root_path()}www" + req["path"], gzip=True)
+        return await server.send_file(f"{get_root_path()}www" + req["path"], gzip=True, cache_control=True)
     except OSError:
         return await server._route_not_found(req)
 
@@ -63,39 +63,34 @@ async def wifi_scan(_):
 async def get_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
-    if session is None or session != config["general"].get("cookie"):
+    if session is None or session != config["general"].get("session"):
         await server.send_response({"error": "Invalid credentials"}, 401)
         return
 
+    records = []
+    for key in sorted(config):
+        if key.startswith("record_"):
+            records.append(config[key])
+
     res = {
-        "wifi": {
-            "ssid": config["wifi"].get("ssid", ""),
-            "password": config["wifi"].get("password", ""),
-        },
+        "ssid": config["wifi"].get("ssid", ""),
+        "password": config["wifi"].get("password", ""),
         "time_zone": 0,
         "sampling_time": config["general"].get("reporting_period", 3600),
         "device_name": config["general"].get("device_name", ""),
-        "device_password": config["general"].get("api_key", ""),
+        "api_key": config["general"].get("api_key", ""),
         "auxmodem": "None",
-        "ethernet": {
-            "mac": config["ethernet"].get("mac", ""),
-            "local_ip": config["ethernet"].get("local_ip", ""),
-            "mask": config["ethernet"].get("mask", ""),
-            "dns": config["ethernet"].get("dns", ""),
-            "gateway": config["ethernet"].get("gateway", ""),
-            "use_local_ip": (True if config["ethernet"].get("use_local_ip", False) is True else False),
-        },
-        "gsm": {
-            "apn": config["lte_ppp"].get("apn", ""),
-            "user": config["lte_ppp"].get("user", ""),
-            "password": config["lte_ppp"].get("password", ""),
-        },
-        "records": [
-            {"label": "Var 1", "alarmh": 100, "alarml": -1, "gain": 10, "offset": 0},
-            {"label": "Var 2", "alarmh": 100, "alarml": -1, "gain": 10, "offset": 0},
-            {"label": "Var 3", "alarmh": 100, "alarml": -1, "gain": 10, "offset": 0},
-            {"label": "Var 4", "alarmh": 100, "alarml": -1, "gain": 10, "offset": 0},
-        ],
+        "mac": config["general"].get("mac", ""),
+        "local_ip": config["general"].get("local_ip", ""),
+        "mask": config["general"].get("mask", ""),
+        "dhcp": config["general"].get("dhcp", ""),
+        "dns": config["general"].get("dns", ""),
+        "gateway": config["general"].get("gateway", ""),
+        "use_local_ip": (True if config["general"].get("use_local_ip", False) is True else False),
+        "apn": config["lte_ppp"].get("apn", ""),
+        "apn_user": config["lte_ppp"].get("user", ""),
+        "apn_password": config["lte_ppp"].get("password", ""),
+        "records": records,
     }
     await server.send_response(res)
 
@@ -103,31 +98,47 @@ async def get_config(request):
 async def post_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
-    if session is None or session != config["general"].get("cookie"):
+    if session is None or session != config["general"].get("session"):
         await server.send_response({"error": "Invalid credentials"}, 401)
         return
 
     data = json.loads(request["body"])
-    if "wifi" in data:
-        update_config("wifi", "ssid", data["wifi"]["ssid"])
-        update_config("wifi", "password", data["wifi"]["password"])
 
-    if "gsm" in data:
-        update_config("lte_ppp", "apn", data["gsm"]["apn"])
-        update_config("lte_ppp", "user", data["gsm"]["user"])
-        update_config("lte_ppp", "password", data["gsm"]["password"])
+    # wifi
+    if "ssid" in data:
+        update_config("wifi", "ssid", data["ssid"])
+    if "password" in data:
+        update_config("wifi", "password", data["password"])
 
-    if "ethernet" in data:
-        update_config("ethernet", "mac", data["ethernet"]["mac"])
-        update_config("ethernet", "local_ip", data["ethernet"]["local_ip"])
-        update_config("ethernet", "mask", data["ethernet"]["mask"])
-        update_config("ethernet", "dns", data["ethernet"]["dns"])
-        update_config("ethernet", "gateway", data["ethernet"]["gateway"])
-        update_config("ethernet", "use_local_ip", data["ethernet"]["use_local_ip"])
+    # lte_ppp
+    if "apn" in data:
+        update_config("lte_ppp", "apn", data["apn"])
+    if "apn_user" in data:
+        update_config("lte_ppp", "user", data["apn_user"])
+    if "apn_password" in data:
+        update_config("lte_ppp", "password", data["apn_password"])
 
-    update_config("general", "device_name", data.get("device_name", ""))
-    update_config("general", "api_key", data.get("device_password", ""))
-    update_config("general", "reporting_period", data.get("sampling_time", 3600))
+    # general
+    if "dhcp" in data:
+        update_config("general", "dhcp", data["dhcp"])
+    if "local_ip" in data:
+        update_config("general", "local_ip", data["local_ip"])
+    if "mask" in data:
+        update_config("general", "mask", data["mask"])
+    if "gateway" in data:
+        update_config("general", "gateway", data["gateway"])
+
+    # device
+    if "device_name" in data:
+        update_config("general", "device_name", data.get("device_name", ""))
+    if "api_key" in data:
+        update_config("general", "api_key", data.get("api_key", ""))
+    if "reporting_period" in data:
+        update_config("general", "reporting_period", data.get("sampling_time", 3000))
+
+    if "records" in data:
+        for index, record in enumerate(data["records"]):
+            update_config(f"record_{index}", record)
 
     await server.send_response({"success": True})
 

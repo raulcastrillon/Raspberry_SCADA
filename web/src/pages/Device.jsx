@@ -1,0 +1,62 @@
+import { useState } from "preact/hooks";
+import TextField from "@components/TextField";
+import Stack from "@components/Stack";
+import Button from "@components/Button";
+
+export default function Device({ formData, setFormData, onSaveForm }) {
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  return (
+    <Stack>
+      <TextField
+        label="Time zone"
+        name="time_zone"
+        select
+        value={
+          formData.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone
+        }
+        onChange={handleChange}
+      >
+        <option value="UTC">UTC (Coordinated Universal Time)</option>
+        <option value="America/New_York">Eastern Time (US & Canada)</option>
+        <option value="America/Chicago">Central Time (US & Canada)</option>
+        <option value="America/Denver">Mountain Time (US & Canada)</option>
+        <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
+        <option value="Europe/London">London (UK)</option>
+        <option value="Europe/Berlin">Berlin (Germany)</option>
+        <option value="Asia/Tokyo">Tokyo (Japan)</option>
+        <option value="Asia/Shanghai">Shanghai (China)</option>
+        <option value="Asia/Kolkata">India Standard Time</option>
+        <option value="America/Bogota">Bogotá (Colombia)</option>
+        <option value="America/Sao_Paulo">São Paulo (Brazil)</option>
+        <option value="Australia/Sydney">Sydney (Australia)</option>
+      </TextField>
+      <TextField
+        label="Sampling Time (minutes)"
+        type="number"
+        min="1"
+        max="1000"
+        step="1"
+        name="sampling_time"
+        value={formData.sampling_time || 5}
+        onChange={handleChange}
+      />
+      <TextField
+        label="Device Name"
+        name="device_name"
+        value={formData.device_name || "Device"}
+        onChange={handleChange}
+      />
+      <TextField
+        label="Api key"
+        name="api_key"
+        value={formData.api_key}
+        onChange={handleChange}
+      />
+      <Button onClick={onSaveForm} label="Aceptar" />
+    </Stack>
+  );
+}

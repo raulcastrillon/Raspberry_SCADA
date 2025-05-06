@@ -311,7 +311,7 @@ class HttpServer(object):
         except OSError:
             return False, None
 
-    async def send_file(self, file_path, gzip=False):
+    async def send_file(self, file_path, gzip=False, cache_control=False):
         """send file"""
         try:
             headers = {}
@@ -325,6 +325,9 @@ class HttpServer(object):
                 info = self.file_exist(file_path)
 
             headers["Content-Length"] = info[1]
+
+            if cache_control:
+                headers["Cache-Control"] = "public, max-age=31536000, immutable"
 
             await self.send("HTTP/1.0 " + str(200) + " " + HTTP_CODES.get(200) + "\r\n")
 

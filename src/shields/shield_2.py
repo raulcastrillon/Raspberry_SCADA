@@ -18,7 +18,7 @@
 
 import functools
 from .shield_base import ShieldBase
-from core.board.config import load_config
+from core.board.config import load_config, update_config
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput
 from core.board.measurement import IoType
 
@@ -29,18 +29,21 @@ class Shield2(ShieldBase):
 
     async def config_async(self):
         print(f"{self.__class__.__name__} setup sensors")
+        index = 0
 
         io = load_config("shields.ini").get("shield_2", {})
 
         ads_i2c = ADS1015(
-            int(io.get("i2c_number", 0)),  # I2C bus number
-            int(io.get("scl_pin", 22)),  # I2C SCL pin
-            int(io.get("sda_pin", 21)),  # I2C SDA pin
-            int(io.get("i2c_address", 72)),  # I2C address
+            int(io.get("i2c_number", 0)),
+            int(io.get("scl_pin", 22)),
+            int(io.get("sda_pin", 21)),
+            int(io.get("i2c_address_2", 72)),
         )
-        if self.devices:
+        if ads_i2c.devices:
             print(f"ADS1015 found on I2C at address {ads_i2c.addr}")
             for channel in range(0, 2):
+                config = self.get_config(index, "ma")
+                print("config: ", config)
                 self.add_measurement(
                     get_value=functools.partial(ads_i2c.read_async, channel=channel),
                     channel=channel,
@@ -51,6 +54,7 @@ class Shield2(ShieldBase):
                     io_samples=5,
                     type=IoType.AI_PHYSICAL,
                 )
+                index = index + 1
         else:
             print(f"ADS1015 !!not found!! on I2C at address {ads_i2c.addr}")
 
@@ -67,7 +71,10 @@ class Shield2(ShieldBase):
             ds18x20 = DS18X20(pin)
             if ds18x20.roms:
                 print(f"DS18X20 found on pin {pin}")
+                config = self.get_config(index, "°C")
+                print("config: ", config)
                 self.add_measurement(get_value=ds18x20.read_async, channel=io_pin, **temp_config)
+                index = index + 1
             else:
                 print(f"DS18X20 !!not found!! on pin {pin}")
 
@@ -80,11 +87,16 @@ class Shield2(ShieldBase):
 
         if sht30.devices:
             print(f"SHT30 found on I2C at address: {sht30.addr}")
+            config = self.get_config(index, "°C")
+            print("config: ", config)
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),
                 channel=4,
                 **temp_config,
             )
+            index = index + 1
+            print(f"SHT30 found on I2C at address: {sht30.addr}")
+            config = self.get_config(index, "%")
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=1),
                 channel=5,
@@ -95,10 +107,12 @@ class Shield2(ShieldBase):
                 io_samples=5,
                 type=IoType.AI_PHYSICAL,
             )
+            index = index + 1
         else:
             print(f"SHT30 !!not found!! on I2C at address: {sht30.addr}")
 
         input = DigitalInput(int(io.get("digital_input_pin", 34)))
+        config = self.get_config(index, "I/O")
         self.add_measurement(
             get_value=input.read_async,
             channel=6,

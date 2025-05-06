@@ -1,50 +1,99 @@
-import { useState } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
+import CheckboxField from "@components/CheckboxField";
+import Dividir from "@components/Dividir";
+import Label from "@components/Label";
 
-export default function Wifi() {
-  const [formData, setFormData] = useState({ name: "", email: "" });
-
+export default function Wifi({ formData, setFormData, onSaveForm }) {
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    let { name, value, checked, type } = event.target;
+    if (type === "checkbox") {
+      value = checked;
+    }
     setFormData({ ...formData, [name]: value });
-  };
-
-  const handleSubmit = (e) => {
-    fetch("/config", {
-      method: "POST",
-      body: JSON.stringify(formData),
-      headers: { "Content-type": "application/json; charset=UTF-8" },
-    })
-      .then((res) => res.json())
-      .then((data) => (data)=>{
-        if (data.error) {
-          console.error("Error:", data.error);
-          return;
-        }
-        const mod = import("@pages/Admin.jsx");
-        const cached = mod.default || mod;
-        setMainLayout(cached); // Actualizar directamente con el valor importado
-      });
   };
 
   return (
     <Stack>
       <TextField
-        label="Name"
-        name="name"
-        value={formData.name}
+        label="SSID"
+        name="ssid"
+        value={formData.ssid}
         onChange={handleChange}
+        autocomplete="off"
       />
       <TextField
-        label="Email"
-        type="email"
-        name="email"
-        value={formData.email}
+        label="Password"
+        type={formData.checkbox ? "text" : "password"}
+        name="password"
+        value={formData.password}
+        onChange={handleChange}
+        autocomplete="off"
+      />
+      <CheckboxField
+        label="View Password"
+        name="checkbox"
+        checked={formData.checkbox}
         onChange={handleChange}
       />
-      <Button onClick={handleSubmit} label="Aceptar" />
+      <Dividir />
+      <CheckboxField
+        label="DHCP"
+        name="dhcp"
+        checked={formData.dhcp}
+        onChange={handleChange}
+      />
+      {!formData.dhcp && (
+        <>
+          <TextField
+            label="Ip"
+            name="local_ip"
+            value={formData.local_ip}
+            onChange={handleChange}
+            autocomplete="off"
+          />
+          <TextField
+            label="Mask"
+            name="mask"
+            value={formData.mask}
+            onChange={handleChange}
+            autocomplete="off"
+          />
+          <TextField
+            label="Gateway"
+            name="gateway"
+            value={formData.gateway}
+            onChange={handleChange}
+            autocomplete="off"
+          />
+        </>
+      )}
+      <Dividir />
+      <Label>LTE</Label>
+      <TextField
+        label="Apn"
+        name="apn"
+        value={formData.apn}
+        onChange={handleChange}
+        autocomplete="off"
+      />
+      <TextField
+        label="User"
+        name="apn_user"
+        value={formData.apn_user}
+        onChange={handleChange}
+        autocomplete="off"
+      />
+      <TextField
+        label="Password"
+        name="apn_password"
+        value={formData.apn_password}
+        onChange={handleChange}
+        autocomplete="off"
+      />
+
+      <Button onClick={onSaveForm} label="Aceptar" />
     </Stack>
   );
 }

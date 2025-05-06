@@ -3,7 +3,7 @@ import json
 from machine import UART, SPI, Pin
 from network import PHY_W5500
 
-from core.board.config import load_config
+from core.board.config import load_config, update_config
 from core.board.measurement import IoType, Measurement
 from core.board.utils import get_utc_time
 
@@ -21,6 +21,14 @@ class ShieldBase:
     def __init__(self):
         self.measurements = []
         self.spi = None
+
+    def get_config(self, index, label):
+        config = load_config()
+        record = config.get(f"record_{index}", None)
+        if record is None:
+            record = {"label": label, "alarmh": None, "alarml": None, "gain": 1, "offset": 0}
+            update_config(f"record_{index}", record)
+        return record
 
     def add_measurement(
         self,

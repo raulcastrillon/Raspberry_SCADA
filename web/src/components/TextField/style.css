@@ -3,7 +3,7 @@
   margin-bottom: 20px;
 }
 
-fieldset {
+.form-fieldset {
   border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 12px;
@@ -11,7 +11,11 @@ fieldset {
   position: relative;
 }
 
-legend {
+.form-checkbox{
+  border-width: 0px;
+}
+
+.form-legend {
   font-size: 14px;
   padding: 0 8px;
   background: var(--paper-color);
@@ -23,7 +27,8 @@ legend {
   left: 14px;
 }
 
-input {
+.form-select,
+.form-input {
   border: none;
   outline: none;
   background: transparent;
@@ -31,4 +36,6 @@ input {
   font-size: 16px;
   padding: 6px 0;
   color: var(--fg-color);
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
