@@ -25,6 +25,7 @@ class Shield1(ShieldBase):
         """
         Configure the shield.
         """
+        print(f"{self.__class__.__name__} setup sensors")
         io = load_config("shields.ini").get("shield_1", {})
 
         # Load the configuration Analog

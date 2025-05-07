@@ -23,6 +23,7 @@ class Shield3(ShieldBase):
         super().__init__()
 
     async def config_async(self):
+        print(f"{self.__class__.__name__} setup sensors")
         io = load_config("shields.ini").get("shield_3", {})
 
         # Load the configuration MODBUS

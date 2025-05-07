@@ -11,6 +11,20 @@ export default function Device({ formData, setFormData, onSaveForm }) {
   return (
     <Stack>
       <TextField
+        label="Model"
+        name="model"
+        select
+        value={formData.model}
+        onChange={handleChange}
+      >
+        <option value="rh_temp">rh_temp</option>
+        <option value="4_20ma">4_20ma)</option>
+        <option value="pulse_pro">pulse_pro</option>
+        <option value="level">level</option>
+        <option value="modbus">modbus</option>
+        <option value="tester">tester</option>
+      </TextField>
+      <TextField
         label="Time zone"
         name="time_zone"
         select

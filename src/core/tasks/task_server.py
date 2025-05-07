@@ -73,6 +73,7 @@ async def get_config(request):
             records.append(config[key])
 
     res = {
+        "model": config["general"].get("model", "rh_temp"),
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
         "time_zone": config["general"].get("time_zone"),
@@ -119,6 +120,7 @@ async def post_config(request):
     config["general"]["dns"] = data["dns"]
 
     # general
+    config["general"]["model"] = data["model"]
     config["general"]["time_zone"] = data["time_zone"]
     config["general"]["device_name"] = data["device_name"]
     config["general"]["api_key"] = data["api_key"]
