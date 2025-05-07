@@ -75,18 +75,16 @@ async def get_config(request):
     res = {
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
-        "time_zone": 0,
-        "sampling_time": config["general"].get("reporting_period", 3600),
+        "time_zone": config["general"].get("time_zone"),
+        "reporting_period": config["general"].get("reporting_period", 3600),
         "device_name": config["general"].get("device_name", ""),
         "api_key": config["general"].get("api_key", ""),
-        "auxmodem": "None",
+        "dhcp": config["general"].get("dhcp", True),
         "mac": config["general"].get("mac", ""),
         "local_ip": config["general"].get("local_ip", ""),
         "mask": config["general"].get("mask", ""),
-        "dhcp": config["general"].get("dhcp", ""),
         "dns": config["general"].get("dns", ""),
         "gateway": config["general"].get("gateway", ""),
-        "use_local_ip": (True if config["general"].get("use_local_ip", False) is True else False),
         "apn": config["lte_ppp"].get("apn", ""),
         "apn_user": config["lte_ppp"].get("user", ""),
         "apn_password": config["lte_ppp"].get("password", ""),
@@ -104,41 +102,33 @@ async def post_config(request):
 
     data = json.loads(request["body"])
 
-    # wifi
-    if "ssid" in data:
-        update_config("wifi", "ssid", data["ssid"])
-    if "password" in data:
-        update_config("wifi", "password", data["password"])
+    # keys y valores seguros
+    config["wifi"]["ssid"] = data["ssid"]
+    config["wifi"]["password"] = data["password"]
 
     # lte_ppp
-    if "apn" in data:
-        update_config("lte_ppp", "apn", data["apn"])
-    if "apn_user" in data:
-        update_config("lte_ppp", "user", data["apn_user"])
-    if "apn_password" in data:
-        update_config("lte_ppp", "password", data["apn_password"])
+    config["lte_ppp"]["apn"] = data["apn"]
+    config["lte_ppp"]["user"] = data["apn_user"]
+    config["lte_ppp"]["password"] = data["apn_password"]
+
+    # dhcp
+    config["general"]["dhcp"] = data["dhcp"]
+    config["general"]["local_ip"] = data["local_ip"]
+    config["general"]["mask"] = data["mask"]
+    config["general"]["gateway"] = data["gateway"]
+    config["general"]["dns"] = data["dns"]
 
     # general
-    if "dhcp" in data:
-        update_config("general", "dhcp", data["dhcp"])
-    if "local_ip" in data:
-        update_config("general", "local_ip", data["local_ip"])
-    if "mask" in data:
-        update_config("general", "mask", data["mask"])
-    if "gateway" in data:
-        update_config("general", "gateway", data["gateway"])
-
-    # device
-    if "device_name" in data:
-        update_config("general", "device_name", data.get("device_name", ""))
-    if "api_key" in data:
-        update_config("general", "api_key", data.get("api_key", ""))
-    if "reporting_period" in data:
-        update_config("general", "reporting_period", data.get("sampling_time", 3000))
+    config["general"]["time_zone"] = data["time_zone"]
+    config["general"]["device_name"] = data["device_name"]
+    config["general"]["api_key"] = data["api_key"]
+    config["general"]["reporting_period"] = data["reporting_period"]
 
     if "records" in data:
         for index, record in enumerate(data["records"]):
-            update_config(f"record_{index}", record)
+            config[f"record_{index}"] = record
+
+    update_config(config)
 
     await server.send_response({"success": True})
 

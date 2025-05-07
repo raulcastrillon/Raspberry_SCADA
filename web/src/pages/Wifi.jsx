@@ -1,3 +1,4 @@
+import { useState, useEffect } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
@@ -6,6 +7,17 @@ import Dividir from "@components/Dividir";
 import Label from "@components/Label";
 
 export default function Wifi({ formData, setFormData, onSaveForm }) {
+  const [ssid, setSsid] = useState([]);
+
+  useEffect(() => {
+    fetch("/api/scan")
+      .then((response) => response.json())
+      .then((data) => {
+        setSsid(data);
+      })
+      .catch((error) => console.error("Error fetching SSID:", error));
+  }, []);
+
   const handleChange = (event) => {
     let { name, value, checked, type } = event.target;
     if (type === "checkbox") {
@@ -19,13 +31,20 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
       <TextField
         label="SSID"
         name="ssid"
+        select
         value={formData.ssid}
         onChange={handleChange}
         autocomplete="off"
-      />
+      >
+        {ssid.map((item) => (
+          <option key={item.ssid} value={item.ssid}>
+            {item.ssid}
+          </option>
+        ))}
+      </TextField>
       <TextField
         label="Password"
-        type={formData.checkbox ? "text" : "password"}
+        type={formData.view_password ? "text" : "password"}
         name="password"
         value={formData.password}
         onChange={handleChange}
@@ -33,8 +52,8 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
       />
       <CheckboxField
         label="View Password"
-        name="checkbox"
-        checked={formData.checkbox}
+        name="view_password"
+        checked={formData.view_password}
         onChange={handleChange}
       />
       <Dividir />
@@ -64,6 +83,13 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
             label="Gateway"
             name="gateway"
             value={formData.gateway}
+            onChange={handleChange}
+            autocomplete="off"
+          />
+          <TextField
+            label="Dns"
+            name="dns"
+            value={formData.dns}
             onChange={handleChange}
             autocomplete="off"
           />

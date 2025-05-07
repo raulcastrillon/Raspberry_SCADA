@@ -26,7 +26,7 @@ class ShieldBase:
         config = load_config()
         record = config.get(f"record_{index}", None)
         if record is None:
-            record = {"label": label, "alarmh": None, "alarml": None, "gain": 1, "offset": 0}
+            record = {"label": label, "alarmt": 2, "alarmh": None, "alarml": None, "gain": 1, "offset": 0}
             update_config(f"record_{index}", record)
         return record
 

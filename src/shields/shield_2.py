@@ -18,7 +18,7 @@
 
 import functools
 from .shield_base import ShieldBase
-from core.board.config import load_config, update_config
+from core.board.config import load_config
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput
 from core.board.measurement import IoType
 

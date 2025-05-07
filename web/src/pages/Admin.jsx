@@ -13,7 +13,7 @@ export default function Admin() {
     fetch("/api/config")
       .then((response) => response.json())
       .then((response) => {
-        setData({ ...response, checkbox: false, dhcp: true });
+        setData({ view_password: false, dhcp: true, ...response });
       })
       .finally(() => setIsLoading(false));
   }, []);

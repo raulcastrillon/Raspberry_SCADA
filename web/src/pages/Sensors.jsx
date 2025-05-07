@@ -12,28 +12,52 @@ export default function Sensors({ formData, setFormData, onSaveForm }) {
   return (
     <>
       <Label>Configuration</Label>
-      <Table columns={["Label", "Alarm High", "Alarm Low", "Gain", "Offset"]}>
+      <Table
+        columns={[
+          "Label",
+          "Time to Alarm (s)",
+          "Alarm High",
+          "Alarm Low",
+          "Gain",
+          "Offset",
+        ]}
+      >
         {(formData.records || []).map((record, index) => [
-          record.label,
+          <input
+            type="text"
+            value={record.label}
+            onChange={(e) => handleInputChange(index, "label", e.target.value)}
+            style={{ width: "50px" }}
+          />,
+          <input
+            type="number"
+            value={record.alarmt}
+            onChange={(e) => handleInputChange(index, "alarmt", e.target.value)}
+            style={{ width: "50px" }}
+          />,
           <input
             type="number"
             value={record.alarmh}
             onChange={(e) => handleInputChange(index, "alarmh", e.target.value)}
+            style={{ width: "50px" }}
           />,
           <input
             type="number"
             value={record.alarml}
             onChange={(e) => handleInputChange(index, "alarml", e.target.value)}
+            style={{ width: "50px" }}
           />,
           <input
             type="number"
             value={record.gain}
             onChange={(e) => handleInputChange(index, "gain", e.target.value)}
+            style={{ width: "50px" }}
           />,
           <input
             type="number"
             value={record.offset}
             onChange={(e) => handleInputChange(index, "offset", e.target.value)}
+            style={{ width: "50px" }}
           />,
         ])}
       </Table>

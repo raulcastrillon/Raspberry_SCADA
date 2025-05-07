@@ -1,4 +1,3 @@
-import { useState } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
@@ -35,13 +34,13 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <option value="Australia/Sydney">Sydney (Australia)</option>
       </TextField>
       <TextField
-        label="Sampling Time (minutes)"
+        label="Reporting period (min)"
         type="number"
         min="1"
         max="1000"
         step="1"
-        name="sampling_time"
-        value={formData.sampling_time || 5}
+        name="reporting_period"
+        value={formData.reporting_period || 5}
         onChange={handleChange}
       />
       <TextField
