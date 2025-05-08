@@ -40,9 +40,6 @@ class Nextion(Command):
         time.sleep(0.5)
         self.reset_pin.value(1)
         time.sleep(1)
-        self.baudrate = 115200
-        self.write("baud=115200")
-        self.uart.init(baudrate=self.baudrate)
 
     def _text_to_ascii(self, text):
         return bytes([ord(char) for char in text])
@@ -72,6 +69,9 @@ class Nextion(Command):
 
     async def send_firmware(self, file: io.BufferedReader, file_size):
         self.upgrading = True
+        self.baudrate = 115200
+        self.write("baud=115200")
+        self.uart.init(baudrate=self.baudrate)
         self._flush()
         self._write_raw("")
         self._write_raw(f"whmi-wri {file_size},{self.baudrate},0")

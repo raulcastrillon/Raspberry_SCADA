@@ -11,11 +11,14 @@ class SHT30:
             sda=Pin(sda_pin),
             freq=100000,
         )
+        self.devices = None
+
+    def detect(self):
         self.devices = self.i2c.scan()
-        if addr in self.devices:
-            print(f"SHT30 detectado en addr: {addr}")
+        if self.devices:
+            print(f"SHT30 detectado en addr: {self.addr}")
         else:
-            self.devices = None
+            print("No se detectó el SHT30")
 
     async def read_async_all(self):
         self.i2c.writeto(self.addr, b"\x2c\x06")

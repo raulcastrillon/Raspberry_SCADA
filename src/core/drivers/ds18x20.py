@@ -35,6 +35,13 @@ class DS18X20:
         # Redondear a 2 decimales para evitar falsa precisión
         return round(corrected_value, 2)
 
+    def detect(self):
+        self.roms = self.ds.scan()
+        if self.roms:
+            print(f"DS18X20 detectado en addr: {self.roms[0]}")
+        else:
+            print("No se detectó el DS18X20")
+
     async def read_async(self):
         try:
             self.ds.convert_temp()

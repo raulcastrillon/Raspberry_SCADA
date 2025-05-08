@@ -21,7 +21,8 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <option value="4_20ma">4_20ma)</option>
         <option value="pulse_pro">pulse_pro</option>
         <option value="level">level</option>
-        <option value="modbus">modbus</option>
+        <option value="modbus_master">modbus_master</option>
+        <option value="modbus_slave">modbus_slave</option>
         <option value="tester">tester</option>
       </TextField>
       <TextField
@@ -57,6 +58,22 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         value={formData.reporting_period || 5}
         onChange={handleChange}
       />
+      {formData.model == "modbus_slave" && (
+        <TextField
+          label="Addr Modbus"
+          name="addr_modbus"
+          value={formData.addr_modbus}
+          onChange={handleChange}
+        />
+      )}
+      {formData.model == "modbus_master" && (
+        <TextField
+          label="Num reading"
+          name="num_reading"
+          value={formData.num_reading}
+          onChange={handleChange}
+        />
+      )}
       <TextField
         label="Device Name"
         name="device_name"

@@ -2,6 +2,7 @@ import asyncio
 from time import time
 
 from core.board.measurement import IoType
+from core.drivers import MODBUS
 
 from .task_base import TaskBase
 from core.board.config import load_config
@@ -29,6 +30,7 @@ class IoTask(TaskBase):
         self.values = {}
         self.sampling_time = -1
         self.sampling_period = 60
+        self.modbus = None
 
     def update_display_hour():
         current_time = get_local_time()
@@ -57,6 +59,18 @@ class IoTask(TaskBase):
         self.values = {}
         measurements = await self.shield.read_async()
 
+        if self.modbus:
+            iregister_definitions = {}
+            for channel, measure in enumerate(measurements):
+                if measure.type == IoType.INVALID:
+                    continue
+                iregister_definitions[f"channel_{channel}"] = {
+                    "register": channel,
+                    "len": 1,
+                    "val": int(measure.value * 100),  # Inicializar con 0
+                }
+            self.modbus.send_data({"IREGS": iregister_definitions})
+
         update_average = self.sampling_time < 0 or time() >= self.sampling_time
         if update_average:
             self.sampling_time = time() + self.sampling_period
@@ -73,13 +87,22 @@ class IoTask(TaskBase):
         display.on_page(PAGE_MAIN, self.update_display)
         config = load_config().get(GENERAL, {})
 
-        max_samples = max([m.max_samples for m in self.shield.get_measurements()])
+        measurements = self.shield.get_measurements()
+        if len(measurements) > 0:
+            max_samples = max([m.max_samples for m in measurements])
+        else:
+            max_samples = 1
         reporting_period = config.get(REPORTING_PERIOD) or 3600
         self.sampling_period = float(reporting_period) / max_samples
 
         if self.sampling_period < 3:
             self.sampling_period = 3
+
         print(f"Sampling period: {self.sampling_period}")
+
+        if self.shield.model == "modbus_slave":
+            # Load the configuration MODBUS
+            self.modbus = MODBUS(0, 22, 21, 72, slave_addr=config["general"].get("addr_modbus", 1))
 
         while True:
             try:

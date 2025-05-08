@@ -57,21 +57,24 @@ async def main():
         from shields import shield_2 as model
     elif config_model == "pulse_pro":
         from shields import shield_3 as model
-    elif config_model == "modbus":
+    elif config_model in {"modbus_master", "modbus_slave"}:
         from shields import shield_3 as model
     else:
         from shields import shield_dummy as model
 
+    model.set_model(config_model)
     io_worker = IoTask(model)
     task_list = []
     task_list.append(io_worker.execute())
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
+        print("Starting in configuration mode")
         from core.tasks.task_server import start_web_server
 
         task_list.append(start_web_server())
 
     else:
+        print("Starting in normal mode")
         from core.tasks.task_network import internet_connection
 
         global mqtt_worker, ota_worker

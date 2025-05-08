@@ -21,13 +21,26 @@ class ShieldBase:
     def __init__(self):
         self.measurements = []
         self.spi = None
+        self.model = None
 
-    def get_config(self, index, label):
+    def set_model(self, model):
+        self.model = model
+
+    def get_config(self, channel, label, params=""):
         config = load_config()
-        record = config.get(f"record_{index}", None)
+        record = config.get(f"record_{channel}", None)
         if record is None:
-            record = {"label": label, "alarmt": 2, "alarmh": None, "alarml": None, "gain": 1, "offset": 0}
-            update_config(f"record_{index}", record)
+            record = {
+                "channel": channel,
+                "label": label,
+                "alarmt": 2,
+                "alarmh": None,
+                "alarml": None,
+                "gain": 1,
+                "offset": 0,
+                "params": params,
+            }
+            update_config(f"record_{channel}", record)
         return record
 
     def add_measurement(

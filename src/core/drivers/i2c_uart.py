@@ -9,13 +9,15 @@ class I2CUart(SC16IS752):
 
     def __init__(
         self,
+        i2c_number,
+        scl_pin,
+        sda_pin,
+        addr=72,
         baudrate=9600,
         bits=8,
-        parity=None,
         stop=1,
+        parity=None,
         timeout=0,
-        i2c=None,
-        address=72,
     ):
         """
         Initialize the I2C UART class with MicroPython UART-like parameters.
@@ -28,26 +30,50 @@ class I2CUart(SC16IS752):
         :param stop: Number of stop bits (1 or 2)
         :param timeout: Timeout in milliseconds for read operations
         """
-        if i2c is None:
-            i2c = I2C(
-                0,
-                scl=Pin(22, pull=Pin.PULL_UP),
-                sda=Pin(21, pull=Pin.PULL_UP),
-                freq=100000,
-            )
+        i2c = I2C(
+            i2c_number,
+            scl=scl_pin,
+            sda=sda_pin,
+            freq=100000,
+        )
 
         self.devices = i2c.scan()
-        if address in self.devices:
-            print(f"SC16IS752 detectado en addr: {address}")
+        print("SC16IS752 I2C devices found:", self.devices)
+        if addr in self.devices:
+            try:
+                # El SC16IS752 requiere que los registros estén precedidos por una "canalización"
+                # por defecto canal A (0x00 << 3 = 0x00)
+                REG_ID = 0x0F
+                channel = 0  # Canal A = 0, canal B = 1
+                command_byte = ((REG_ID & 0x1F) << 3) | (channel << 1)
+
+                # Escribir el byte de comando (registro a leer)
+                i2c.writeto(addr, bytes([command_byte]))
+
+                # Leer el valor del registro
+                value = i2c.readfrom(addr, 1)[0]
+                print("Valor del registro ID:", hex(value))
+
+                if value == 0xFC:
+                    print(f"SC16IS752 detectado en addr: {addr}")
+                else:
+                    self.devices = None
+                    print("No se detectó el SC16IS752")
+                    return
+            except Exception:
+                self.devices = None
+                print("No se detectó el SC16IS752")
+                return
         else:
             self.devices = None
+            print("No se detectó el SC16IS752")
             return
 
         # Crystal frequency is 14.7456 MHz (14745600 Hz)
         xtal = 14745600
         prescaler = 1
         divisor = int((xtal / prescaler) / (baudrate * 16))
-        self.uart = SC16IS752(i2c, address, 0)
+        self.uart = SC16IS752(i2c, addr, 0)
         self.uart.FIFOEnable(1)
         self.uart.SetBaudrate(divisor)
 

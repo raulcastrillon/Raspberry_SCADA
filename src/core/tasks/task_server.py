@@ -72,8 +72,11 @@ async def get_config(request):
         if key.startswith("record_"):
             records.append(config[key])
 
+    records = sorted(records, key=lambda x: x["channel"])
+
     res = {
         "model": config["general"].get("model", "rh_temp"),
+        "addr_modbus": config["general"].get("addr_modbus"),
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
         "time_zone": config["general"].get("time_zone"),
@@ -119,16 +122,21 @@ async def post_config(request):
     config["general"]["gateway"] = data["gateway"]
     config["general"]["dns"] = data["dns"]
 
-    # general
-    config["general"]["model"] = data["model"]
     config["general"]["time_zone"] = data["time_zone"]
     config["general"]["device_name"] = data["device_name"]
     config["general"]["api_key"] = data["api_key"]
     config["general"]["reporting_period"] = data["reporting_period"]
+    config["general"]["addr_modbus"] = data["addr_modbus"]
 
-    if "records" in data:
-        for index, record in enumerate(data["records"]):
-            config[f"record_{index}"] = record
+    if config["general"]["model"] == data["model"]:
+        if "records" in data:
+            for index, record in enumerate(data["records"]):
+                config[f"record_{index}"] = record
+    else:
+        config["general"]["model"] = data["model"]
+        for key in sorted(config):
+            if key.startswith("record_"):
+                del config[key]
 
     update_config(config)
 
