@@ -39,8 +39,10 @@ class DS18X20:
         self.roms = self.ds.scan()
         if self.roms:
             print(f"DS18X20 detectado en addr: {self.roms[0]}")
+            return True
         else:
             print("No se detectó el DS18X20")
+            return False
 
     async def read_async(self, config=None):
         try:
