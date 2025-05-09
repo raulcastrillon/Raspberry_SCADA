@@ -35,8 +35,12 @@ class Shield3(ShieldBase):
                 i2c=self.get_i2c_1_config() if is_i2c else None,
             )
 
-            num_registers = config_init.get("general", {}).get("modbus_registers", 2)
-            for _ in range(1, int(num_registers)):
+            records = 0
+            for key in sorted(config_init):
+                if key.startswith("record_"):
+                    records += 1
+
+            for _ in range(0, records):
                 self.add_measurement(
                     get_value=modbus.read_async,
                     channel=channel,

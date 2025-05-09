@@ -89,13 +89,7 @@ class MODBUS:
         register_qty = int(parameters[2])
         function = int(parameters[3])
         type_data = str(parameters[4])
-        signed = bool(parameters[5])
-
-        print(
-            f"slave_addr={slave_addr}, starting_addr={starting_addr}, "
-            f"register_qty={register_qty}, function={function}, "
-            f"type_data={type_data}, signed={signed}"
-        )
+        signed = bool(parameters[5] == "1" or parameters[5] == 1)
 
         try:
             registers = 0
@@ -124,10 +118,6 @@ class MODBUS:
             else:
                 # If the type is not recognized, return the raw data
                 return registers[0]
-        except Exception as e:
-            print(
-                f"slave_addr={slave_addr}, starting_addr={starting_addr}, "
-                f"register_qty={register_qty}, function={function}, "
-                f"type_data={type_data} error={e}"
-            )
+        except Exception:
             return None
+
