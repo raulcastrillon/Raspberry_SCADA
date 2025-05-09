@@ -21,7 +21,7 @@ class LP202(ADS1015):
         risk = (max(0, value) / self.sensor["maxValue"]) * risk_range + self.risk_failure["minValue"]
         return max(0, risk)
 
-    async def read_async(self):
+    async def read_async(self, config=None):
         try:
             value = super().read_async()
             return self.calculate_risk(value)

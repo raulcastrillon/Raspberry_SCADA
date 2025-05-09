@@ -7,6 +7,9 @@
   --primary-color: #007bff;
   --primary-color-hover: #0056b3;
   --primary-color-active: #004085;
+  --secondary-color: #6c757d;
+  --secondary-color-hover: #5a6268;
+  --secondary-color-active: #343a40;
 }
 
 body {

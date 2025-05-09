@@ -1,15 +1,15 @@
 import asyncio
 from time import time
-
-from core.board.measurement import IoType
-from core.drivers import MODBUS
+from machine import Pin
 
 from .task_base import TaskBase
+from core.board.measurement import IoType
+from core.drivers import MODBUS
 from core.board.config import load_config
 from core.board.utils import get_local_time
 from core.board.display import PAGE_MAIN, display
 from core.board.network import network_manager
-from shields import ShieldBase
+from core.board import ShieldBase
 
 
 GENERAL = "general"
@@ -101,8 +101,11 @@ class IoTask(TaskBase):
         print(f"Sampling period: {self.sampling_period}")
 
         if self.shield.model == "modbus_slave":
-            # Load the configuration MODBUS
-            self.modbus = MODBUS(0, 22, 21, 72, slave_addr=config["general"].get("addr_modbus", 1))
+            is_i2c = Pin(34, Pin.IN)
+            self.modbus = MODBUS(
+                uart=None if is_i2c else ShieldBase.get_uart_2_config(),
+                i2c=ShieldBase.get_i2c_1_config() if is_i2c else None,
+            )
 
         while True:
             try:

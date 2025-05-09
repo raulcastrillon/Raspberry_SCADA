@@ -62,7 +62,7 @@ class MAX31865:
         self.spi.write(buf)
         self.cs.value(1)
 
-    def read_async(self):
+    def read_async(self, config=None):
         "reads the sensor and returns temperature in C"
         try:
             return self.convert_temp(self.read_sensor())

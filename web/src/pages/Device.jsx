@@ -69,8 +69,8 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       {formData.model == "modbus_master" && (
         <TextField
           label="Num reading"
-          name="num_reading"
-          value={formData.num_reading}
+          name="modbus_registers"
+          value={formData.modbus_registers}
           onChange={handleChange}
         />
       )}

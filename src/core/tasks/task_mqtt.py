@@ -8,7 +8,7 @@ from umqtt.robust import MQTTClient
 from .task_base import TaskBase
 from core.board.config import load_config, update_config
 from core.board.display import display, BTN_SEND_DATA
-from shields import ShieldBase
+from core.board import ShieldBase
 
 GENERAL = "general"
 API_KEY = "api_key"

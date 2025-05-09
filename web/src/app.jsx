@@ -13,7 +13,7 @@ export default function App() {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setFormData({ ...formData, [name]: value });
+    setFormData({ ...formData, [name]: value.trim() });
   };
 
   const handleSubmit = (e) => {
@@ -30,7 +30,7 @@ export default function App() {
           setIsLoading(false); // Desactivar loading
           return;
         }
-        const mod = await import("@pages/Admin.jsx");
+        const mod = await import("@pages/Admin");
         setIsLoading(false); // Desactivar loading
         setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
       });

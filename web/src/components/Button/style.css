@@ -1,18 +1,28 @@
 .boton {
-  background-color: var(--primary-color); /* azul estilo Google */
   color: white;
   border: none;
-  padding: 12px 40px;
+  padding: 10px 15px;
   font-size: 16px;
   border-radius: 999px; /* esto lo hace redondo */
   cursor: pointer;
   transition: background-color 0.3s;
 }
-
-.boton:hover {
-  background-color: var(--primary-color-hover); /* azul más claro */
+.boton.primary {
+  background-color: var(--primary-color); /* azul estilo Google */
 }
 
-.boton:active {
+.boton.primary:hover {
+  background-color: var(--primary-color-hover); /* azul más oscuro */
+}
+.boton.primary:active {
   background-color: var(--primary-color-active); /* azul más oscuro */
+}
+.boton.secondary {
+  background-color: var(--secondary-color); /* gris estilo Google */
+}
+.boton.secondary:hover {
+  background-color: var(--secondary-color-hover); /* gris más oscuro */
+}
+.boton.secondary:active {
+  background-color: var(--secondary-color-active); /* gris más oscuro */
 }

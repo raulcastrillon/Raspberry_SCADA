@@ -1,11 +1,11 @@
-import machine
 import time
 import io
 from core.board.command import Command
+from machine import Pin
 
 
 class Nextion(Command):
-    baudrate = 115200
+    baudrate = 9600
     current_page = None
     version = "0.1.0"
     callback_page = []
@@ -19,20 +19,13 @@ class Nextion(Command):
 
     def __init__(
         self,
-        uart_num,
-        tx_pin,
-        rx_pin,
+        uart,
         baudrate,
         reset_pin,
     ):
-        super().__init__(
-            uart_num,
-            tx_pin=tx_pin,
-            rx_pin=rx_pin,
-            baudrate=baudrate,
-        )
+        super().__init__(uart)
         self.baudrate = baudrate
-        self.reset_pin = machine.Pin(reset_pin, machine.Pin.OUT)
+        self.reset_pin = Pin(reset_pin, Pin.OUT)
         self.reset()
 
     def reset(self):

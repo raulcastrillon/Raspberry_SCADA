@@ -1,7 +1,7 @@
 import { useState, useEffect } from "preact/hooks";
 import Tabs from "@components/Tabs";
 import Loading from "@components/Loading";
-import Wifi from "@pages/Wifi.jsx";
+import Wifi from "@pages/Wifi";
 
 export default function Admin() {
   const [Content, setContent] = useState(() => Wifi);
@@ -49,11 +49,11 @@ export default function Admin() {
         setContent(() => Wifi);
         break;
       case "Device":
-        mod = await import("@pages/Device.jsx");
+        mod = await import("@pages/Device");
         setContent(() => mod.default || mod);
         break;
       case "Sensors":
-        mod = await import("@pages/Sensors.jsx");
+        mod = await import("@pages/Sensors");
         setContent(() => mod.default || mod);
         break;
     }

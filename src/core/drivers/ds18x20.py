@@ -42,7 +42,7 @@ class DS18X20:
         else:
             print("No se detectó el DS18X20")
 
-    async def read_async(self):
+    async def read_async(self, config=None):
         try:
             self.ds.convert_temp()
             # this delay is necessary for the conversion to take place

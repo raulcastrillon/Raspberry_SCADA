@@ -1,5 +1,6 @@
 from .nextion import Nextion
-from core.board.config import load_config
+from core.board import ShieldBase
+
 
 # botones
 BTN_FACTORY_HARD = "k"
@@ -21,18 +22,12 @@ class _Display(Nextion):
     }
 
     def __init__(self):
-        display_config = load_config().get("display", {})
-        uart_num = int(display_config.get("uart_num", 1))
-        tx_pin = int(display_config.get("tx_pin", 14))
-        rx_pin = int(display_config.get("rx_pin", 27))
-        reset_pin = int(display_config.get("reset_pin", 2))
-
+        baudrate = 9600
+        config = ShieldBase.get_display_config(baudrate)
         super().__init__(
-            uart_num,
-            tx_pin=tx_pin,
-            rx_pin=rx_pin,
-            baudrate=9600,
-            reset_pin=reset_pin,
+            uart=config["uart"],
+            baudrate=baudrate,
+            reset_pin=config["reset_pin"],
         )
 
     def wifi_status(self, rssi):

@@ -1,6 +1,8 @@
 from time import time
 from typing import Callable
 
+from core.board.config import load_config, update_config
+
 
 class IoType:
     INVALID = 0
@@ -19,7 +21,7 @@ class Measurement:
     def __init__(
         self,
         get_value: Callable[[str], None],
-        channel: int = "1",
+        channel: int = 0,
         unit: str = "",
         type: IoType = IoType.AI_PHYSICAL,
         max_samples: int = 100,
@@ -29,6 +31,7 @@ class Measurement:
         low_threshold: float | None = None,
         high_threshold: float | None = None,
         error_timeout=5,
+        params="",
     ):
         if max_samples < 1:
             raise ValueError("max_samples must be greater than 0")
@@ -55,6 +58,25 @@ class Measurement:
         self.unit = unit
         self.value = None
         self.get_value = get_value
+        self.config = self.get_config(params)
+
+    def get_config(self, params=""):
+        config = load_config()
+        record = config.get(f"record_{self.channel}", None)
+        if record is None:
+            record = {
+                "type": self.default_type,
+                "channel": self.channel,
+                "label": self.unit,
+                "alarmt": 2,
+                "alarmh": None,
+                "alarml": None,
+                "gain": 1,
+                "offset": 0,
+                "params": params,
+            }
+            update_config(f"record_{self.channel}", record)
+        return record
 
     def _is_in_valid_range(self, value):
         return (
@@ -91,7 +113,7 @@ class Measurement:
             self._run_callback(ThresholdStatus.OUT_OF_RANGE)
 
     async def update(self):
-        value = await self.get_value()
+        value = await self.get_value(config=self.config)
         if self._handle_value_range(value) is None:
             return
 

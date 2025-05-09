@@ -9,9 +9,7 @@ class I2CUart(SC16IS752):
 
     def __init__(
         self,
-        i2c_number,
-        scl_pin,
-        sda_pin,
+        i2c,
         addr=72,
         baudrate=9600,
         bits=8,
@@ -30,40 +28,35 @@ class I2CUart(SC16IS752):
         :param stop: Number of stop bits (1 or 2)
         :param timeout: Timeout in milliseconds for read operations
         """
-        i2c = I2C(
-            i2c_number,
-            scl=scl_pin,
-            sda=sda_pin,
-            freq=100000,
-        )
 
         self.devices = i2c.scan()
         print("SC16IS752 I2C devices found:", self.devices)
         if addr in self.devices:
-            try:
-                # El SC16IS752 requiere que los registros estén precedidos por una "canalización"
-                # por defecto canal A (0x00 << 3 = 0x00)
-                REG_ID = 0x0F
-                channel = 0  # Canal A = 0, canal B = 1
-                command_byte = ((REG_ID & 0x1F) << 3) | (channel << 1)
+            print(f"SC16IS752 detectado en addr: {addr}")
+            # try:
+            #     # El SC16IS752 requiere que los registros estén precedidos por una "canalización"
+            #     # por defecto canal A (0x00 << 3 = 0x00)
+            #     REG_ID = 0x0F
+            #     channel = 0  # Canal A = 0, canal B = 1
+            #     command_byte = ((REG_ID & 0x1F) << 3) | (channel << 1)
 
-                # Escribir el byte de comando (registro a leer)
-                i2c.writeto(addr, bytes([command_byte]))
+            #     # Escribir el byte de comando (registro a leer)
+            #     i2c.writeto(addr, bytes([command_byte]))
 
-                # Leer el valor del registro
-                value = i2c.readfrom(addr, 1)[0]
-                print("Valor del registro ID:", hex(value))
+            #     # Leer el valor del registro
+            #     value = i2c.readfrom(addr, 1)[0]
+            #     print("Valor del registro ID:", hex(value))
 
-                if value == 0xFC:
-                    print(f"SC16IS752 detectado en addr: {addr}")
-                else:
-                    self.devices = None
-                    print("No se detectó el SC16IS752")
-                    return
-            except Exception:
-                self.devices = None
-                print("No se detectó el SC16IS752")
-                return
+            #     if value == 0xFC:
+            #         print(f"SC16IS752 detectado en addr: {addr}")
+            #     else:
+            #         self.devices = None
+            #         print("No se detectó el SC16IS752")
+            #         return
+            # except Exception:
+            #     self.devices = None
+            #     print("No se detectó el SC16IS752")
+            #     return
         else:
             self.devices = None
             print("No se detectó el SC16IS752")

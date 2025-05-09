@@ -1,14 +1,13 @@
 import asyncio
 import network
 
-from core.board.config import load_config
 from .quectel import QuectelEC25
-from .w5500 import get_w5500
+from core.board import ShieldBase, config as config_init
 from core.board.utils import update_ntp_time
 
 
 class _NetworkManager:
-    lte = QuectelEC25()
+    lte = None
     ethernet = None
     wifi = None
     ppp = None
@@ -19,7 +18,7 @@ class _NetworkManager:
     def __init__(self):
         print("Inicializando NetworkManager")
         try:
-            self.ethernet = network.LAN(**get_w5500())
+            self.ethernet = network.LAN(**ShieldBase.get_w5500_config())
         except Exception as e:
             print("Error inicializando Ethernet:", e)
             self.ethernet = None
@@ -31,6 +30,7 @@ class _NetworkManager:
             self.wifi = None
 
         try:
+            self.lte = QuectelEC25(**ShieldBase.get_quectel_config())
             self.ppp = network.PPP(self.lte.uart)
         except Exception as e:
             print("Error inicializando PPP:", e)
@@ -38,7 +38,7 @@ class _NetworkManager:
 
         self.current_interface = None
 
-        general_config = load_config().get("general")
+        general_config = config_init.get("general")
 
         # Prioridad: Ethernet > WiFi > PPP
         self.priorities = general_config.get("network_priority", ["ethernet", "wifi", "ppp"])
@@ -118,7 +118,7 @@ class _NetworkManager:
 
     async def connect_wifi(self):
         try:
-            config = load_config().get("wifi", {})
+            config = config_init.get("wifi", {})
             self.wifi.active(False)
             await asyncio.sleep(1)
             self.wifi.active(True)

@@ -1,21 +1,14 @@
 import time
-from machine import I2C, Pin
 from ads1x15 import ADS1015 as ADS1015Base
 
 
 class ADS1015(ADS1015Base):
     user_value = None
 
-    def __init__(self, i2c_number, scl_pin, sda_pin, addr):
+    def __init__(self, i2c, addr=72):
         self.gain = 1
         self.offset = 0
         self.addr = addr
-        i2c = I2C(
-            i2c_number,
-            scl=Pin(scl_pin),
-            sda=Pin(sda_pin),
-            freq=100000,
-        )
         super().__init__(
             i2c,
             address=self.addr,
@@ -41,7 +34,7 @@ class ADS1015(ADS1015Base):
                 result = self.i2c.readfrom(self.addr, 2)
                 raw = (result[0] << 8) | result[1]
                 if raw != 0x0000 and raw != 0xFFFF:
-                    print(f"ADS1015 found on I2C at address: {self.addr}, config: {config}")
+                    print(f"ADS1015 found on I2C at address: {self.addr}, result: {result}")
                     return True
                 else:
                     print("No se detectó el ADS1015")
@@ -53,12 +46,12 @@ class ADS1015(ADS1015Base):
             print("No se detectó el ADS1015")
             return False
 
-    async def read_async(self, channel):
+    async def read_async(self, adc_channel, config=None):
         """
         Read values from the 4 channels and update the measurements.
         """
         try:
-            raw = self.read(rate=1, channel1=channel)
+            raw = self.read(rate=1, channel1=adc_channel)
             volts = self.raw_to_v(raw)
             if volts >= 2:
                 volts = volts * 150

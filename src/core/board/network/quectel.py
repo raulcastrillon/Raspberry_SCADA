@@ -1,39 +1,16 @@
-import machine
 import asyncio
 
-from core.board.config import load_config
 from core.board.command import Command
 
 
 class QuectelEC25(Command):
-    rst_pin = None
-    apn = None
 
-    def __init__(
-        self,
-        apn="internet.movistar.com.co",
-        uart_num=2,
-        tx_pin=33,
-        rx_pin=32,
-        baudrate=115200,
-    ):
-        lte_config = load_config().get("lte_ppp")
-
-        uart_num = int(lte_config.get("uart_num", uart_num))
-        baudrate = int(lte_config.get("baudrate", baudrate))
-        tx_pin = int(lte_config.get("tx_pin", tx_pin))
-        rx_pin = int(lte_config.get("rx_pin", rx_pin))
-        rst_pin = int(lte_config.get("rst_pin", 15))
-
-        self.apn = lte_config.get("apn", apn)
-        self.rst_pin = machine.Pin(rst_pin, machine.Pin.OUT)
-
-        super().__init__(
-            uart_num,
-            tx_pin,
-            rx_pin,
-            baudrate,
-        )
+    def __init__(self, uart, reset_pin, apn=None, user=None, password=None):
+        self.reset_pin = reset_pin
+        self.apn = apn
+        self.user = user
+        self.password = password
+        super().__init__(uart)
 
     async def execute_at_command(
         self,
@@ -87,11 +64,7 @@ class QuectelEC25(Command):
         timeout = commands[command]["timeout"]
 
         response = await self._execute_at_command(
-            command=command_string,
-            expected=expected,
-            timeout_sec=timeout,
-            end_cmd="\r\n",
-            error="ERROR"
+            command=command_string, expected=expected, timeout_sec=timeout, end_cmd="\r\n", error="ERROR"
         )
 
         # Remove the command string from the output
@@ -113,9 +86,9 @@ class QuectelEC25(Command):
         return response
 
     async def power_on(self):
-        self.rst_pin.value(1)
+        self.reset_pin.value(1)
         await asyncio.sleep(0.2)
-        self.rst_pin.value(0)
+        self.reset_pin.value(0)
         await asyncio.sleep(15)
 
     async def start_ppp(self):

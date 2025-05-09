@@ -1,98 +1,60 @@
-############## Shield One ###########################################
-# Shield 3: Hardware MODBUS y sensors                               #
-#                                                                   #
-# Detalle:                                                          #
-#   * Comunicación MODBUS (UART/I2C compartido con modulo celular)  #
-#   * Contine un ADC externo de 2 canales (comunicación I2C)        #
-#   * 3 entradas de sensores 1-wire (Conectados a pines del ESP32)  #
-#   * Sensor conectado por I2C (Humedad y temperatura u otro)       #
-#####################################################################
-
+############## Shield Three ###########################################################
+# Shield 3: Hardware MODBUS y sensors                                                 #
+#                                                                                     #
+# Detalle:                                                                            #
+#   * 1 MODBUS (UART/I2C compartido con modulo celular) (i2c 1) (uart2)               #
+#       ->* Dos jumper 1-2 habilita(modbus->Uart) , 2-3 habilita(modbus->i2c)         #
+#       ->* Input [34] a uno para identificar conversor                               #
+#   * 1 ADC externo de 2 canales (comunicación I2C) (i2c 2)                           #
+#   * 3 entradas de sensores 1-wire (Conectados a pines del ESP32)  [26, 25, 4]       #
+#   * 1 Sensor conectado por I2C (Humedad y temperatura u otro) (i2c 1)               #
+#                                                                                     #
+#  Nota: si tiene modulo soldado no puede ir jumper en 1-2                            #
+#######################################################################################
 
 import functools
+from machine import Pin
 from core.board.measurement import IoType
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from shields.shield_base import ShieldBase
-from core.board.config import load_config
+from core.board import ShieldBase, config as config_init
 
 
 class Shield3(ShieldBase):
-    channels = []
-
     def __init__(self):
         super().__init__()
 
     async def config_async(self):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
-        io = load_config("shields.ini").get("shield_3", {})
         channel = 0
 
         if self.model == "modbus_master":
+            is_i2c = Pin(34, Pin.IN)
             # Load the configuration MODBUS
             modbus = MODBUS(
-                int(io.get("i2c_number", 0)),  # I2C bus number
-                int(io.get("scl_pin", 22)),  # I2C SCL pin
-                int(io.get("sda_pin", 21)),  # I2C SDA pin
-                int(io.get("i2c_address_2", 72)),  # I2C address
+                uart=None if is_i2c else self.get_uart_2_config(),
+                i2c=self.get_i2c_1_config() if is_i2c else None,
             )
-            for reg in range(0, 2):
-                config = self.get_config(channel, f"reg_{reg}")
-                print("config: ", config)
-                parameters = config.get("params", "1").split(",")  # slave_addr, starting_addr, register_qty, funcion
 
-                slave_addr = 1
-                starting_addr = 0
-                register_qty = 1
-                function = 4
-                type_data = "int"
-
-                # Check if the parameters are valid
-                if 0 < len(parameters):
-                    slave_addr = parameters[0]
-
-                if 1 < len(parameters):
-                    starting_addr = parameters[1]
-
-                if 2 < len(parameters):
-                    register_qty = parameters[2]
-
-                if 3 < len(parameters):
-                    function = parameters[3]
-
-                if 4 < len(parameters):
-                    type_data = parameters[4]
-
+            num_registers = config_init.get("general", {}).get("modbus_registers", 2)
+            for _ in range(1, int(num_registers)):
                 self.add_measurement(
-                    get_value=functools.partial(
-                        modbus.read_async,
-                        slave_addr=slave_addr,
-                        starting_addr=starting_addr,
-                        register_qty=register_qty,
-                        function=function,
-                        type_data=type_data,
-                    ),
+                    get_value=modbus.read_async,
                     channel=channel,
                     unit=f"reg_{channel}",
                     type=IoType.AI_PHYSICAL,
                 )
                 channel += 1
 
-        onewire_scan = 3
+        data_pin = [26, 25, 4]
+
         # Load the configuration Analog
-        ads_i2c = ADS1015(
-            int(io.get("i2c_number_2", 1)),  # I2C bus number
-            int(io.get("scl_pin_2", 4)),  # I2C SCL pin
-            int(io.get("sda_pin_2", 25)),  # I2C SDA pin
-            int(io.get("i2c_address_2", 72)),  # I2C address
-        )
+        ads_i2c = ADS1015(i2c=self.get_i2c_2_config())
         if ads_i2c.detect():
-            onewire_scan = 1
-            print(f"ADS1015 found on I2C at address {ads_i2c.addr}")
+            # otros pines usado por (i2c 2)
+            data_pin = [26]
             for adc_number in range(0, 2):
-                config = self.get_config(channel, "ma")
-                print("config: ", config)
                 self.add_measurement(
-                    get_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                    get_value=functools.partial(self.modbus_read_async, channel=adc_number),
                     channel=channel,
                     unit="ma",
                     max_value=20,
@@ -112,12 +74,9 @@ class Shield3(ShieldBase):
             "type": IoType.AI_PHYSICAL,
         }
 
-        for io_pin in range(0, onewire_scan):
-            pin = int(io.get(f"dat_pin_{io_pin + 1}"))
-            ds18x20 = DS18X20(pin)
+        for io_pin in data_pin:
+            ds18x20 = DS18X20(io_pin)
             if ds18x20.detect():
-                config = self.get_config(channel, "°C")
-                print("config: ", config)
                 self.add_measurement(
                     get_value=ds18x20.read_async,
                     channel=channel,
@@ -125,25 +84,16 @@ class Shield3(ShieldBase):
                 )
                 channel += 1
 
-        sht30 = SHT30(
-            int(io.get("i2c_number", 0)),
-            int(io.get("scl_pin", 22)),
-            int(io.get("sda_pin", 21)),
-            int(io.get("i2c_address", 68)),
-        )
+        # SHT30
+        sht30 = SHT30(i2c=self.get_i2c_1_config())
 
         if sht30.detect():
-            print(f"SHT30 found on I2C at address: {sht30.addr}")
-            config = self.get_config(channel, "°C")
-            print("config: ", config)
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),
                 channel=channel,
                 **temp_config,
             )
             channel += 1
-            config = self.get_config(channel, "%")
-            print("config: ", config)
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=1),
                 channel=channel,
@@ -154,7 +104,6 @@ class Shield3(ShieldBase):
                 io_samples=5,
                 type=IoType.AI_PHYSICAL,
             )
-            channel += 1
 
         return True
 

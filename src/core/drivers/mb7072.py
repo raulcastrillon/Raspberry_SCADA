@@ -16,7 +16,7 @@ class MB7072(ADS1015):
             return distance  # If altura and area are 0, level equals distance
         return max(0, min(self.config["altura"], self.config["altura"] - distance))
 
-    async def read_async(self, channel=0, variable_index=0):
+    async def read_async(self, channel=0, variable_index=0, config=None):
         try:
             distance = super().read_async(channel=channel)
             level = self.calculate_level(distance)

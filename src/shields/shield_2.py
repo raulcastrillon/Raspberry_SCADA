@@ -1,24 +1,22 @@
-############## Shield One ##########################################
-# Shied 2: Hardware de sensores 1-wire y I2C                       #
-#                                                                  #
-# Detalle:                                                         #
-#                                                                  #
-#   * 3 entradas de sensors 1-wire (Conectados a pines del ESP32)  #
-#   * 1 I2C - SHT30 default (Humedad y temperatura u otro)         #
-#   * 1 entrada digital (Conectados a pines del ESP32)             #
-#                                                                  #
-# Configuracion:                                                   #
-#     * jumper 1 superior 1-2 pin 34 y 2-3 pin 4.                  #
-#     * jumper 2 inferior 1-2 deshabilita io: 4 1wire 2-3 habilita #
-#                                                                  #
-# Header main:                                                     #
-#  1A: pin_data_1wire                                              #
-####################################################################
+############## Shield Two #######################################################
+# Shied 2: Hardware de sensores 1-wire y I2C                                    #
+#                                                                               #
+# Detalle:                                                                      #
+#                                                                               #
+#   * 3 Entradas de sensors 1-wire (Conectados a pines del ESP32) [26, 25, 4]   #
+#       ->* jumper inferior 1-2 deshabilita io: 4 1wire 2-3 habilita            #
+#   * 1 I2C - SHT30 default (Humedad y temperatura u otro) (i2c 1)              #
+#   * 1 ADC externo de 2 canales (comunicación I2C) (i2c 1)                     #
+#   * 1 Entrada digital (Conectados a pines del ESP32)   [34]                   #
+#       ->* jumper superior 1-2 pin [34] y 2-3 pin [4].                         #
+#                                                                               #
+# Header main:                                                                  #
+#  1A: pin_data_1wire                                                           #
+#################################################################################
 
 
 import functools
-from .shield_base import ShieldBase
-from core.board.config import load_config
+from core.board import ShieldBase
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput
 from core.board.measurement import IoType
 
@@ -31,19 +29,10 @@ class Shield2(ShieldBase):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
         channel = 0
 
-        io = load_config("shields.ini").get("shield_2", {})
-
-        ads_i2c = ADS1015(
-            int(io.get("i2c_number", 0)),
-            int(io.get("scl_pin", 22)),
-            int(io.get("sda_pin", 21)),
-            int(io.get("i2c_address_2", 72)),
-        )
+        # Load the configuration Analog
+        ads_i2c = ADS1015(i2c=self.get_i2c_1_config())
         if ads_i2c.detect():
-            print(f"ADS1015 found on I2C at address {ads_i2c.addr}")
             for channel in range(0, 2):
-                config = self.get_config(channel, "ma")
-                print("config: ", config)
                 self.add_measurement(
                     get_value=functools.partial(ads_i2c.read_async, channel=channel),
                     channel=channel,
@@ -56,6 +45,7 @@ class Shield2(ShieldBase):
                 )
                 channel += 1
 
+        # DS18X20
         temp_config = {
             "unit": "°C",
             "max_value": 125,
@@ -64,13 +54,12 @@ class Shield2(ShieldBase):
             "io_samples": 5,
             "type": IoType.AI_PHYSICAL,
         }
-        for io_pin in range(1, 4):
-            pin = int(io.get(f"dat_pin_{io_pin}"))
-            ds18x20 = DS18X20(pin)
+
+        data_pin = [26, 25, 4]
+
+        for io_pin in data_pin:
+            ds18x20 = DS18X20(io_pin)
             if ds18x20.detect():
-                print(f"DS18X20 found on pin {pin}")
-                config = self.get_config(channel, "°C")
-                print("config: ", config)
                 self.add_measurement(
                     get_value=ds18x20.read_async,
                     channel=channel,
@@ -78,25 +67,16 @@ class Shield2(ShieldBase):
                 )
                 channel += 1
 
-        sht30 = SHT30(
-            int(io.get("i2c_number", 0)),
-            int(io.get("scl_pin", 22)),
-            int(io.get("sda_pin", 21)),
-            int(io.get("i2c_address", 68)),
-        )
+        # SHT30
+        sht30 = SHT30(i2c=self.get_i2c_1_config())
 
         if sht30.detect():
-            print(f"SHT30 found on I2C at address: {sht30.addr}")
-            config = self.get_config(channel, "°C")
-            print("config: ", config)
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),
                 channel=channel,
                 **temp_config,
             )
             channel += 1
-            print(f"SHT30 found on I2C at address: {sht30.addr}")
-            config = self.get_config(channel, "%")
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=1),
                 channel=channel,
@@ -109,9 +89,11 @@ class Shield2(ShieldBase):
             )
             channel += 1
 
-        input = DigitalInput(int(io.get("digital_input_pin", 34)))
-        config = self.get_config(channel, "I/O")
+        # Digital Input
+        digital_input = 34
+        input = DigitalInput(digital_input)
         self.add_measurement(
+            unit="DI",
             get_value=input.read_async,
             channel=channel,
             type=IoType.DI_LOGIC_STATUS,

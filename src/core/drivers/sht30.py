@@ -1,21 +1,13 @@
-from machine import Pin, I2C
-
-
 class SHT30:
-    def __init__(self, i2c_number, scl_pin, sda_pin, addr):
+    def __init__(self, i2c, addr=68):
         super().__init__()
         self.addr = addr
-        self.i2c = I2C(
-            i2c_number,
-            scl=Pin(scl_pin),
-            sda=Pin(sda_pin),
-            freq=100000,
-        )
+        self.i2c = i2c
         self.devices = None
 
     def detect(self):
         self.devices = self.i2c.scan()
-        if self.devices:
+        if self.addr in self.devices:
             print(f"SHT30 detectado en addr: {self.addr}")
         else:
             print("No se detectó el SHT30")
@@ -34,7 +26,7 @@ class SHT30:
 
         return temperature, humidity
 
-    async def read_async(self, channel=0):
+    async def read_async(self, channel=0, config=None):
         try:
             # send measurement command
             data = await self.read_async_all()

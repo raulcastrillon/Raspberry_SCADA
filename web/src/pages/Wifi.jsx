@@ -13,7 +13,9 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
     fetch("/api/scan")
       .then((response) => response.json())
       .then((data) => {
-        setSsid(data);
+        if (Array.isArray(data)) {
+          setSsid(data);
+        }
       })
       .catch((error) => console.error("Error fetching SSID:", error));
   }, []);
@@ -118,7 +120,6 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
         onChange={handleChange}
         autocomplete="off"
       />
-
       <Button onClick={onSaveForm} label="Aceptar" />
     </Stack>
   );

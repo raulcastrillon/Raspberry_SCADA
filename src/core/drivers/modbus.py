@@ -1,65 +1,68 @@
 import struct
+from machine import Pin
+from umodbus.serial import Serial
+from umodbus.modbus import Modbus
+
 from core.drivers.i2c_uart import I2CUart
-from core.board.network import Network
+
+
+class ModbusRTUMaster(Serial):
+    def __init__(
+        self,
+        uart,
+        data_bits=8,
+        stop_bits=1,
+        baudrate=9600,
+        ctrl_pin=None,
+    ):
+        # UART flush function is introduced in Micropython v1.20.0
+        self._has_uart_flush = callable(getattr(uart, "flush", None))
+        self._uart = uart
+
+        if ctrl_pin is not None:
+            self._ctrlPin = Pin(ctrl_pin, mode=Pin.OUT)
+        else:
+            self._ctrlPin = None
+
+        # timing of 1 character in microseconds (us)
+        self._t1char = (1000000 * (data_bits + stop_bits + 2)) // baudrate
+
+        # inter-frame delay in microseconds (us)
+        # - <= 19200 bps: 3.5x timing of 1 character
+        # - > 19200 bps: 1750 us
+        if baudrate <= 19200:
+            self._inter_frame_delay = (self._t1char * 3500) // 1000
+        else:
+            self._inter_frame_delay = 1750
+
+
+class ModbusRTUSlave(Modbus):
+    def __init__(self, uart, slave_addr):
+        super().__init__(
+            # set itf to Serial object, addr_list to [addr]
+            ModbusRTUMaster(uart),
+            [slave_addr],
+        )
 
 
 class MODBUS:
     def __init__(
         self,
-        i2c_number,
-        scl_pin,
-        sda_pin,
+        uart=None,
+        i2c=None,
         addr=72,
-        uart_id=2,
-        baudrate=9600,
-        data_bits=8,
-        stop_bits=1,
-        parity=None,
         slave_addr=None,
     ):
-        super().__init__()
-        # Load the configuration MODBUS Uart default!!
+        if i2c:
+            uart = I2CUart(
+                i2c=i2c,
+                addr=addr,
+            )
 
         if slave_addr:
-            from umodbus.serial import ModbusRTU
-
-            self.modbus = ModbusRTU(
-                addr=slave_addr,
-                uart_id=uart_id,
-                baudrate=baudrate,
-                data_bits=data_bits,
-                stop_bits=stop_bits,
-                parity=parity,
-                pins=[33, 32],
-            )
+            self.modbus = ModbusRTUSlave(uart=uart, slave_addr=slave_addr)
         else:
-            from umodbus.serial import Serial as ModbusRTUMaster
-
-            self.modbus = ModbusRTUMaster(
-                uart_id=uart_id,
-                baudrate=baudrate,
-                data_bits=data_bits,
-                stop_bits=stop_bits,
-                parity=parity,
-                pins=[33, 32],
-            )
-
-        # try Load the configuration MODBUS I2C
-        uart = I2CUart(
-            i2c_number=i2c_number,
-            scl_pin=scl_pin,
-            sda_pin=sda_pin,
-            addr=addr,
-            baudrate=baudrate,
-            bits=data_bits,
-            stop=stop_bits,
-            parity=parity,
-            timeout=0,
-        )
-
-        # Check if the I2C UART device is available
-        if uart.devices:
-            self.modbus._uart = uart
+            self.modbus = ModbusRTUMaster(uart=uart)
 
     def send_data(self, register_definitions):
         try:
@@ -69,9 +72,33 @@ class MODBUS:
         except Exception as e:
             print(f"Error sending data to MODBUS: {e}")
 
-    async def read_async(self, slave_addr, starting_addr=1, register_qty=1, signed=False, function=4, type_data="int"):
+    async def read_async(self, config={}):
+        # Valores por defecto
+        defaults = [1, 0, 2, 4, "int", 0]
+
+        # Obtener parámetros y limpiar vacíos
+        raw_params = config.get("params", "")
+        parameters = [p for p in raw_params.split(",") if p.strip() != ""]
+
+        # Rellenar con valores por defecto si faltan parámetros
+        parameters = parameters + defaults[len(parameters) :]
+
+        # Asignar parámetros con conversión si es necesario
+        slave_addr = int(parameters[0])
+        starting_addr = int(parameters[1])
+        register_qty = int(parameters[2])
+        function = int(parameters[3])
+        type_data = str(parameters[4])
+        signed = bool(parameters[5])
+
+        print(
+            f"slave_addr={slave_addr}, starting_addr={starting_addr}, "
+            f"register_qty={register_qty}, function={function}, "
+            f"type_data={type_data}, signed={signed}"
+        )
+
         try:
-            registers = [0]
+            registers = 0
             if function == 1:
                 # Read coils
                 registers = self.modbus.read_coils(slave_addr, starting_addr, register_qty)
@@ -84,12 +111,6 @@ class MODBUS:
             elif function == 4:
                 # Read input registers
                 registers = self.modbus.read_input_registers(slave_addr, starting_addr, register_qty, signed)
-
-            print(
-                f"slave_addr={slave_addr}, starting_addr={starting_addr}, "
-                f"register_qty={register_qty}, function={function}, "
-                f"type_data={type_data}, registers={registers}"
-            )
 
             # Empaquetar los dos registros como 16 bits cada uno, little-endian
             raw_bytes = struct.pack(">" + "H" * len(registers), *registers)
@@ -105,7 +126,8 @@ class MODBUS:
                 return registers[0]
         except Exception as e:
             print(
-                f"Error reading channels {self.__class__.__name__}: {e} "
-                f"slave_addr={slave_addr}, starting_addr={starting_addr}"
+                f"slave_addr={slave_addr}, starting_addr={starting_addr}, "
+                f"register_qty={register_qty}, function={function}, "
+                f"type_data={type_data} error={e}"
             )
             return None

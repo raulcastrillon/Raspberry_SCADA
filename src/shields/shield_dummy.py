@@ -1,6 +1,6 @@
 from random import random
 
-from .shield_base import ShieldBase
+from core.board import ShieldBase
 from core.board.measurement import IoType
 
 

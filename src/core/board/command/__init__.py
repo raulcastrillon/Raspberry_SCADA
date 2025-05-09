@@ -1,17 +1,10 @@
-import machine
 import asyncio
 import time
 
 
 class Command:
-    def __init__(self, uart_num, tx_pin, rx_pin, baudrate):
-        self.uart = machine.UART(
-            uart_num,
-            baudrate=baudrate,
-            tx=machine.Pin(tx_pin),
-            rx=machine.Pin(rx_pin),
-        )
-        self.uart.init(baudrate, bits=8, parity=None, stop=1)
+    def __init__(self, uart):
+        self.uart = uart
 
     async def _execute_at_command(
         self,
