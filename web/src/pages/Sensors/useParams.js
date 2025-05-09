@@ -1,27 +1,28 @@
-export default function useParams(defaults, index, records, setRecords) {
-  const value = (p_index) => {
+import { useMemo } from "preact/hooks";
+
+export default function useParams(defaults, valueInput, onChange) {
+  const value = useMemo(() => {
     // slave_addr, starting_addr, register_qty, function, type_data, signed
     //  Obtener parámetros y limpiar vacíos
-    let parameters = records[index].params.split(",");
+    let parameters = valueInput.split(",");
     parameters = parameters.filter((param) => param !== "");
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
-    return parameters[p_index];
-  };
+    return parameters;
+  }, [valueInput]);
 
-  const setParams = (p_index, value) => {
+  const setValue = (p_index, value) => {
     // slave_addr, starting_addr, register_qty, function, type_data, signed
-    let parameters = records[index].params.split(",");
+    let parameters = valueInput.split(",");
     //  Obtener parámetros y limpiar vacíos
     parameters = parameters.filter((param) => param !== "");
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
     parameters[p_index] = value;
-    records[index].params = parameters.join(",");
-    setRecords(records);
+    onChange(parameters.join(","));
   };
 
-  return [value, setParams];
+  return [value, setValue];
 }

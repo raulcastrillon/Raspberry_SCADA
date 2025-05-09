@@ -3,7 +3,7 @@ import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 import CheckboxField from "@components/CheckboxField";
-import Dividir from "@components/Dividir";
+import Divider from "@components/Divider";
 import Label from "@components/Label";
 
 export default function Wifi({ formData, setFormData, onSaveForm }) {
@@ -58,7 +58,7 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
         checked={formData.view_password}
         onChange={handleChange}
       />
-      <Dividir />
+      <Divider />
       <CheckboxField
         label="DHCP"
         name="dhcp"
@@ -97,7 +97,7 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
           />
         </>
       )}
-      <Dividir />
+      <Divider />
       <Label>LTE</Label>
       <TextField
         label="Apn"

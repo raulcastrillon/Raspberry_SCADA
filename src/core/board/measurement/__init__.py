@@ -73,6 +73,10 @@ class Measurement:
                 "alarml": None,
                 "gain": 1,
                 "offset": 0,
+                "min_input": 0,
+                "max_input": 1,
+                "min_scale": 0,
+                "max_scale": 1,
                 "params": params,
             }
             update_config(f"record_{self.channel}", record)

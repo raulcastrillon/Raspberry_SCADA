@@ -2,12 +2,11 @@ import TextField from "@components/TextField";
 import CheckboxField from "@components/CheckboxField";
 import useParams from "./useParams";
 
-export default function Modbus({ index, records, setRecords }) {
+export default function Modbus({ value: valueInput, onChange }) {
   const [value, setValue] = useParams(
     [1, 0, 2, 4, "int", 0],
-    index,
-    records,
-    setRecords
+    valueInput,
+    onChange
   );
 
   return (
@@ -15,27 +14,27 @@ export default function Modbus({ index, records, setRecords }) {
       <TextField
         type="text"
         label="Slave addr"
-        value={value(0)}
-        onChange={(e) => setValue(0, e.target.value)}
+        value={value[0]}
+        onChange={(e) => setValue(0, parseInt(e.target.value))}
       />
       <TextField
         type="text"
         label="Starting addr"
-        value={value(1)}
-        onChange={(e) => setValue(1, e.target.value)}
+        value={value[1]}
+        onChange={(e) => setValue(1, parseInt(e.target.value))}
       />
       <TextField
         type="text"
         label="Register qty"
-        value={value(2)}
-        onChange={(e) => setValue(2, e.target.value)}
+        value={value[2]}
+        onChange={(e) => setValue(2, parseInt(e.target.value))}
       />
       <TextField
         type="text"
         label="Function"
         select
-        value={value(3)}
-        onChange={(e) => setValue(3, e.target.value)}
+        value={value[3]}
+        onChange={(e) => setValue(3, parseInt(e.target.value))}
       >
         <option value="1">Read coils (0x01)</option>
         <option value="2">Read discrete inputs (0x02)</option>
@@ -46,7 +45,7 @@ export default function Modbus({ index, records, setRecords }) {
         type="text"
         label="Type data"
         select
-        value={value(4)}
+        value={value[4]}
         onChange={(e) => setValue(4, e.target.value)}
       >
         <option value="int">int</option>
@@ -56,8 +55,8 @@ export default function Modbus({ index, records, setRecords }) {
       </TextField>
       <CheckboxField
         label="Signed"
-        checked={value(5) === "1"}
-        onChange={(e) => setValue(5, e.target.checked ? "1" : "0")}
+        checked={parseInt(value[5]) === 1}
+        onChange={(e) => setValue(5, e.target.checked ? 1 : 0)}
       />
     </>
   );

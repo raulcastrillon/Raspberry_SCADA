@@ -19,6 +19,7 @@ export default function Sensors({ formData, setFormData, onSaveForm }) {
     newRecords.splice(index, 1);
     setRecords(newRecords);
     setFormData({ ...formData, records: newRecords });
+    onSaveForm();
   };
 
   const onSaveFormWrapper = (newRecords) => {
@@ -46,7 +47,7 @@ export default function Sensors({ formData, setFormData, onSaveForm }) {
         ]}
       >
         {records.map((record, r_index) => [
-          <div style={{ display: 'flex', minWidth: 120, maxWidth: 120 }}>
+          <div style={{ display: "flex", minWidth: 120, maxWidth: 120 }}>
             <Button label="Edit" onClick={() => handleEditRecord(r_index)} />
             <Button
               label="Delete"
@@ -74,7 +75,6 @@ export default function Sensors({ formData, setFormData, onSaveForm }) {
           isLoading={(value) => setIsLoading(value)}
         />
       )}
-      <Button onClick={onSaveForm} label="Aceptar" />
     </>
   );
 }
