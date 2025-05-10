@@ -127,7 +127,7 @@ async def post_config(request):
             "mask": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
             "gateway": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
             "dns": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-            "apn": {"type": str, "min": 10, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+            "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
             "apn_user": {"type": str, "min": 0, "max": 50},
             "apn_password": {"type": str, "min": 0, "max": 50},
             "records": {"type": list, "min": 1, "max": 120},
