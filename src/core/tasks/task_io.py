@@ -9,7 +9,7 @@ from core.board.config import load_config
 from core.board.utils import get_local_time
 from core.board.display import PAGE_MAIN, display
 from core.board.network import network_manager
-from core.board import ShieldBase
+from core.board import Board
 
 
 GENERAL = "general"
@@ -17,7 +17,7 @@ REPORTING_PERIOD = "reporting_period"
 
 
 class IoTask(TaskBase):
-    def __init__(self, shield: ShieldBase):
+    def __init__(self, shield: Board):
         super().__init__("io", "Read sensors and update display")
 
         if not shield:
@@ -103,8 +103,8 @@ class IoTask(TaskBase):
         if self.shield.model == "modbus_slave":
             is_i2c = Pin(34, Pin.IN)
             self.modbus = MODBUS(
-                uart=None if is_i2c else ShieldBase.get_uart_2_config(),
-                i2c=ShieldBase.get_i2c_1_config() if is_i2c else None,
+                uart=None if is_i2c else Board.get_uart_2_config(),
+                i2c=Board.get_i2c_1_config() if is_i2c else None,
             )
 
         while True:

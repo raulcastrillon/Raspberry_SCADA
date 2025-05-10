@@ -8,7 +8,7 @@ from umqtt.robust import MQTTClient
 from .task_base import TaskBase
 from core.board.config import load_config, update_config
 from core.board.display import display, BTN_SEND_DATA
-from core.board import ShieldBase
+from core.board import Board
 
 GENERAL = "general"
 API_KEY = "api_key"
@@ -46,7 +46,7 @@ class RealtimeData:
 
 
 class TaskMqtt(TaskBase):
-    def __init__(self, shield: ShieldBase | None = None):
+    def __init__(self, shield: Board | None = None):
         super().__init__("TaskMqtt", "Handle MQTT connection")
         self.shield = shield
         self.mqttc = None

@@ -1,6 +1,6 @@
 from random import random
 
-from core.board import ShieldBase
+from core.board import Board
 from core.board.measurement import IoType
 
 
@@ -12,7 +12,7 @@ class RandomSensor:
         return 5 * random()
 
 
-class ShieldDummy(ShieldBase):
+class ShieldDummy(Board):
     def __init__(self):
         super().__init__()
 

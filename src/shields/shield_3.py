@@ -16,16 +16,15 @@ import functools
 from machine import Pin
 from core.board.measurement import IoType
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from core.board import ShieldBase, config as config_init
+from core.board import Board, config as config_init
 
 
-class Shield3(ShieldBase):
+class Shield3(Board):
     def __init__(self):
         super().__init__()
 
     async def config_async(self):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
-        channel = 0
 
         if self.model == "modbus_master":
             is_i2c = Pin(34, Pin.IN)
@@ -40,14 +39,12 @@ class Shield3(ShieldBase):
                 if key.startswith("record_"):
                     records += 1
 
-            for _ in range(0, records):
+            for reg in range(0, records):
                 self.add_measurement(
                     get_value=modbus.read_async,
-                    channel=channel,
-                    unit=f"reg_{channel}",
+                    unit=f"reg_{reg}",
                     type=IoType.AI_PHYSICAL,
                 )
-                channel += 1
 
         data_pin = [26, 25, 4]
 
@@ -59,7 +56,6 @@ class Shield3(ShieldBase):
             for adc_number in range(0, 2):
                 self.add_measurement(
                     get_value=functools.partial(self.modbus_read_async, channel=adc_number),
-                    channel=channel,
                     unit="ma",
                     max_value=20,
                     min_value=4,
@@ -67,7 +63,6 @@ class Shield3(ShieldBase):
                     io_samples=5,
                     type=IoType.AI_PHYSICAL,
                 )
-                channel += 1
 
         temp_config = {
             "unit": "°C",
@@ -83,10 +78,8 @@ class Shield3(ShieldBase):
             if ds18x20.detect():
                 self.add_measurement(
                     get_value=ds18x20.read_async,
-                    channel=channel,
                     **temp_config,
                 )
-                channel += 1
 
         # SHT30
         sht30 = SHT30(i2c=self.get_i2c_1_config())
@@ -94,13 +87,11 @@ class Shield3(ShieldBase):
         if sht30.detect():
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),
-                channel=channel,
                 **temp_config,
             )
-            channel += 1
+
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=1),
-                channel=channel,
                 unit="%",
                 max_value=100,
                 min_value=0,

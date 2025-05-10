@@ -1,5 +1,5 @@
 from .nextion import Nextion
-from core.board import ShieldBase
+from core.board import Board
 
 
 # botones
@@ -23,7 +23,7 @@ class _Display(Nextion):
 
     def __init__(self):
         baudrate = 9600
-        config = ShieldBase.get_display_config(baudrate)
+        config = Board.get_display_config(baudrate)
         super().__init__(
             uart=config["uart"],
             baudrate=baudrate,

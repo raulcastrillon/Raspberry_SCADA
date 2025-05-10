@@ -1,8 +1,7 @@
 import asyncio
-import aioble
-from bluetooth import UUID
 import struct
 import math
+from bluetooth import UUID
 from fft.fft import compute_fft, plot_spectrum_ascii, rms_global
 from ulab import numpy as np
 
@@ -88,9 +87,7 @@ class WS300Device:
             # Num of samples in a reading (1600, 3200, 6400, 12800, 25600, 51200, 64000)
             num_samples = struct.pack("<I", 12800)
 
-            await config_char.write(
-                read_rate + g_mode + freq_mode + coupling + num_samples
-            )
+            await config_char.write(read_rate + g_mode + freq_mode + coupling + num_samples)
 
             # Leer la configuración
             config_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_CONFIG)
@@ -146,9 +143,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de datos no encontrado")
 
-            temp_char = await service.characteristic(
-                BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["temp"]
-            )
+            temp_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["temp"])
             if not temp_char:
                 raise Exception("Característica de temperatura no encontrada")
 
@@ -167,9 +162,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de datos no encontrado")
 
-            battery_char = await service.characteristic(
-                BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["battery"]
-            )
+            battery_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["battery"])
             if not battery_char:
                 raise Exception("Característica de batería no encontrada")
 
@@ -188,9 +181,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de status no encontrado")
 
-            que_reading = await service.characteristic(
-                BLEUUIDs.CHARACTERISTIC_QUE_READING
-            )
+            que_reading = await service.characteristic(BLEUUIDs.CHARACTERISTIC_QUE_READING)
             if not que_reading:
                 raise Exception("Característica de lectura de cola no encontrada")
 
@@ -207,9 +198,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de status no encontrado")
 
-            char_page = await service.characteristic(
-                BLEUUIDs.CHARACTERISTIC_AXIS_W[axis_name]
-            )
+            char_page = await service.characteristic(BLEUUIDs.CHARACTERISTIC_AXIS_W[axis_name])
             if not char_page:
                 raise Exception("Característica de pagina no encontrada")
 
@@ -230,9 +219,7 @@ class WS300Device:
                 if axis not in axis_names:
                     continue
 
-                self.char_axis[axis] = await service.characteristic(
-                    BLEUUIDs.CHARACTERISTIC_AXIS_R[axis]
-                )
+                self.char_axis[axis] = await service.characteristic(BLEUUIDs.CHARACTERISTIC_AXIS_R[axis])
                 if not self.char_axis[axis]:
                     raise Exception(f"Característica de vibración {axis} no encontrada")
 
@@ -292,9 +279,7 @@ class WS300Device:
                 self.samples[axis_name] = self.samples[axis_name] + samples
 
                 if self.device_info["samples_by_page"] == (page + 1):
-                    self.samples[axis_name] = self.samples[axis_name][
-                        : self.device_info["num_samples"]
-                    ]
+                    self.samples[axis_name] = self.samples[axis_name][: self.device_info["num_samples"]]
 
                     rms = rms_global(
                         self.samples[axis_name],
@@ -311,9 +296,7 @@ class WS300Device:
                     )
 
                     # === Graficar espectro
-                    plot_spectrum_ascii(
-                        freq_bins, magnitude, max_freq=3000, num_lines=15, width=60
-                    )
+                    plot_spectrum_ascii(freq_bins, magnitude, max_freq=3000, num_lines=15, width=60)
 
                     # # === Mostrar los 10 picos más altos (sin incluir DC)
                     print("\n10 picos más altos")
@@ -353,55 +336,19 @@ class WS300Device:
         except Exception as e:
             print(f"❌ Error al leer datos bajo demanda: {e}")
 
-
-async def scan_for_device(scan_time_ms=60000, device_name="WS300"):
-    """Busca dispositivos BLE con el nombre especificado"""
-    print(f"🔍 Escaneando dispositivos BLE ({scan_time_ms / 1000}s)...")
-    try:
-        async with aioble.scan(
-            scan_time_ms, interval_us=30000, window_us=30000, active=True
-        ) as scanner:
-            async for result in scanner:
-                name = result.name()
-                if name and device_name in name:
-                    print(
-                        f"✨ Dispositivo encontrado: {name} ({result.device.addr_hex})"
-                    )
-                    return result.device
-
-        print(f"⚠️ No se encontró ningún dispositivo con nombre '{device_name}'")
-        return None
-    except Exception as e:
-        print(f"❌ Error durante el escaneo: {e}")
-        return None
-
-
-async def main():
-    """Función principal"""
-    try:
-        # Buscar y conectar al dispositivo
-        device = await scan_for_device()
-        if not device:
-            return
-
-        ws300 = WS300Device(device)
-        if not await ws300.connect():
-            return
-
-        await ws300.read_config()
-        await ws300.queue_reading()
-        await asyncio.sleep(2)
-        await ws300.subscribe_notifications(["z"])
-
-        # Leer los tres ejes simultáneamente
-        await asyncio.gather(
-            ws300.read_axis_notified("z"),
-            ws300.read_ondemand_axis("z"),
-        )
-
-    except Exception as e:
-        print(f"❌ Error general: {e}")
-    finally:
-        # Asegurar la desconexión
-        if "ws300" in locals() and ws300.connection:
-            await ws300.disconnect()
+    async def read_async(self, channel=0, config=None):
+        try:
+            if channel == 0:
+                return await self.read_temperature()
+            elif channel == 1:
+                return await self.read_battery()
+            elif channel == 2:
+                return await self.read_ondemand_axis("x")
+            elif channel == 3:
+                return await self.read_ondemand_axis("y")
+            elif channel == 4:
+                return await self.read_ondemand_axis("z")
+            return None
+        except Exception as e:
+            print(f"Error reading channels {self.__class__.__name__}: {e} ")
+            return None

@@ -2,7 +2,7 @@ import asyncio
 import network
 
 from .quectel import QuectelEC25
-from core.board import ShieldBase, config as config_init
+from core.board import Board, config as config_init
 from core.board.utils import update_ntp_time
 
 
@@ -18,7 +18,7 @@ class _NetworkManager:
     def __init__(self):
         print("Inicializando NetworkManager")
         try:
-            self.ethernet = network.LAN(**ShieldBase.get_w5500_config())
+            self.ethernet = network.LAN(**Board.get_w5500_config())
         except Exception as e:
             print("Error inicializando Ethernet:", e)
             self.ethernet = None
@@ -30,7 +30,7 @@ class _NetworkManager:
             self.wifi = None
 
         try:
-            self.lte = QuectelEC25(**ShieldBase.get_quectel_config())
+            self.lte = QuectelEC25(**Board.get_quectel_config())
             self.ppp = network.PPP(self.lte.uart)
         except Exception as e:
             print("Error inicializando PPP:", e)
