@@ -1,9 +1,9 @@
 import asyncio
 import json
-from core.board.utils import validate_dict
 import network
 import random
 
+from core.board.utils import validate_dict
 from core.libs.httpserver import HttpServer
 from core.board.display import PAGE_NETWORK, display
 from core.board.config import update_config, get_root_path, load_config
@@ -113,15 +113,16 @@ async def post_config(request):
     is_valid, info = validate_dict(
         data,
         {
-            "model": {"type": str, "min": 0, "max": 10},
+            "model": {"type": str, "min": 4, "max": 30},
             "addr_modbus": {"type": int, "min": 0, "max": 120},
             "bluetooth": {"type": bool},
-            "ssid": {"type": str, "min": 0, "max": 20},
-            "password": {"type": str, "min": 0, "max": 20},
-            "time_zone": {"type": str, "min": 0, "max": 20},
+            "bluetooth_serials": {"type": str, "min": 0, "max": 120},
+            "ssid": {"type": str, "min": 4, "max": 20},
+            "password": {"type": str, "min": 0, "max": 50},
+            "time_zone": {"type": str, "min": 4, "max": 50},
             "reporting_period": {"type": int, "min": 1, "max": 120},
             "device_name": {"type": str, "min": 4, "max": 50},
-            "api_key": {"type": str, "min": 6, "max": 50},
+            "api_key": {"type": str, "min": 10, "max": 50},
             "dhcp": {"type": bool},
             "local_ip": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
             "mask": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
