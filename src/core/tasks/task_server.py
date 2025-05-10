@@ -1,5 +1,6 @@
 import asyncio
 import json
+from core.board.utils import validate_dict
 import network
 import random
 
@@ -78,6 +79,7 @@ async def get_config(request):
         "model": config["general"].get("model", "rh_temp"),
         "addr_modbus": config["general"].get("addr_modbus"),
         "bluetooth": config["general"].get("bluetooth", False),
+        "bluetooth_serials": config["general"].get("bluetooth_serials", []),
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
         "time_zone": config["general"].get("time_zone"),
@@ -107,6 +109,35 @@ async def post_config(request):
 
     data = json.loads(request["body"])
 
+    # Validar datos
+    is_valid, info = validate_dict(
+        data,
+        {
+            "model": {"type": str, "min": 0, "max": 10},
+            "addr_modbus": {"type": int, "min": 0, "max": 120},
+            "bluetooth": {"type": bool},
+            "ssid": {"type": str, "min": 0, "max": 20},
+            "password": {"type": str, "min": 0, "max": 20},
+            "time_zone": {"type": str, "min": 0, "max": 20},
+            "reporting_period": {"type": int, "min": 1, "max": 120},
+            "device_name": {"type": str, "min": 4, "max": 50},
+            "api_key": {"type": str, "min": 6, "max": 50},
+            "dhcp": {"type": bool},
+            "local_ip": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
+            "mask": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
+            "gateway": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
+            "dns": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
+            "apn": {"type": str, "min": 10, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+            "apn_user": {"type": str, "min": 0, "max": 50},
+            "apn_password": {"type": str, "min": 0, "max": 50},
+            "records": {"type": list, "min": 1, "max": 120},
+        },
+    )
+
+    if not is_valid:
+        await server.send_response({"error": "Invalid data", "info": info}, 400)
+        return
+
     # keys y valores seguros
     config["wifi"]["ssid"] = data["ssid"]
     config["wifi"]["password"] = data["password"]
@@ -129,6 +160,8 @@ async def post_config(request):
     config["general"]["reporting_period"] = data["reporting_period"]
     config["general"]["addr_modbus"] = data["addr_modbus"]
     config["general"]["modbus_registers"] = data["modbus_registers"]
+    config["general"]["bluetooth"] = data["bluetooth"]
+    config["general"]["bluetooth_serials"] = data["bluetooth_serials"]
 
     if config["general"]["model"] == data["model"]:
         if "records" in data:
@@ -141,7 +174,6 @@ async def post_config(request):
                 del config[key]
 
     update_config(config)
-
     await server.send_response({"success": True})
 
 

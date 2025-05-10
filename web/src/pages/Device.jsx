@@ -96,6 +96,14 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         name="bluetooth"
         onChange={handleChange}
       />
+      {formData.bluetooth && (
+        <TextField
+          label="Serials"
+          name="bluetooth_serials"
+          value={formData.bluetooth_serials}
+          onChange={handleChange}
+        />
+      )}
       <Button onClick={onSaveForm} label="Aceptar" />
     </Stack>
   );

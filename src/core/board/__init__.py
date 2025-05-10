@@ -63,13 +63,10 @@ i2c2 = I2C(
     freq=100000,
 )
 
+general = config["general"]
 bluetooth_serials = []
-if config["general"]["bluetooth"]:
-    for key in config:
-        if key.startswith("record_") and config[key]["source"] == 2:
-            serial = config[key]["params"].split(",")
-            if len(serial) == 2:
-                bluetooth_serials.append(serial)
+if general["bluetooth"]:
+    bluetooth_serials.append(general["bluetooth"].split(","))
 
 
 class Board:

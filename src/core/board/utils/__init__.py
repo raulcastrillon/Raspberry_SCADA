@@ -1,4 +1,5 @@
 import ntptime
+import re
 import requests
 from machine import RTC
 
@@ -241,3 +242,28 @@ def get_local_time():
 def get_utc_time():
     rtc = RTC()
     return rtc.datetime()
+
+
+def validate_dict(data, schema):
+    for key, rule in schema.items():
+        if key not in data:
+            return False, f"Missing key '{key}'"
+        value = data[key]
+        expected_type = rule.get("type")
+        if expected_type and not isinstance(value, expected_type):
+            return False, f"'{key}' is not of the expected type"
+        if isinstance(value, str):
+            length = len(value)
+        elif isinstance(value, list):
+            length = len(value)
+        else:
+            length = value
+        if "min" in rule and length < rule["min"]:
+            return False, f"'{key}' is less than the allowed minimum"
+        if "max" in rule and length > rule["max"]:
+            return False, f"'{key}' exceeds the allowed maximum"
+        if "regex" in rule:
+            pattern = rule["regex"]
+            if not re.match(pattern, value):
+                return False, f"'{key}' does not match the required pattern"
+    return True, "Valid data"
