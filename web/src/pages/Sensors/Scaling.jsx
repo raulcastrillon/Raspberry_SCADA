@@ -1,6 +1,6 @@
 import { useEffect } from "preact/hooks";
 import TextField from "@components/TextField";
-import Divider from "@components/Divider";
+import Label from "@components/Label";
 
 export default function Scaling({
   min_input,
@@ -24,7 +24,7 @@ export default function Scaling({
 
   return (
     <>
-      <Divider />
+      <Label>Scaling Value</Label>
       <TextField
         type="number"
         label="Min Input"

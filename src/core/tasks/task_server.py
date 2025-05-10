@@ -77,6 +77,7 @@ async def get_config(request):
     res = {
         "model": config["general"].get("model", "rh_temp"),
         "addr_modbus": config["general"].get("addr_modbus"),
+        "bluetooth": config["general"].get("bluetooth", False),
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
         "time_zone": config["general"].get("time_zone"),

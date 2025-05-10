@@ -67,6 +67,7 @@ class Measurement:
             record = {
                 "type": self.default_type,
                 "channel": self.channel,
+                "source": 0,
                 "label": self.unit,
                 "alarmt": 2,
                 "alarmh": None,

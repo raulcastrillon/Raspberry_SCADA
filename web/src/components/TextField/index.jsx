@@ -35,7 +35,7 @@ export default function TextField({
             type={type}
             name={name}
             value={value}
-            onChange={onChange}
+            onInput={onChange}
             placeholder={placeholder}
             required={required}
           />

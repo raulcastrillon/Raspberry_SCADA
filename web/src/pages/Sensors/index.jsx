@@ -32,7 +32,7 @@ export default function Sensors({ formData, setFormData, onSaveForm }) {
   return (
     <>
       <Label>Configuration</Label>
-      <Button label="Add" onClick={() => handleEditRecord(records.length)} />
+      <Button label="+" onClick={() => handleEditRecord(records.length)} variant="secondary"/>
       <Table
         columns={[
           "Action",

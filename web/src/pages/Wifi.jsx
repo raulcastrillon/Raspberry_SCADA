@@ -58,7 +58,6 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
         checked={formData.view_password}
         onChange={handleChange}
       />
-      <Divider />
       <CheckboxField
         label="DHCP"
         name="dhcp"
@@ -97,7 +96,6 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
           />
         </>
       )}
-      <Divider />
       <Label>LTE</Label>
       <TextField
         label="Apn"

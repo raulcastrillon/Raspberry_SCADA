@@ -9,6 +9,7 @@ export default function useParams(defaults, valueInput, onChange) {
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
+    onChange(parameters.join(","));
     return parameters;
   }, [valueInput]);
 
@@ -20,7 +21,7 @@ export default function useParams(defaults, valueInput, onChange) {
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
-    parameters[p_index] = value;
+    parameters[p_index] = value.replaceAll(",", "").trim() || "";
     onChange(parameters.join(","));
   };
 

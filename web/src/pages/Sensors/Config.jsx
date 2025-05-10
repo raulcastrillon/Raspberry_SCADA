@@ -4,6 +4,7 @@ import Stack from "@components/Stack";
 import Button from "@components/Button";
 import Modal from "@components/Modal";
 import CheckboxField from "@components/CheckboxField";
+import Label from "@components/Label";
 import Modbus from "./Modbus";
 import Digital from "./Digital";
 import Bluetooth from "./Bluetooth";
@@ -21,7 +22,8 @@ export default function Config({
     }
     const newRecords = [...oldRecords];
     newRecords.push({
-      type: 0,
+      type: 1,
+      source: 0,
       channel: newRecords.length,
       label: "",
       alarmt: 0,
@@ -38,16 +40,12 @@ export default function Config({
     return newRecords;
   });
 
-  const types = [
-    { value: "0", name: "Analoga" },
-    { value: "1", name: "Digital" },
-    { value: "2", name: "Modbus" },
-    { value: "3", name: "Bluetooth" },
-  ];
-
   const handleInputChange = (index, field, value) => {
     const newRecords = [...records];
     newRecords[index][field] = value;
+    if (field === "source") {
+      newRecords[index].params = "";
+    }
     setRecords(newRecords);
   };
 
@@ -71,17 +69,38 @@ export default function Config({
           label="Type"
           name="type"
           select
-          value={records[index].type}
+          value={records[index].type || 1}
           onChange={(e) =>
             handleInputChange(index, "type", parseFloat(e.target.value))
           }
           autocomplete="off"
         >
-          {types.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.name}
-            </option>
-          ))}
+          <option key={1} value={1}>
+            Digital
+          </option>
+          <option key={2} value={2}>
+            Analog
+          </option>
+        </TextField>
+        <TextField
+          label="Source"
+          name="source"
+          select
+          value={records[index].source}
+          onChange={(e) =>
+            handleInputChange(index, "source", parseFloat(e.target.value))
+          }
+          autocomplete="off"
+        >
+          <option key={0} value={0}>
+            Local
+          </option>
+          <option key={1} value={1}>
+            Modbus
+          </option>
+          <option key={2} value={2}>
+            Bluetooth
+          </option>
         </TextField>
         <TextField
           type="text"
@@ -95,6 +114,7 @@ export default function Config({
           value={records[index].label}
           onChange={(e) => handleInputChange(index, "label", e.target.value)}
         />
+        <Label>Alarm</Label>
         <TextField
           type="number"
           label="Time to Alarm (s)"
@@ -154,13 +174,13 @@ export default function Config({
             />
           </>
         )}
-        {records[index].type === 2 && (
+        {records[index].source === 1 && (
           <Modbus
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}
           />
         )}
-        {records[index].type === 3 && (
+        {records[index].source === 2 && (
           <Bluetooth
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}

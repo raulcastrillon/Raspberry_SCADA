@@ -1,5 +1,6 @@
 import TextField from "@components/TextField";
 import CheckboxField from "@components/CheckboxField";
+import Label from "@components/Label";
 import useParams from "./useParams";
 
 export default function Modbus({ value: valueInput, onChange }) {
@@ -11,6 +12,7 @@ export default function Modbus({ value: valueInput, onChange }) {
 
   return (
     <>
+      <Label>Register</Label>
       <TextField
         type="text"
         label="Slave addr"

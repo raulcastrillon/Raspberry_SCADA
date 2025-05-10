@@ -1,10 +1,14 @@
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
+import CheckboxField from "@components/CheckboxField";
 
 export default function Device({ formData, setFormData, onSaveForm }) {
   const handleChange = (event) => {
-    const { name, value } = event.target;
+    let { name, value, checked, type } = event.target;
+    if (type === "checkbox") {
+      value = checked;
+    }
     setFormData({ ...formData, [name]: value });
   };
 
@@ -84,6 +88,12 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         label="Api key"
         name="api_key"
         value={formData.api_key}
+        onChange={handleChange}
+      />
+      <CheckboxField
+        label="Bluetooth"
+        checked={formData.bluetooth}
+        name="bluetooth"
         onChange={handleChange}
       />
       <Button onClick={onSaveForm} label="Aceptar" />

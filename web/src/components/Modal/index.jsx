@@ -5,7 +5,7 @@ export default function Modal({ children, actions }) {
     <div class="modal-overlay">
       <div class="modal-content">
         <div class="modal-scroll">{children}</div>
-        <div class="modal-toolbar">{actions}</div>
+        {actions && <div class="modal-toolbar">{actions}</div>}
       </div>
     </div>
   );
