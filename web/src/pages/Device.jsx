@@ -29,6 +29,22 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <option value="modbus_slave">modbus_slave</option>
         <option value="tester">tester</option>
       </TextField>
+      {formData.model == "modbus_master" && (
+        <TextField
+          label="Modbus Registers"
+          name="modbus_registers"
+          value={formData.modbus_registers}
+          onChange={handleChange}
+        />
+      )}
+      {formData.model == "modbus_slave" && (
+        <TextField
+          label="Slave Address"
+          name="addr_modbus"
+          value={formData.addr_modbus}
+          onChange={handleChange}
+        />
+      )}
       <TextField
         label="Time zone"
         name="time_zone"
@@ -62,22 +78,6 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         value={formData.reporting_period || 5}
         onChange={handleChange}
       />
-      {formData.model == "modbus_slave" && (
-        <TextField
-          label="Addr Modbus"
-          name="addr_modbus"
-          value={formData.addr_modbus}
-          onChange={handleChange}
-        />
-      )}
-      {formData.model == "modbus_master" && (
-        <TextField
-          label="Num reading"
-          name="modbus_registers"
-          value={formData.modbus_registers}
-          onChange={handleChange}
-        />
-      )}
       <TextField
         label="Device Name"
         name="device_name"
@@ -98,7 +98,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       />
       {formData.bluetooth && (
         <TextField
-          label="Serials"
+          label="Bluetooth Serials"
           name="bluetooth_serials"
           value={formData.bluetooth_serials}
           onChange={handleChange}

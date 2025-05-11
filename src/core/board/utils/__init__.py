@@ -258,8 +258,11 @@ def validate_dict(data, schema):
             length = len(value)
         else:
             length = value
-        if "min" in rule and length < rule["min"]:
-            return False, f"'{key}' is less than the allowed minimum"
+        if "min" in rule:
+            if rule["min"] == 0 and length == 0:
+                return True, "Valid data"
+            if length < rule["min"]:
+                return False, f"'{key}' is less than the allowed minimum"
         if "max" in rule and length > rule["max"]:
             return False, f"'{key}' exceeds the allowed maximum"
         if "regex" in rule:

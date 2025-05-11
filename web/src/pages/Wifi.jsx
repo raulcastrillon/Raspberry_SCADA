@@ -3,7 +3,6 @@ import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 import CheckboxField from "@components/CheckboxField";
-import Divider from "@components/Divider";
 import Label from "@components/Label";
 
 export default function Wifi({ formData, setFormData, onSaveForm }) {

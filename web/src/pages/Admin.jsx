@@ -26,18 +26,19 @@ export default function Admin() {
         body: JSON.stringify(data),
         headers: { "Content-type": "application/json; charset=UTF-8" },
       });
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
+      setIsLoading(false);
       const resData = await response.json();
-      if (resData.error) {
-        console.error("Error:", resData.error);
+      if (!response.ok) {
+        console.error("Error:", resData);
+        alert(`Error: ${resData.detail}`);
         return;
+      } else {
+        alert("Data saved successfully");
       }
     } catch (error) {
-      console.error("Error fetching data:", error);
+      alert(`Error: ${error}`);
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
 
   const onTabWifi = async (tab) => {

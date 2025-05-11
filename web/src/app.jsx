@@ -4,7 +4,7 @@ import Stack from "@components/Stack";
 import Button from "@components/Button";
 import Loading from "@components/Loading";
 import Paper from "@components/Paper";
-import './app.css'
+import "./app.css";
 
 export default function App() {
   const [AppLayout, setAppLayout] = useState(null);
@@ -16,24 +16,30 @@ export default function App() {
     setFormData({ ...formData, [name]: value.trim() });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async () => {
     setIsLoading(true); // Activar loading
-    fetch("/api/user", {
-      method: "POST",
-      body: JSON.stringify(formData),
-      headers: { "Content-type": "application/json; charset=UTF-8" },
-    })
-      .then((res) => res.json())
-      .then(async (data) => {
-        if (data.error) {
-          alert(data.error);
-          setIsLoading(false); // Desactivar loading
-          return;
-        }
-        const mod = await import("@pages/Admin");
-        setIsLoading(false); // Desactivar loading
-        setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
+    try {
+      const response = await fetch("/api/user", {
+        method: "POST",
+        body: JSON.stringify(formData),
+        headers: { "Content-type": "application/json; charset=UTF-8" },
       });
+
+      setIsLoading(false);
+      const resData = await response.json();
+      if (!response.ok) {
+        console.error("Error:", resData);
+        alert(`Error: ${resData.detail}`);
+        return;
+      }
+
+      const mod = await import("@pages/Admin");
+      setIsLoading(false); // Desactivar loading
+      setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
+    } catch (error) {
+      setIsLoading(false); // Desactivar loading
+      alert(`Error: ${error.message}`);
+    }
   };
 
   return AppLayout ? (

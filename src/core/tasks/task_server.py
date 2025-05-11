@@ -21,6 +21,17 @@ password = "12345678"
 mac = "00:00:00:00:00:00"
 
 
+# Function to generate a random 15-digit cookie
+def random_cookie():
+    resultado = 0
+    for _ in range(15):
+        digito = random.getrandbits(4) % 10  # número entre 0 y 9
+        resultado = resultado * 10 + digito
+    if resultado < 10**14:  # asegurar que tiene 15 dígitos
+        resultado += 10**14
+    return resultado
+
+
 async def index(_):
     return await server.send_file(f"{get_root_path()}www/index.html", gzip=True)
 
@@ -35,16 +46,6 @@ async def static(req):
         return await server._route_not_found(req)
 
 
-def random_cookie():
-    resultado = 0
-    for _ in range(15):
-        digito = random.getrandbits(4) % 10  # número entre 0 y 9
-        resultado = resultado * 10 + digito
-    if resultado < 10**14:  # asegurar que tiene 15 dígitos
-        resultado += 10**14
-    return resultado
-
-
 async def user(request):
     config = load_config()
     data = json.loads(request["body"])
@@ -54,7 +55,7 @@ async def user(request):
         cookie = server.create_cookie("session", random_value)
         await server.send_response({"status": "OK"}, extend_headers=cookie)
     else:
-        await server.send_response({"error": "Invalid credentials"}, 401)
+        await server.send_response({"detail": "Invalid credentials"}, 401)
 
 
 async def wifi_scan(_):
@@ -65,7 +66,7 @@ async def get_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
     if session is None or session != config["general"].get("session"):
-        await server.send_response({"error": "Invalid credentials"}, 401)
+        await server.send_response({"detail": "Invalid credentials"}, 401)
         return
 
     records = []
@@ -76,12 +77,18 @@ async def get_config(request):
     records = sorted(records, key=lambda x: x["channel"])
 
     res = {
-        "model": config["general"].get("model", "rh_temp"),
-        "addr_modbus": config["general"].get("addr_modbus"),
-        "bluetooth": config["general"].get("bluetooth", False),
-        "bluetooth_serials": config["general"].get("bluetooth_serials", []),
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
+        "dns": config["general"].get("dns", ""),
+        "gateway": config["general"].get("gateway", ""),
+        "apn": config["lte_ppp"].get("apn", ""),
+        "apn_user": config["lte_ppp"].get("user", ""),
+        "apn_password": config["lte_ppp"].get("password", ""),
+        "model": config["general"].get("model", "rh_temp"),
+        "modbus_registers": config["general"].get("modbus_registers", 1),
+        "addr_modbus": config["general"].get("addr_modbus", 1),
+        "bluetooth": config["general"].get("bluetooth", False),
+        "bluetooth_serials": config["general"].get("bluetooth_serials", ""),
         "time_zone": config["general"].get("time_zone"),
         "reporting_period": config["general"].get("reporting_period", 3600),
         "device_name": config["general"].get("device_name", ""),
@@ -90,11 +97,6 @@ async def get_config(request):
         "mac": config["general"].get("mac", ""),
         "local_ip": config["general"].get("local_ip", ""),
         "mask": config["general"].get("mask", ""),
-        "dns": config["general"].get("dns", ""),
-        "gateway": config["general"].get("gateway", ""),
-        "apn": config["lte_ppp"].get("apn", ""),
-        "apn_user": config["lte_ppp"].get("user", ""),
-        "apn_password": config["lte_ppp"].get("password", ""),
         "records": records,
     }
     await server.send_response(res)
@@ -104,39 +106,41 @@ async def post_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
     if session is None or session != config["general"].get("session"):
-        await server.send_response({"error": "Invalid credentials"}, 401)
+        await server.send_response({"detail": "Invalid credentials"}, 401)
         return
 
     data = json.loads(request["body"])
+    schema = {
+        "ssid": {"type": str, "min": 4, "max": 20},
+        "password": {"type": str, "min": 0, "max": 50},
+        "dhcp": {"type": bool},
+        "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+        "apn_user": {"type": str, "min": 0, "max": 50},
+        "apn_password": {"type": str, "min": 0, "max": 50},
+        "model": {"type": str, "min": 4, "max": 30},
+        "addr_modbus": {"type": int, "min": 0, "max": 120},
+        "time_zone": {"type": str, "min": 4, "max": 50},
+        "reporting_period": {"type": int, "min": 1, "max": 120},
+        "device_name": {"type": str, "min": 4, "max": 50},
+        "api_key": {"type": str, "min": 10, "max": 50},
+        "bluetooth": {"type": bool},
+        "records": {"type": list, "min": 1, "max": 120},
+    }
+
+    if data["bluetooth"]:
+        schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+
+    if not data["dhcp"]:
+        schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
 
     # Validar datos
-    is_valid, info = validate_dict(
-        data,
-        {
-            "model": {"type": str, "min": 4, "max": 30},
-            "addr_modbus": {"type": int, "min": 0, "max": 120},
-            "bluetooth": {"type": bool},
-            "bluetooth_serials": {"type": str, "min": 0, "max": 120},
-            "ssid": {"type": str, "min": 4, "max": 20},
-            "password": {"type": str, "min": 0, "max": 50},
-            "time_zone": {"type": str, "min": 4, "max": 50},
-            "reporting_period": {"type": int, "min": 1, "max": 120},
-            "device_name": {"type": str, "min": 4, "max": 50},
-            "api_key": {"type": str, "min": 10, "max": 50},
-            "dhcp": {"type": bool},
-            "local_ip": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-            "mask": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-            "gateway": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-            "dns": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-            "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
-            "apn_user": {"type": str, "min": 0, "max": 50},
-            "apn_password": {"type": str, "min": 0, "max": 50},
-            "records": {"type": list, "min": 1, "max": 120},
-        },
-    )
+    is_valid, info = validate_dict(data, schema)
 
     if not is_valid:
-        await server.send_response({"error": "Invalid data", "info": info}, 400)
+        await server.send_response({"detail": "Invalid data", "info": info}, 400)
         return
 
     # keys y valores seguros

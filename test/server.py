@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 # uvicorn server:app --host 0.0.0.0 --reload
 
@@ -19,8 +19,11 @@ def validate_dict(data, schema):
             length = len(value)
         else:
             length = value
-        if "min" in rule and length < rule["min"]:
-            return False, f"'{key}' is less than the allowed minimum"
+        if "min" in rule:
+            if rule["min"] == 0 and length == 0:
+                return True, "Valid data"
+            if length < rule["min"]:
+                return False, f"'{key}' is less than the allowed minimum"
         if "max" in rule and length > rule["max"]:
             return False, f"'{key}' exceeds the allowed maximum"
         if "regex" in rule:
@@ -43,21 +46,19 @@ class User(BaseModel):
 def user_password(item: User):
     if item.user == "admin" and item.password == "admin":
         return {"status": "OK"}
-    return {"error": "Invalid credentials"}
+    raise HTTPException(status_code=400, detail="Invalid credentials")
+
+
+@app.get("/api/scan")
+def scan():
+    return [{"ssid": "MyWiFi"}, {"ssid": "AnotherWiFi"}]
 
 
 @app.get("/api/config")
 def get_config():
     example_config = {
-        "model": "Device123",
-        "addr_modbus": 10,
-        "bluetooth": True,
         "ssid": "MyWiFi",
         "password": "password123",
-        "time_zone": "UTC+0",
-        "reporting_period": 60,
-        "device_name": "MyDevice",
-        "api_key": "abcdef123456",
         "dhcp": True,
         "local_ip": "192.168.1.100",
         "mask": "255.255.255.0",
@@ -66,6 +67,15 @@ def get_config():
         "apn": "internet",
         "apn_user": "user123",
         "apn_password": "pass123",
+        "model": "rh_temp",
+        "modbus_registers": 1,
+        "addr_modbus": 1,
+        "bluetooth": True,
+        "bluetooth_serials": "",
+        "time_zone": "America/Bogota",
+        "reporting_period": 60,
+        "device_name": "MyDevice",
+        "api_key": "abcdef123456",
         "records": [1, 2, 3, 4, 5, 6],
     }
     return example_config
@@ -74,23 +84,33 @@ def get_config():
 @app.post("/api/config")
 def create_item(data: dict):
     schema = {
-        "model": {"type": str, "min": 0, "max": 10},
-        "addr_modbus": {"type": int, "min": 0, "max": 120},
-        "bluetooth": {"type": bool},
-        "ssid": {"type": str, "min": 0, "max": 20},
-        "password": {"type": str, "min": 0, "max": 20},
-        "time_zone": {"type": str, "min": 0, "max": 20},
-        "reporting_period": {"type": int, "min": 1, "max": 120},
-        "device_name": {"type": str, "min": 4, "max": 50},
-        "api_key": {"type": str, "min": 6, "max": 50},
+        "ssid": {"type": str, "min": 4, "max": 20},
+        "password": {"type": str, "min": 0, "max": 50},
         "dhcp": {"type": bool},
-        "local_ip": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-        "mask": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-        "dns": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-        "gateway": {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"},
-        "apn": {"type": str, "min": 10, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+        "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
         "apn_user": {"type": str, "min": 0, "max": 50},
         "apn_password": {"type": str, "min": 0, "max": 50},
-        "records": {"type": list, "min": 6, "max": 120},
+        "model": {"type": str, "min": 4, "max": 30},
+        "addr_modbus": {"type": int, "min": 0, "max": 120},
+        "time_zone": {"type": str, "min": 4, "max": 50},
+        "reporting_period": {"type": int, "min": 1, "max": 120},
+        "device_name": {"type": str, "min": 4, "max": 50},
+        "api_key": {"type": str, "min": 10, "max": 50},
+        "bluetooth": {"type": bool},
+        "records": {"type": list, "min": 1, "max": 120},
     }
-    return validate_dict(data, schema)
+
+    if data["bluetooth"]:
+        schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+
+    if not data["dhcp"]:
+        schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+
+    valid, message = validate_dict(data, schema)
+    if not valid:
+        raise HTTPException(status_code=400, detail=message)
+
+    return {"status": "OK"}
