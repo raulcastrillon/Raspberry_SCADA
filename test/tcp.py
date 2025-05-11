@@ -69,32 +69,37 @@ HTTP_CODES = {
 class HttpServer(object):
     def __init__(
         self,
-        port=80,
+        host="0.0.0.0",
+        port=8080,
         static_path=None,
-        gzip=False,
-        cache_control=False,
+        gzip=True,
+        cache_control=True,
     ):
+        self.host = host
         self.port = port
         self._routes = []
         self._on_not_found_handler = None
-        self._connect = None
         self._gzip = gzip
         self._cache_control = cache_control
         self._static_path = static_path
 
+    async def _close(self, writer):
+        writer.close()
+        await writer.wait_closed()
+
     async def _send_raw(self, writer, data):
         """Send data to client"""
         if isinstance(data, str):
-            await writer.awrite(data.encode())
+            writer.write(data.encode())
         else:
-            await writer.awrite(data)
+            writer.write(data)
+        await writer.drain()
 
     async def _recieve(self, reader, writer):
         """Recieve data from client"""
-        self._connect = writer
         request = await reader.read(4096)
         if len(request) == 0:
-            await writer.aclose()
+            await self._close(writer)
             return
         await self._process_route(str(request, "utf8"), writer)
 
@@ -104,7 +109,7 @@ class HttpServer(object):
         lines = request.split("\r\n")
         if not lines or len(lines[0].strip()) == 0:
             print("Request lines are empty")
-            await writer.aclose()
+            await self._close(writer)
             return
 
         headers, _, remaining = request.partition("\r\n\r\n")
@@ -124,7 +129,7 @@ class HttpServer(object):
 
         not_found = True
         for route in self._routes:
-            if method == route["method"] and path == route["path"] or re.search("^" + route["path"] + "$", path):
+            if method == route["method"] and (path == route["path"] or re.search("^" + route["path"] + "$", path)):
                 not_found = False
                 result = await route["handler"](
                     {
@@ -143,19 +148,14 @@ class HttpServer(object):
                     data, status, content_type, extend_headers = result
                 await self._send(writer, data, status, content_type, extend_headers)
 
-        if (
-            not_found
-            and not self._static_path.endswith("/")
-            and self._static_path
-            and self._file_exist(self._static_path + path)
-        ):
+        if not_found and self._static_path and self._file_exist(self._static_path + path)[0]:
             await self._send_file(writer, self._static_path + path)
         elif not_found:
             await self._send(writer, "Not Found", 404)
 
-    def _file_exist(self, ruta):
+    def _file_exist(self, path):
         try:
-            return True, os.stat(ruta)[6]
+            return not (os.stat(path)[0] & 0x4000), os.stat(path)[6]
         except OSError:
             return False, None
 
@@ -203,8 +203,8 @@ class HttpServer(object):
                     chunk = f.read(1024)
                     if not chunk:
                         break
-                    await writer.awrite(chunk)
-                await writer.aclose()
+                    await self._send_raw(writer, chunk)
+                await self._close(writer)
         except Exception as e:
             print(f"Error sending file: {e}")
             await self._send(writer, "Internal Server Error", 500)
@@ -229,44 +229,39 @@ class HttpServer(object):
                 await self._send_raw(writer, f"{key} :{value}\r\n")
         await self._send_raw(writer, "\r\n")
         await self._send_raw(writer, response)
-        await writer.aclose()
+        await self._close(writer)
 
     def get(self, path):
         def add_router(func):
-            # print argumentos de la funcion
-            print(f"POST {func.__name__}")
             self._routes.append({"path": path, "handler": func, "method": "GET"})
 
         return add_router
 
     def post(self, path):
         def add_router(func):
-            print(f"POST {func}")
             self._routes.append({"path": path, "handler": func, "method": "POST"})
 
         return add_router
 
     async def start(self):
-        server = await asyncio.start_server(self._recieve, "0.0.0.0", 8080)
+        server = await asyncio.start_server(self._recieve, self.host, self.port)
         print("Servidor TCP asincrónico escuchando en el puerto 8080")
         await server.wait_closed()
 
 
 http = HttpServer(
     static_path="/Users/alejo/github/fracttal-mpy/data/www",
-    gzip=True,
-    cache_control=True,
 )
 
 
 # Ejemplo de uso del decorador
 @http.get("/")
-async def get_index(_):
+async def default_index(_):
     return "", 302, "text/plain", {"Location": "/index.html"}
 
 
 # Ejemplo de uso del decorador
-@http.get("/hola/")
+@http.get("/hola")
 async def get_example(_):
     print("Manejador de ejemplo ejecutado")
 
