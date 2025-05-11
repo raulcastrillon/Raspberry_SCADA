@@ -148,16 +148,22 @@ class HttpServer(object):
                     data, status, content_type, extend_headers = result
                 await self._send(writer, data, status, content_type, extend_headers)
 
-        if not_found and self._static_path and self._file_exist(self._static_path + path)[0]:
+        if not_found and self._static_path:
             await self._send_file(writer, self._static_path + path)
-        elif not_found:
-            await self._send(writer, "Not Found", 404)
 
-    def _file_exist(self, path):
+    def _path_info(self, path):
         try:
-            return not (os.stat(path)[0] & 0x4000), os.stat(path)[6]
+            return {
+                "exist": True,
+                "is_dir": bool(os.stat(path)[0] & 0x4000),
+                "size": os.stat(path)[6],
+            }
         except OSError:
-            return False, None
+            return {
+                "exist": False,
+                "is_dir": False,
+                "size": None,
+            }
 
     def _guess_type(self, filename):
         if filename.endswith(".html"):
@@ -177,17 +183,29 @@ class HttpServer(object):
 
     async def _send_file(self, writer, path):
         try:
+            path = path.replace("//", "/")
             headers = {}
-            headers["Content-Type"] = self._guess_type(path)
-            info = self._file_exist(path + ".gz")
 
-            if self._gzip and info[0]:
+            if self._path_info(path)["is_dir"]:
+                if path.endswith("/"):
+                    path += "index.html"
+                else:
+                    path += "/index.html"
+
+            headers["Content-Type"] = self._guess_type(path)
+
+            info = self._path_info(path + ".gz")
+
+            if self._gzip and info["exist"]:
                 path += ".gz"
                 headers["Content-Encoding"] = "gzip"
             else:
-                info = self._file_exist(path)
+                info = self._path_info(path)
+                if not info["exist"]:
+                    await self._send(writer, "Not Found", 404)
+                    return
 
-            headers["Content-Length"] = info[1]
+            headers["Content-Length"] = info["size"]
             if self._cache_control:
                 headers["Cache-Control"] = "public, max-age=31536000, immutable"
 
@@ -231,6 +249,9 @@ class HttpServer(object):
         await self._send_raw(writer, response)
         await self._close(writer)
 
+    def redirect(self, path):
+        return "", 302, "text/plain", {"Location": path}
+
     def get(self, path):
         def add_router(func):
             self._routes.append({"path": path, "handler": func, "method": "GET"})
@@ -255,16 +276,15 @@ http = HttpServer(
 
 
 # Ejemplo de uso del decorador
-@http.get("/")
-async def default_index(_):
-    return "", 302, "text/plain", {"Location": "/index.html"}
-
-
-# Ejemplo de uso del decorador
 @http.get("/hola")
 async def get_example(_):
     print("Manejador de ejemplo ejecutado")
 
 
-# Iniciar loop principal
-asyncio.run(http.start())
+async def main():
+    # Correr ambas tareas en paralelo
+    await asyncio.gather(http.start())
+
+
+# Iniciar el loop principal
+asyncio.run(main())
