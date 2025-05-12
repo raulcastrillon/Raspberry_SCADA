@@ -140,12 +140,13 @@ class HttpServer(object):
                         "body": remaining,
                     }
                 )
-
-                # Asignar valores por defecto si el handler devuelve None
-                if result is None:
-                    data, status, content_type, extend_headers = b"", 200, "text/plain", {}
+                if isinstance(result, tuple):
+                    data, status, content_type, extend_headers = (result + (None, None, None, None))[:4]
                 else:
-                    data, status, content_type, extend_headers = result
+                    data = result
+                    status = 200
+                    content_type = None
+                    extend_headers = None
                 await self._send(writer, data, status, content_type, extend_headers)
 
         if not_found and self._static_path:
@@ -275,10 +276,115 @@ http = HttpServer(
 )
 
 
+def validate_dict(data, schema):
+    for key, rule in schema.items():
+        if key not in data:
+            return False, f"Missing key '{key}'"
+        value = data[key]
+        expected_type = rule.get("type")
+        if expected_type and not isinstance(value, expected_type):
+            return False, f"'{key}' is not of the expected type"
+        if isinstance(value, str):
+            length = len(value)
+        elif isinstance(value, list):
+            length = len(value)
+        else:
+            length = value
+        if "min" in rule:
+            if rule["min"] == 0 and length == 0:
+                return True, "Valid data"
+            if length < rule["min"]:
+                return False, f"'{key}' is less than the allowed minimum"
+        if "max" in rule and length > rule["max"]:
+            return False, f"'{key}' exceeds the allowed maximum"
+        if "regex" in rule:
+            pattern = rule["regex"]
+            if not re.match(pattern, value):
+                return False, f"'{key}' does not match the required pattern"
+    return True, "Valid data"
+
+
 # Ejemplo de uso del decorador
 @http.get("/hola")
 async def get_example(_):
     print("Manejador de ejemplo ejecutado")
+
+
+@http.post("/api/user")
+async def user_password(request):
+    data = json.loads(request["body"])
+    if data["user"] == "admin" and data["password"] == "admin":
+        return {"status": "OK"}
+    return {"detail": "Invalid credentials"}, 400
+
+
+@http.get("/api/scan")
+async def scan(_):
+    return [{"ssid": "MyWiFi"}, {"ssid": "AnotherWiFi"}]
+
+
+@http.get("/api/config")
+async def get_config(_):
+    example_config = {
+        "ssid": "MyWiFi",
+        "password": "password123",
+        "dhcp": True,
+        "local_ip": "192.168.1.100",
+        "mask": "255.255.255.0",
+        "dns": "8.8.8.8",
+        "gateway": "192.168.1.1",
+        "apn": "internet",
+        "apn_user": "user123",
+        "apn_password": "pass123",
+        "model": "rh_temp",
+        "modbus_registers": 1,
+        "addr_modbus": 1,
+        "bluetooth": True,
+        "bluetooth_serials": "",
+        "time_zone": "America/Bogota",
+        "reporting_period": 60,
+        "device_name": "MyDevice",
+        "api_key": "abcdef123456",
+        "records": [1, 2, 3, 4, 5, 6],
+    }
+    return example_config
+
+
+@http.post("/api/config")
+async def create_item(request):
+    data = json.loads(request["body"])
+    schema = {
+        "ssid": {"type": str, "min": 4, "max": 20},
+        "password": {"type": str, "min": 0, "max": 50},
+        "dhcp": {"type": bool},
+        "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+        "apn_user": {"type": str, "min": 0, "max": 50},
+        "apn_password": {"type": str, "min": 0, "max": 50},
+        "model": {"type": str, "min": 4, "max": 30},
+        "addr_modbus": {"type": int, "min": 0, "max": 120},
+        "time_zone": {"type": str, "min": 4, "max": 50},
+        "reporting_period": {"type": int, "min": 1, "max": 120},
+        "device_name": {"type": str, "min": 4, "max": 50},
+        "api_key": {"type": str, "min": 10, "max": 50},
+        "bluetooth": {"type": bool},
+        "records": {"type": list, "min": 1, "max": 120},
+    }
+
+    if data["bluetooth"]:
+        schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+
+    if not data["dhcp"]:
+        schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+        schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+
+    valid, message = validate_dict(data, schema)
+    if not valid:
+        print(f"Invalid data: {message}")
+        return {"detail": message}, 400
+
+    return {"status": "OK"}
 
 
 async def main():
