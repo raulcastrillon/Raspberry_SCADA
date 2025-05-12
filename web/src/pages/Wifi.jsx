@@ -24,6 +24,9 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
     if (type === "checkbox") {
       value = checked;
     }
+    if (type === "number") {
+      value = parseFloat(value);
+    }
     setFormData({ ...formData, [name]: value });
   };
 

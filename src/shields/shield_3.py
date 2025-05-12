@@ -14,7 +14,7 @@
 
 import functools
 from machine import Pin
-from core.board.measurement import IoType
+from core.board.measurement import IoType, Source
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
 from core.board import Board, config as config_init
 
@@ -44,6 +44,7 @@ class Shield3(Board):
                     get_value=modbus.read_async,
                     unit=f"reg_{reg}",
                     type=IoType.AI_PHYSICAL,
+                    source=Source.MODBUS,
                 )
 
         data_pin = [26, 25, 4]

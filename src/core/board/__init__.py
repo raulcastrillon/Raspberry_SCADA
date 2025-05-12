@@ -7,7 +7,7 @@ from machine import UART, SPI, Pin, I2C
 from network import PHY_W5500
 
 from core.board.config import load_config
-from core.board.measurement import IoType, Measurement
+from core.board.measurement import IoType, Measurement, Source
 from core.board.utils import get_utc_time
 from core.drivers.ws300 import WS300Device
 
@@ -66,7 +66,7 @@ i2c2 = I2C(
 general = config["general"]
 bluetooth_serials = []
 if general["bluetooth"]:
-    bluetooth_serials.append(general["bluetooth"].split(","))
+    bluetooth_serials = general["bluetooth_serials"].split(",")
 
 
 class Board:
@@ -81,7 +81,7 @@ class Board:
         self.model = None
         timeout_sec = config.get("general", {}).get("timeout_scan", 30)
         self.last_scan_time = 0
-        self.timeout_ms = timeout_sec * 1000
+        self.timeout_ms = int(timeout_sec) * 1000
 
     def set_model(self, model):
         self.model = model
@@ -98,6 +98,8 @@ class Board:
         low_threshold: float | None = None,
         high_threshold: float | None = None,
         error_timeout=5,
+        source=0,
+        params="",
     ) -> None:
         self.measurements.append(
             Measurement(
@@ -112,6 +114,8 @@ class Board:
                 low_threshold=low_threshold,
                 high_threshold=high_threshold,
                 error_timeout=error_timeout,
+                source=source,
+                params=params,
             )
         )
 
@@ -150,7 +154,7 @@ class Board:
 
     async def read_async(self) -> list[Measurement]:
         if (
-            len(bluetooth_serials) > len(self.bluetooth_connected.keys())
+            len(bluetooth_serials) > len(self.bluetooth_connected)
             and time.ticks_diff(time.ticks_ms(), self.last_scan_time) > self.timeout_ms
         ):
             print("🔍 Buscando dispositivos Bluetooth...")
@@ -241,7 +245,7 @@ class Board:
                 return
 
             read_config = await ws300.read_config()
-            if read_config["serial_number"] in bluetooth_serials:
+            if str(read_config["serial_number"]) in bluetooth_serials:
                 print(f"⚠️ Dispositivo autorizado: {read_config['serial_number']}")
                 self.bluetooth_connected[device.addr_hex] = read_config["serial_number"]
                 self.add_measurement(
@@ -252,27 +256,38 @@ class Board:
                     max_samples=100,
                     io_samples=5,
                     type=IoType.AI_PHYSICAL,
+                    source=Source.BLUETOOTH,
+                    params=str(read_config["serial_number"]),
                 )
                 self.add_measurement(
                     get_value=functools.partial(ws300.read_async, channel=1),
                     unit="Bty",
                     type=IoType.AI_PHYSICAL,
+                    source=Source.BLUETOOTH,
+                    params=str(read_config["serial_number"]),
                 )
                 self.add_measurement(
                     get_value=functools.partial(ws300.read_async, channel=2),
                     unit="x",
                     type=IoType.AI_PHYSICAL,
+                    source=Source.BLUETOOTH,
+                    params=str(read_config["serial_number"]),
                 )
                 self.add_measurement(
                     get_value=functools.partial(ws300.read_async, channel=3),
                     unit="y",
                     type=IoType.AI_PHYSICAL,
+                    source=Source.BLUETOOTH,
+                    params=str(read_config["serial_number"]),
                 )
                 self.add_measurement(
                     get_value=functools.partial(ws300.read_async, channel=4),
                     unit="z",
                     type=IoType.AI_PHYSICAL,
+                    source=Source.BLUETOOTH,
+                    params=str(read_config["serial_number"]),
                 )
+                await ws300.subscribe_notifications(["x", "y", "z"])
             else:
                 await ws300.disconnect()
                 print(f"✅ Dispositivo no autorizado: {read_config['serial_number']}")

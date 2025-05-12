@@ -25,21 +25,20 @@ export default function App() {
         headers: { "Content-type": "application/json; charset=UTF-8" },
       });
 
-      setIsLoading(false);
       const resData = await response.json();
       if (!response.ok) {
         console.error("Error:", resData);
         alert(`Error: ${resData.detail}`);
+        setIsLoading(false);
         return;
       }
 
       const mod = await import("@pages/Admin");
-      setIsLoading(false); // Desactivar loading
       setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
     } catch (error) {
-      setIsLoading(false); // Desactivar loading
       alert(`Error: ${error.message}`);
     }
+    setIsLoading(false); // Desactivar loading
   };
 
   return AppLayout ? (

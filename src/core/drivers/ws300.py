@@ -1,26 +1,35 @@
 import asyncio
 import struct
 import math
+import time
 from bluetooth import UUID
-from fft.fft import compute_fft, plot_spectrum_ascii, rms_global
+from core.libs.fft import compute_fft, plot_spectrum_ascii, rms_global
 from ulab import numpy as np
 
 
 # UUIDs del servicio y características
 class BLEUUIDs:
     SERVICE_PARAMETRICS = UUID("90829500-5B49-42CB-9683-3A68B834786F")
-    CHARACTERISTIC_CONFIG = UUID("90829501-5B49-42CB-9683-3A68B834786F")
+    CHARACTERISTIC_CONFIG_R = {
+        "config": UUID("90829501-5B49-42CB-9683-3A68B834786F"),
+        "version": UUID("90829502-5B49-42CB-9683-3A68B834786F"),
+    }
 
     SERVICE_STATUS = UUID("90829700-5B49-42CB-9683-3A68B834786F")
-    CHARACTERISTIC_QUE_READING = UUID("90829703-5B49-42CB-9683-3A68B834786F")
+    CHARACTERISTIC_STATUS_R = {
+        "status": UUID("90829701-5B49-42CB-9683-3A68B834786F"),
+        "battery": UUID("90829702-5B49-42CB-9683-3A68B834786F"),
+        "queue": UUID("90829703-5B49-42CB-9683-3A68B834786F"),
+    }
 
     SERVICE_DATA = UUID("90829600-5B49-42CB-9683-3A68B834786F")
-    CHARACTERISTIC_AXIS_R = {
+    CHARACTERISTIC_DATA_R = {
         "z": UUID("90829601-5B49-42CB-9683-3A68B834786F"),
+        "temp": UUID("90829602-5B49-42CB-9683-3A68B834786F"),
         "x": UUID("90829604-5B49-42CB-9683-3A68B834786F"),
         "y": UUID("90829606-5B49-42CB-9683-3A68B834786F"),
     }
-    CHARACTERISTIC_AXIS_W = {
+    CHARACTERISTIC_DATA_W = {
         "z": UUID("90829603-5B49-42CB-9683-3A68B834786F"),
         "x": UUID("90829605-5B49-42CB-9683-3A68B834786F"),
         "y": UUID("90829607-5B49-42CB-9683-3A68B834786F"),
@@ -44,6 +53,7 @@ class WS300Device:
         self.device = device
         self.connection = connection
         self.device_info = {}
+        self.last_read_queue = 0
 
     async def connect(self):
         """Establece conexión con el dispositivo"""
@@ -73,7 +83,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de parámetros no encontrado")
 
-            config_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_CONFIG)
+            config_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_CONFIG_R["config"])
             if not config_char:
                 raise Exception("Característica de configuración no encontrada")
 
@@ -90,7 +100,7 @@ class WS300Device:
             await config_char.write(read_rate + g_mode + freq_mode + coupling + num_samples)
 
             # Leer la configuración
-            config_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_CONFIG)
+            config_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_CONFIG_R["config"])
             if not config_char:
                 raise Exception("Característica de configuración no encontrada")
 
@@ -143,7 +153,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de datos no encontrado")
 
-            temp_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["temp"])
+            temp_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_DATA_R["temp"])
             if not temp_char:
                 raise Exception("Característica de temperatura no encontrada")
 
@@ -158,11 +168,11 @@ class WS300Device:
     async def read_battery(self):
         """Lee el estado de la batería"""
         try:
-            service = await self.connection.service(BLEUUIDs.SERVICE_DATA)
+            service = await self.connection.service(BLEUUIDs.SERVICE_STATUS)
             if not service:
                 raise Exception("Servicio de datos no encontrado")
 
-            battery_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_SERVICE_DATA["battery"])
+            battery_char = await service.characteristic(BLEUUIDs.CHARACTERISTIC_STATUS_R["battery"])
             if not battery_char:
                 raise Exception("Característica de batería no encontrada")
 
@@ -181,12 +191,13 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de status no encontrado")
 
-            que_reading = await service.characteristic(BLEUUIDs.CHARACTERISTIC_QUE_READING)
+            que_reading = await service.characteristic(BLEUUIDs.CHARACTERISTIC_STATUS_R["queue"])
             if not que_reading:
                 raise Exception("Característica de lectura de cola no encontrada")
 
             # Leer la página de vibración
             await que_reading.write(struct.pack("<B", 1))
+            self.last_read_queue = time.ticks_ms()
             print("📥 Take an on demand reading ....")
         except Exception as e:
             print(f"❌ Error al escribir la cola de lectura: {e}")
@@ -198,7 +209,7 @@ class WS300Device:
             if not service:
                 raise Exception("Servicio de status no encontrado")
 
-            char_page = await service.characteristic(BLEUUIDs.CHARACTERISTIC_AXIS_W[axis_name])
+            char_page = await service.characteristic(BLEUUIDs.CHARACTERISTIC_DATA_W[axis_name])
             if not char_page:
                 raise Exception("Característica de pagina no encontrada")
 
@@ -215,11 +226,11 @@ class WS300Device:
                 raise Exception("Servicio de datos no encontrado")
 
             # Seleccionar la característica de vibración x, y, z
-            for axis in BLEUUIDs.CHARACTERISTIC_AXIS_R.keys():
+            for axis in BLEUUIDs.CHARACTERISTIC_DATA_R.keys():
                 if axis not in axis_names:
                     continue
 
-                self.char_axis[axis] = await service.characteristic(BLEUUIDs.CHARACTERISTIC_AXIS_R[axis])
+                self.char_axis[axis] = await service.characteristic(BLEUUIDs.CHARACTERISTIC_DATA_R[axis])
                 if not self.char_axis[axis]:
                     raise Exception(f"Característica de vibración {axis} no encontrada")
 
@@ -310,21 +321,24 @@ class WS300Device:
                     # Copiar magnitudes para evitar modificar la original
                     mag_for_peaks = magnitude.copy()
 
+                    data = []
                     for i in range(10):
                         idx = np.argmax(mag_for_peaks)
                         freq = freq_bins[idx]
                         mag = mag_for_peaks[idx]
                         print(f"{freq:.2f} Hz | {mag:.3f}")
+                        data.append([freq, mag])
 
                         # Eliminar no solo el pico exacto sino también sus alrededores
                         window_size = 3  # Ajustar según sea necesario
                         start_idx = max(0, idx - window_size)
                         end_idx = min(len(mag_for_peaks), idx + window_size + 1)
                         mag_for_peaks[start_idx:end_idx] = 0
-
+                    return data
             except Exception:
                 pass
             await asyncio.sleep(0.001)
+            return None
 
     async def read_ondemand_axis(self, axis_name):
         """Lee datos de vibración del eje especificado bajo demanda"""
@@ -337,17 +351,34 @@ class WS300Device:
             print(f"❌ Error al leer datos bajo demanda: {e}")
 
     async def read_async(self, channel=0, config=None):
+        timeout_ms = 5000
+        start = time.ticks_ms()
         try:
+            if time.ticks_diff(time.ticks_ms(), self.last_read_queue) > 60000:
+                await self.queue_reading()
+
             if channel == 0:
                 return await self.read_temperature()
             elif channel == 1:
                 return await self.read_battery()
             elif channel == 2:
-                return await self.read_ondemand_axis("x")
+                await self.read_ondemand_axis("x")
+                data = None
+                while time.ticks_diff(time.ticks_ms(), start) < timeout_ms and data is None:
+                    data = await self.read_axis_notified("x")
+                return data
             elif channel == 3:
-                return await self.read_ondemand_axis("y")
+                await self.read_ondemand_axis("y")
+                data = None
+                while time.ticks_diff(time.ticks_ms(), start) < timeout_ms and data is None:
+                    data = await self.read_axis_notified("y")
+                return data
             elif channel == 4:
-                return await self.read_ondemand_axis("z")
+                await self.read_ondemand_axis("z")
+                data = None
+                while time.ticks_diff(time.ticks_ms(), start) < timeout_ms and data is None:
+                    data = await self.read_axis_notified("z")
+                return data
             return None
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")

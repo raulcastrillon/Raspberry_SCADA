@@ -9,7 +9,7 @@ from core.board.display import PAGE_NETWORK, display
 from core.board.config import update_config, get_root_path, load_config
 
 networks = list()
-server = HttpServer()
+server = HttpServer(static_path=f"{get_root_path()}www")
 
 # Manual network configuration
 ip = "192.168.4.1"  # ESP32 IP address (DHCP server)
@@ -32,20 +32,7 @@ def random_cookie():
     return resultado
 
 
-async def index(_):
-    return await server.send_file(f"{get_root_path()}www/index.html", gzip=True)
-
-
-async def static(req):
-    if ".." in req["path"]:
-        # directory traversal is not allowed
-        return await server._route_not_found(req)
-    try:
-        return await server.send_file(f"{get_root_path()}www" + req["path"], gzip=True, cache_control=True)
-    except OSError:
-        return await server._route_not_found(req)
-
-
+@server.post("/api/user")
 async def user(request):
     config = load_config()
     data = json.loads(request["body"])
@@ -53,15 +40,17 @@ async def user(request):
         random_value = random_cookie()
         update_config("general", "session", random_value)
         cookie = server.create_cookie("session", random_value)
-        await server.send_response({"status": "OK"}, extend_headers=cookie)
+        return {"status": "OK"}, 200, None, cookie
     else:
-        await server.send_response({"detail": "Invalid credentials"}, 401)
+        return {"detail": "Invalid credentials"}, 400, None
 
 
+@server.get("/api/scan")
 async def wifi_scan(_):
-    await server.send_response(networks, 200)
+    return networks
 
 
+@server.get("/api/config")
 async def get_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
@@ -76,7 +65,7 @@ async def get_config(request):
 
     records = sorted(records, key=lambda x: x["channel"])
 
-    res = {
+    data = {
         "ssid": config["wifi"].get("ssid", ""),
         "password": config["wifi"].get("password", ""),
         "dns": config["general"].get("dns", ""),
@@ -85,44 +74,44 @@ async def get_config(request):
         "apn_user": config["lte_ppp"].get("user", ""),
         "apn_password": config["lte_ppp"].get("password", ""),
         "model": config["general"].get("model", "rh_temp"),
-        "modbus_registers": config["general"].get("modbus_registers", 1),
-        "addr_modbus": config["general"].get("addr_modbus", 1),
-        "bluetooth": config["general"].get("bluetooth", False),
+        "modbus_registers": int(config["general"].get("modbus_registers", 1)),
+        "addr_modbus": int(config["general"].get("addr_modbus", 1)),
+        "bluetooth": bool(config["general"].get("bluetooth", False)),
         "bluetooth_serials": config["general"].get("bluetooth_serials", ""),
         "time_zone": config["general"].get("time_zone"),
-        "reporting_period": config["general"].get("reporting_period", 3600),
+        "reporting_period": int(config["general"].get("reporting_period", 3600)),
         "device_name": config["general"].get("device_name", ""),
         "api_key": config["general"].get("api_key", ""),
-        "dhcp": config["general"].get("dhcp", True),
+        "dhcp": bool(config["general"].get("dhcp", True)),
         "mac": config["general"].get("mac", ""),
         "local_ip": config["general"].get("local_ip", ""),
         "mask": config["general"].get("mask", ""),
         "records": records,
     }
-    await server.send_response(res)
+    return data
 
 
+@server.post("/api/config")
 async def post_config(request):
     config = load_config()
     session = request["cookies"].get("session", None)
     if session is None or session != config["general"].get("session"):
-        await server.send_response({"detail": "Invalid credentials"}, 401)
-        return
+        return {"detail": "Invalid credentials"}, 400
 
     data = json.loads(request["body"])
     schema = {
-        "ssid": {"type": str, "min": 4, "max": 20},
+        "ssid": {"type": str, "min": 0, "max": 20},
         "password": {"type": str, "min": 0, "max": 50},
         "dhcp": {"type": bool},
-        "apn": {"type": str, "min": 4, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
+        "apn": {"type": str, "min": 0, "max": 50, "regex": r"^[a-zA-Z0-9._-]+$"},
         "apn_user": {"type": str, "min": 0, "max": 50},
         "apn_password": {"type": str, "min": 0, "max": 50},
         "model": {"type": str, "min": 4, "max": 30},
         "addr_modbus": {"type": int, "min": 0, "max": 120},
-        "time_zone": {"type": str, "min": 4, "max": 50},
+        "time_zone": {"type": str, "min": 0, "max": 50},
         "reporting_period": {"type": int, "min": 1, "max": 120},
-        "device_name": {"type": str, "min": 4, "max": 50},
-        "api_key": {"type": str, "min": 10, "max": 50},
+        "device_name": {"type": str, "min": 0, "max": 50},
+        "api_key": {"type": str, "min": 0, "max": 50},
         "bluetooth": {"type": bool},
         "records": {"type": list, "min": 1, "max": 120},
     }
@@ -140,8 +129,7 @@ async def post_config(request):
     is_valid, info = validate_dict(data, schema)
 
     if not is_valid:
-        await server.send_response({"detail": "Invalid data", "info": info}, 400)
-        return
+        return {"detail": info}, 400
 
     # keys y valores seguros
     config["wifi"]["ssid"] = data["ssid"]
@@ -179,7 +167,7 @@ async def post_config(request):
                 del config[key]
 
     update_config(config)
-    await server.send_response({"success": True})
+    return {"success": True}
 
 
 def scan_wifi():
@@ -260,10 +248,4 @@ async def start_web_server(host="0.0.0.0", port=80, debug=False):
 
     display.on_page(PAGE_NETWORK, update_display)
 
-    server.add_route("/", index)
-    server.add_route(".*\.(js|css|ico|svg|webp)", static)  # noqa: W605
-    server.add_route("/api/user", user, method="POST")
-    server.add_route("/api/scan", wifi_scan)
-    server.add_route("/api/config", get_config)
-    server.add_route("/api/config", post_config, method="POST")
     await server.start()

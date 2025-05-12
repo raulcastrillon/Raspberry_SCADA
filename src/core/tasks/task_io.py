@@ -55,21 +55,24 @@ class IoTask(TaskBase):
                     print(f"{key}: {value}", end=" ")
                 print("")
 
+    async def modbus_slave_send(self, measurements):
+        iregister_definitions = {}
+        for channel, measure in enumerate(measurements):
+            if measure.type == IoType.INVALID:
+                continue
+            iregister_definitions[f"channel_{channel}"] = {
+                "register": channel,
+                "len": 1,
+                "val": int(measure.value * 100),  # Inicializar con 0
+            }
+        self.modbus.send_data({"IREGS": iregister_definitions})
+
     async def read_io(self):
         self.values = {}
         measurements = await self.shield.read_async()
 
         if self.modbus:
-            iregister_definitions = {}
-            for channel, measure in enumerate(measurements):
-                if measure.type == IoType.INVALID:
-                    continue
-                iregister_definitions[f"channel_{channel}"] = {
-                    "register": channel,
-                    "len": 1,
-                    "val": int(measure.value * 100),  # Inicializar con 0
-                }
-            self.modbus.send_data({"IREGS": iregister_definitions})
+            self.modbus_slave_send(measurements)
 
         update_average = self.sampling_time < 0 or time() >= self.sampling_time
         if update_average:

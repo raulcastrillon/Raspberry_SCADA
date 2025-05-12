@@ -9,6 +9,9 @@ export default function Device({ formData, setFormData, onSaveForm }) {
     if (type === "checkbox") {
       value = checked;
     }
+    if (type === "number") {
+      value = parseFloat(value);
+    }
     setFormData({ ...formData, [name]: value });
   };
 
@@ -33,6 +36,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <TextField
           label="Modbus Registers"
           name="modbus_registers"
+          type="number"
           value={formData.modbus_registers}
           onChange={handleChange}
         />
@@ -40,6 +44,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       {formData.model == "modbus_slave" && (
         <TextField
           label="Slave Address"
+          type="number"
           name="addr_modbus"
           value={formData.addr_modbus}
           onChange={handleChange}
@@ -49,9 +54,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         label="Time zone"
         name="time_zone"
         select
-        value={
-          formData.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone
-        }
+        value={formData.time_zone}
         onChange={handleChange}
       >
         <option value="UTC">UTC (Coordinated Universal Time)</option>
@@ -75,13 +78,13 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         max="1000"
         step="1"
         name="reporting_period"
-        value={formData.reporting_period || 5}
+        value={formData.reporting_period}
         onChange={handleChange}
       />
       <TextField
         label="Device Name"
         name="device_name"
-        value={formData.device_name || "Device"}
+        value={formData.device_name}
         onChange={handleChange}
       />
       <TextField

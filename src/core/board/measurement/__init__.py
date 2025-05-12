@@ -10,6 +10,11 @@ class IoType:
     AI_PHYSICAL = 2
 
 
+class Source:
+    LOCAL = 0
+    MODBUS = 1
+    BLUETOOTH = 2
+
 class ThresholdStatus:
     OUT_OF_RANGE = 0
     IN_RANGE = 1
@@ -31,6 +36,7 @@ class Measurement:
         low_threshold: float | None = None,
         high_threshold: float | None = None,
         error_timeout=5,
+        source=Source.LOCAL,
         params="",
     ):
         if max_samples < 1:
@@ -57,6 +63,7 @@ class Measurement:
         self.type = IoType.INVALID
         self.unit = unit
         self.value = None
+        self.source = source
         self.get_value = get_value
         self.config = self.get_config(params)
 
@@ -67,7 +74,7 @@ class Measurement:
             record = {
                 "type": self.default_type,
                 "channel": self.channel,
-                "source": 0,
+                "source": self.source,
                 "label": self.unit,
                 "alarmt": 2,
                 "alarmh": None,

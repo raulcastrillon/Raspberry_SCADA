@@ -13,7 +13,11 @@ export default function Admin() {
     fetch("/api/config")
       .then((response) => response.json())
       .then((response) => {
-        setData({ view_password: false, dhcp: true, ...response });
+        setData({
+          view_password: false,
+          dhcp: true,
+          ...response,
+        });
       })
       .finally(() => setIsLoading(false));
   }, []);
@@ -26,19 +30,19 @@ export default function Admin() {
         body: JSON.stringify(data),
         headers: { "Content-type": "application/json; charset=UTF-8" },
       });
-      setIsLoading(false);
       const resData = await response.json();
       if (!response.ok) {
         console.error("Error:", resData);
         alert(`Error: ${resData.detail}`);
+        setIsLoading(false);
         return;
       } else {
         alert("Data saved successfully");
       }
     } catch (error) {
       alert(`Error: ${error}`);
-      setIsLoading(false);
     }
+    setIsLoading(false);
   };
 
   const onTabWifi = async (tab) => {

@@ -3,15 +3,17 @@ import Table from "@components/Table";
 import Label from "@components/Label";
 import Button from "@components/Button";
 
-export default function Sensors({ formData, setFormData, onSaveForm }) {
+export default function Sensors({ formData, setFormData, onSaveForm, isLoading }) {
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
   const [records, setRecords] = useState([...(formData.records || [])]);
 
   const handleEditRecord = async (index) => {
+    isLoading(true);
     setIndex(() => index);
     const mod = await import("@pages/Sensors/Config");
     setConfig(() => mod.default || mod);
+    isLoading(false);
   };
 
   const handleDeleteRecord = async (index) => {
