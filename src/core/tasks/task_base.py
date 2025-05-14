@@ -13,7 +13,7 @@ class TaskBase:
     def __str__(self):
         return f"Task(name={self.name}, description={self.description})"
 
-    def execute(self):
+    async def run(self):
         raise NotImplementedError("Subclasses should implement this method")
 
     async def suspend(self):

@@ -85,7 +85,7 @@ class IoTask(TaskBase):
             self.values[f"lbl_{channel}"] = measure.unit
             self.values[f"value_{channel}"] = f"{measure.value:.1f}" if measure.type != IoType.INVALID else "---"
 
-    async def execute(self):
+    async def run(self):
         await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
         config = load_config().get(GENERAL, {})

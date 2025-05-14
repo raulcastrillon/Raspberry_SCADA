@@ -205,6 +205,7 @@ def scan_wifi():
 
 
 def update_display():
+    global mac, ip, ssid
     display.page_network(
         mac,
         ip,
@@ -236,7 +237,8 @@ def access_point():
     mac = ":".join("{:02x}".format(x) for x in ap.config("mac"))
 
 
-async def start_web_server(host="0.0.0.0", port=80, debug=False):
+async def start_access_point():
+    global mac
     scan_wifi()
     await asyncio.sleep(1)
     access_point()

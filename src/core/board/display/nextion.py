@@ -7,7 +7,7 @@ from machine import Pin
 class Nextion(Command):
     baudrate = 9600
     current_page = None
-    version = "0.1.0"
+    version = None
     callback_page = []
     callback_button = []
     callback_load = None
@@ -131,6 +131,8 @@ class Nextion(Command):
 
     def on_load(self, callback):
         self.callback_load = callback
+        if self.version:
+            self._on_load()
 
     def on_page(self, page, callback):
         self.callback_page.append({page: callback})

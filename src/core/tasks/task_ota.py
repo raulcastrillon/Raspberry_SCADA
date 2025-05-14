@@ -28,21 +28,6 @@ class OtaTask(TaskBase):
         await self.startEvent.wait()
         self.startEvent.clear()
 
-    async def execute(self):
-        while True:
-            await self.__await_to_start()
-
-            if self.on_start_update_process:
-                await self.on_start_update_process()
-
-            self.ota_update()
-            await self.ota_display()
-
-            if self.on_finish_update_process:
-                await self.on_finish_update_process()
-
-            print("OTA Update Task finished")
-
     def ota_update(self):
         """
         Perform OTA (Over-The-Air) firmware update.
@@ -104,3 +89,18 @@ class OtaTask(TaskBase):
             await display.send_firmware(file, length)
         print("Display firmware updated")
         ota.status.ota_reboot()
+
+    async def run(self):
+        while True:
+            await self.__await_to_start()
+
+            if self.on_start_update_process:
+                await self.on_start_update_process()
+
+            self.ota_update()
+            await self.ota_display()
+
+            if self.on_finish_update_process:
+                await self.on_finish_update_process()
+
+            print("OTA Update Task finished")

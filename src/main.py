@@ -1,6 +1,6 @@
 import asyncio
-from core.tasks import IoTask, TaskMqtt, OtaTask
-from core.tasks.task_factory import PAGE_EVENT_CONFIG, machine_events
+from core.tasks import IoTask, TaskMqtt, OtaTask, TaskWatchDog
+from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
 from core.board.config import load_config
 from core.board.display import display, PAGE_MAIN
 
@@ -47,8 +47,6 @@ async def main():
     config_model = general.get("model")
     display_num_vars = general.get("display_num_vars")
 
-    machine_events(mode, on_update_event)
-
     if config_model == "4_20ma":
         from shields import shield_1 as model
     elif config_model == "rh_temp":
@@ -62,16 +60,20 @@ async def main():
     else:
         from shields import shield_dummy as model
 
+    task_list = []
     model.set_model(config_model)
     io_worker = IoTask(model)
-    task_list = []
-    task_list.append(io_worker.execute())
+    task_list.append(io_worker.run())
+
+    watch_dog = TaskWatchDog(model)
+    task_list.append(watch_dog.run(mode=mode, on_start_update=on_update_event))  # Configura el evento de actualización
+
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
         print("Starting in configuration mode")
-        from core.tasks.task_server import start_web_server
+        from core.tasks.task_config import start_access_point
 
-        task_list.append(start_web_server())
+        task_list.append(start_access_point())
 
     else:
         print("Starting in normal mode")
@@ -87,7 +89,7 @@ async def main():
         )
 
         task_list.append(internet_connection())
-        task_list.append(mqtt_worker.execute())
-        task_list.append(ota_worker.execute())
+        task_list.append(mqtt_worker.run())
+        task_list.append(ota_worker.run())
 
     await asyncio.gather(*task_list)

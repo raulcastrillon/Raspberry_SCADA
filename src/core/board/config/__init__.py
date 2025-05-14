@@ -1,9 +1,23 @@
-CONFIG = "config.ini"
+CONFIG = "config.txt"
 
 
 # Obtener la ruta raíz de los archivos estáticos
 def get_root_path():
-    return "data/"
+    return "/"
+
+
+def write_config(config):
+    try:
+        with open(f"{get_root_path()}{CONFIG}", "w") as f:
+            for f_section, values in config.items():
+                # Escribir el nombre de la sección
+                f.write(f"[{f_section}]\n")
+                for f_key, f_value in values.items():
+                    # Escribir cada clave=valor
+                    f.write(f"{f_key} = {f_value}\n")
+                f.write("\n")  # Línea en blanco entre secciones
+    except Exception as e:
+        print("Error guardando la configuración:", e)
 
 
 # Leer archivo de configuración con secciones
@@ -47,7 +61,10 @@ def load_config():
         return config
     except Exception as e:
         print("Error leyendo el archivo de configuración:", e)
-        return config
+        from .default_config import default_config
+
+        write_config(default_config)
+        return default_config
 
 
 # Función para guardar o actualizar una configuración en un archivo .txt
@@ -73,18 +90,7 @@ def update_config(section, key=None, value=None):
     else:
         config[section][key] = str(value)
 
-    try:
-        with open(f"{get_root_path()}{CONFIG}", "w") as f:
-            for f_section, values in config.items():
-                # Escribir el nombre de la sección
-                f.write(f"[{f_section}]\n")
-                for f_key, f_value in values.items():
-                    # Escribir cada clave=valor
-                    f.write(f"{f_key} = {f_value}\n")
-                f.write("\n")  # Línea en blanco entre secciones
-        print(f"Configuración: {section} -> {key} = {value}")
-    except Exception as e:
-        print("Error guardando la configuración:", e)
+    write_config(config)
 
 
 def print_config():

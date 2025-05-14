@@ -1,7 +1,6 @@
 import functools
 import json
 import time
-import aioble
 from typing import Callable
 from machine import UART, SPI, Pin, I2C
 from network import PHY_W5500
@@ -9,7 +8,7 @@ from network import PHY_W5500
 from core.board.config import load_config
 from core.board.measurement import IoType, Measurement, Source
 from core.board.utils import get_utc_time
-from core.drivers.ws300 import WS300Device
+from core.drivers.ws_300 import WS300Reader, scan_for_device
 
 config = load_config()
 
@@ -76,6 +75,7 @@ class Board:
 
     def __init__(self):
         self.measurements: list[Measurement] = []
+        self.wait_for_bluetooth = False
         self.bluetooth_connected = {}
         self.spi = None
         self.model = None
@@ -206,91 +206,73 @@ class Board:
             "password": config.get("lte").get("password", ""),
         }
 
-    async def scan_for_device(self, scan_time_ms=60000, device_name="WS300"):
-        """Busca dispositivos BLE con el nombre especificado"""
-        self.last_scan_time = time.ticks_ms()
-        print(f"🔍 Escaneando dispositivos BLE ({scan_time_ms / 1000}s)...")
-        try:
-            async with aioble.scan(
-                scan_time_ms,
-                interval_us=30000,
-                window_us=30000,
-                active=True,
-            ) as scanner:
-                async for result in scanner:
-                    name = result.name()
-                    if name and device_name in name:
-                        print(f"✨ Dispositivo encontrado: {name} ({result.device.addr_hex})")
-                        return result.device
-
-            print(f"⚠️ No se encontró ningún dispositivo con nombre '{device_name}'")
-            return None
-        except Exception as e:
-            print(f"❌ Error durante el escaneo: {e}")
-            return None
-
     async def bluetooth_connect(self) -> dict:
         try:
+            if self.wait_for_bluetooth:
+                print("🔄 Esperando conexión Bluetooth...")
+                return
+
+            self.wait_for_bluetooth = True
+            self.last_scan_time = time.ticks_ms()
             # Buscar y conectar al dispositivo
-            device = await self.scan_for_device()
+            device, serial = await scan_for_device(serials=bluetooth_serials)
             if not device:
+                self.wait_for_bluetooth = False
                 return
 
-            if device.addr_hex in self.bluetooth_connected:
-                print(f"✅ Dispositivo ya conectado: {device.addr_hex}")
+            if serial in self.bluetooth_connected:
+                print(f"✅ Dispositivo ya conectado: {serial}")
+                self.wait_for_bluetooth = False
                 return
 
-            ws300 = WS300Device(device)
+            self.bluetooth_connected[serial] = True
+
+            ws300 = WS300Reader(device)
             if not await ws300.connect():
+                self.wait_for_bluetooth = False
                 return
 
-            read_config = await ws300.read_config()
-            if str(read_config["serial_number"]) in bluetooth_serials:
-                print(f"⚠️ Dispositivo autorizado: {read_config['serial_number']}")
-                self.bluetooth_connected[device.addr_hex] = read_config["serial_number"]
-                self.add_measurement(
-                    get_value=functools.partial(ws300.read_async, channel=0),
-                    unit="°C",
-                    max_value=125,
-                    min_value=-55,
-                    max_samples=100,
-                    io_samples=5,
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.BLUETOOTH,
-                    params=str(read_config["serial_number"]),
-                )
-                self.add_measurement(
-                    get_value=functools.partial(ws300.read_async, channel=1),
-                    unit="Bty",
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.BLUETOOTH,
-                    params=str(read_config["serial_number"]),
-                )
-                self.add_measurement(
-                    get_value=functools.partial(ws300.read_async, channel=2),
-                    unit="x",
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.BLUETOOTH,
-                    params=str(read_config["serial_number"]),
-                )
-                self.add_measurement(
-                    get_value=functools.partial(ws300.read_async, channel=3),
-                    unit="y",
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.BLUETOOTH,
-                    params=str(read_config["serial_number"]),
-                )
-                self.add_measurement(
-                    get_value=functools.partial(ws300.read_async, channel=4),
-                    unit="z",
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.BLUETOOTH,
-                    params=str(read_config["serial_number"]),
-                )
-                await ws300.subscribe_notifications(["x", "y", "z"])
-            else:
-                await ws300.disconnect()
-                print(f"✅ Dispositivo no autorizado: {read_config['serial_number']}")
+            self.add_measurement(
+                get_value=functools.partial(ws300.read_async, channel=0),
+                unit="°C",
+                max_value=125,
+                min_value=-55,
+                max_samples=100,
+                io_samples=5,
+                type=IoType.AI_PHYSICAL,
+                source=Source.BLUETOOTH,
+                params=str(serial),
+            )
+            self.add_measurement(
+                get_value=functools.partial(ws300.read_async, channel=1),
+                unit="Bty",
+                type=IoType.AI_PHYSICAL,
+                source=Source.BLUETOOTH,
+                params=str(serial),
+            )
+            self.add_measurement(
+                get_value=functools.partial(ws300.read_async, channel=2),
+                unit="x",
+                type=IoType.AI_PHYSICAL,
+                source=Source.BLUETOOTH,
+                params=str(serial),
+            )
+            self.add_measurement(
+                get_value=functools.partial(ws300.read_async, channel=3),
+                unit="y",
+                type=IoType.AI_PHYSICAL,
+                source=Source.BLUETOOTH,
+                params=str(serial),
+            )
+            self.add_measurement(
+                get_value=functools.partial(ws300.read_async, channel=4),
+                unit="z",
+                type=IoType.AI_PHYSICAL,
+                source=Source.BLUETOOTH,
+                params=str(serial),
+            )
+            self.wait_for_bluetooth = False
 
         except Exception as e:
             print(f"❌ Error general: {e}")
+            self.wait_for_bluetooth = False

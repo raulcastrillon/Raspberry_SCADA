@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "clean": "rm -rf ../data/www",
+    "clean": "rm -rf ../src/www",
     "build": "npm run clean && vite build",
     "preview": "vite preview"
   },

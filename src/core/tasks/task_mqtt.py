@@ -200,7 +200,7 @@ class TaskMqtt(TaskBase):
         if api_key:
             self.mqttc.publish(self.status_topic, '{"status":"online"}')
 
-    async def execute(self):
+    async def run(self):
         await self._setup_credentials_()
         await self._setup_mqtt_()
 
