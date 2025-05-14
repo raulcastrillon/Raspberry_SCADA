@@ -246,8 +246,10 @@ async def start_access_point():
     config = load_config()
     password = config["general"].get("password", None)
     if password is None:
-        update_config("general", "password", mac.lower()[-5:])
+        password = mac.lower()[-5:]
+        update_config("general", "password", password)
 
+    print(f"Password: {password}")
     display.on_page(PAGE_NETWORK, update_display)
 
     await server.start()

@@ -39,7 +39,7 @@ int_pin_35 = int(ports.get("int_pin_35", 35))
 
 spi_2 = SPI(
     int(ports.get("spi_num_2", 2)),
-    baudrate=5000000,
+    baudrate=2000000,
     polarity=0,
     phase=0,
     sck=Pin(int(ports.get("sck_pin_2", 18))),
@@ -166,6 +166,10 @@ class Board:
         return self.measurements
 
     @classmethod
+    def get_spi_2_config(cls):
+        return spi_2
+
+    @classmethod
     def get_i2c_1_config(cls):
         return i2c1
 
@@ -225,12 +229,12 @@ class Board:
                 self.wait_for_bluetooth = False
                 return
 
-            self.bluetooth_connected[serial] = True
-
             ws300 = WS300Reader(device)
             if not await ws300.connect():
                 self.wait_for_bluetooth = False
                 return
+
+            self.bluetooth_connected[serial] = True
 
             self.add_measurement(
                 get_value=functools.partial(ws300.read_async, channel=0),

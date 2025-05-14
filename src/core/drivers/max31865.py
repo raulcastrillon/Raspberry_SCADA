@@ -27,6 +27,26 @@ class MAX31865:
         buf[1] = config
         self._write(buf)
 
+    def detect(self):
+        "detects the sensor by reading the configuration register"
+        buf = bytearray([0x00, 0x00])
+        self.cs.value(0)
+        time.sleep_us(10)
+        self.spi.write(buf)
+        self.cs.value(1)
+        time.sleep_us(10)
+        self.cs.value(0)
+        self.spi.readinto(buf)
+        self.cs.value(1)
+        # check if the sensor is connected
+        if buf[0] == 0x00 and buf[1] == 0x00:
+            print("MAX31865 not detected")
+            return False
+        else:
+            print(f"MAX31865 detected, config: {buf[1]:08b}")
+            return True
+        # check if the sensor is connected
+
     def convert_res(self, raw):
         "converts raw sensor values to resistance in Ohm"
         return raw / 0x8000 * self.RefR
@@ -62,7 +82,7 @@ class MAX31865:
         self.spi.write(buf)
         self.cs.value(1)
 
-    def read_async(self, config=None):
+    async def read_async(self, config=None):
         "reads the sensor and returns temperature in C"
         try:
             return self.convert_temp(self.read_sensor())

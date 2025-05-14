@@ -16,8 +16,9 @@
 
 
 import functools
+from machine import Pin
 from core.board import Board
-from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput
+from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput, MAX31865
 from core.board.measurement import IoType
 
 
@@ -42,7 +43,6 @@ class Shield2(Board):
                     type=IoType.AI_PHYSICAL,
                 )
 
-        # DS18X20
         temp_config = {
             "unit": "°C",
             "max_value": 125,
@@ -54,13 +54,20 @@ class Shield2(Board):
 
         data_pin = [26, 25, 4]
 
-        for io_pin in data_pin:
-            ds18x20 = DS18X20(io_pin)
-            if ds18x20.detect():
-                self.add_measurement(
-                    get_value=ds18x20.read_async,
-                    **temp_config,
-                )
+        for pin in data_pin:
+            temp = MAX31865(
+                spi=self.get_spi_2_config(),
+                cs=Pin(pin, Pin.OUT),
+            )
+            # # If MAX31865 not detected, try DS18X20
+            # if not temp.detect():
+            #     temp = DS18X20(pin)
+            #     if not temp.detect():
+            #         continue
+            self.add_measurement(
+                get_value=temp.read_async,
+                **temp_config,
+            )
 
         # SHT30
         sht30 = SHT30(i2c=self.get_i2c_1_config())

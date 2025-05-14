@@ -16,6 +16,7 @@ echo -e "${YELLOW}============================================${NC}"
 WORK_DIR=$(pwd)
 BUILD_DIR="${WORK_DIR}/../build"
 FIRMWARE_DIR="${BUILD_DIR}/firmware"
+C_MODULES_DIR="${WORK_DIR}/../src/cmodules" # Carpeta para módulos de usuario
 CUSTOM_FREEZE_DIR="${BUILD_DIR}/modules" # Nueva carpeta para módulos congelados
 V_MPY="v1.25.0"
 
@@ -138,8 +139,8 @@ if [ ! -d "$BUILD_DIR/micropython" ]; then
     
     # Clonar el repositorio de ulab si no existe
     echo -e "\n${YELLOW}Clonando repositorio de ulab...${NC}"
-    if [ ! -d "lib/ulab" ]; then
-        git clone https://github.com/v923z/micropython-ulab.git lib/ulab || { echo -e "${RED}Error al clonar ulab.${NC}"; exit 1; }
+    if [ ! -d "$C_MODULES_DIR/ulab" ]; then
+        git clone https://github.com/v923z/micropython-ulab.git $C_MODULES_DIR/ulab || { echo -e "${RED}Error al clonar ulab.${NC}"; exit 1; }
     fi
 else
     echo -e "\n${YELLOW}Usando repositorio MicroPython existente...${NC}"
@@ -148,12 +149,12 @@ else
     git submodule update --init || { echo -e "${RED}Error al inicializar submódulos.${NC}"; exit 1; }
     
     # Actualizar o clonar ulab si es necesario
-    if [ ! -d "lib/ulab" ]; then
+    if [ ! -d "$C_MODULES_DIR/ulab" ]; then
         echo -e "\n${YELLOW}Clonando repositorio de ulab...${NC}"
-        git clone https://github.com/v923z/micropython-ulab.git lib/ulab || { echo -e "${RED}Error al clonar ulab.${NC}"; exit 1; }
+        git clone https://github.com/v923z/micropython-ulab.git $C_MODULES_DIR/ulab || { echo -e "${RED}Error al clonar ulab.${NC}"; exit 1; }
     else
         echo -e "\n${YELLOW}Actualizando repositorio de ulab...${NC}"
-        (cd lib/ulab && git pull) || { echo -e "${YELLOW}Advertencia: No se pudo actualizar ulab.${NC}"; }
+        (cd $C_MODULES_DIR/ulab && git pull) || { echo -e "${YELLOW}Advertencia: No se pudo actualizar ulab.${NC}"; }
     fi
 fi
 
@@ -195,6 +196,7 @@ set(SDKCONFIG_DEFAULTS
 )
 
 # Habilitar ulab como módulo nativo
+set(MICROPY_PY_PCNT (1))
 set(MICROPY_PY_ULAB (1))
 set(MICROPY_PY_ULAB_APPROX (1))
 set(MICROPY_PY_ULAB_COMPARE (1))
@@ -205,7 +207,9 @@ set(MICROPY_PY_ULAB_NUMERICAL (1))
 set(MICROPY_PY_ULAB_POLY (1))
 
 # Incluir ulab en el build (agregar directorios a incluir)
-list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../lib/ulab/code)
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/ulab)
+
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/pcnt)
 
 list(APPEND MICROPY_DEF_BOARD
     MICROPY_HW_BOARD_NAME="FRACTTAL MPY ${GIT_HASH}"
@@ -601,7 +605,7 @@ echo -e "\n${YELLOW}Compilando firmware con BLE, SpiRAM, OTA y ulab...${NC}"
 make BOARD=ESP32_GENERIC \
     BOARD_VARIANT=16MB \
     FROZEN_MANIFEST="$MANIFEST_FILE" \
-    USER_C_MODULES="${BUILD_DIR}/micropython/lib/ulab/code" \
+    USER_C_MODULES="../../../../../src/cmodules" \
     all || { echo -e "${RED}Error al compilar el firmware.${NC}"; exit 1; }
 
 # Verificar si la compilación fue exitosa

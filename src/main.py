@@ -1,4 +1,5 @@
 import asyncio
+import _thread
 from core.tasks import IoTask, TaskMqtt, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
 from core.board.config import load_config
