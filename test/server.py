@@ -35,6 +35,28 @@ def validate_dict(data, schema):
 
 app = FastAPI(debug=True)
 
+config =  {
+        "ssid": "MyWiFi",
+        "password": "password123",
+        "dhcp": True,
+        "local_ip": "192.168.1.100",
+        "mask": "255.255.255.0",
+        "dns": "8.8.8.8",
+        "gateway": "192.168.1.1",
+        "apn": "internet",
+        "apn_user": "user123",
+        "apn_password": "pass123",
+        "model": "rh_temp",
+        "modbus_registers": 1,
+        "addr_modbus": 1,
+        "bluetooth": True,
+        "bluetooth_serials": "",
+        "time_zone": "America/Bogota",
+        "reporting_period": 60,
+        "device_name": "MyDevice",
+        "api_key": "abcdef123456",
+        "records": [],
+    }
 
 # Define a model for POST request body
 class User(BaseModel):
@@ -56,29 +78,7 @@ def scan():
 
 @app.get("/api/config")
 def get_config():
-    example_config = {
-        "ssid": "MyWiFi",
-        "password": "password123",
-        "dhcp": True,
-        "local_ip": "192.168.1.100",
-        "mask": "255.255.255.0",
-        "dns": "8.8.8.8",
-        "gateway": "192.168.1.1",
-        "apn": "internet",
-        "apn_user": "user123",
-        "apn_password": "pass123",
-        "model": "rh_temp",
-        "modbus_registers": 1,
-        "addr_modbus": 1,
-        "bluetooth": True,
-        "bluetooth_serials": "",
-        "time_zone": "America/Bogota",
-        "reporting_period": 60,
-        "device_name": "MyDevice",
-        "api_key": "abcdef123456",
-        "records": [1, 2, 3, 4, 5, 6],
-    }
-    return example_config
+    return config
 
 
 @app.post("/api/config")
@@ -97,7 +97,7 @@ def create_item(data: dict):
         "device_name": {"type": str, "min": 4, "max": 50},
         "api_key": {"type": str, "min": 10, "max": 50},
         "bluetooth": {"type": bool},
-        "records": {"type": list, "min": 1, "max": 120},
+        "records": {"type": list, "min": 0, "max": 120},
     }
 
     if data["bluetooth"]:
@@ -113,4 +113,5 @@ def create_item(data: dict):
     if not valid:
         raise HTTPException(status_code=400, detail=message)
 
+    config.update(data)
     return {"status": "OK"}

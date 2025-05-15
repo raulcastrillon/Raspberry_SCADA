@@ -90,7 +90,7 @@ class MODBUS:
         starting_addr = int(parameters[2])  # Entero Direccion de inicio
         register_qty = int(parameters[3])  # Entero Cantidad de registros
         type_data = str(parameters[4])  # String Tipo de dato "int" o "float"
-        # byte order 0 big-endian, 1 little-endian, 2 big-endian swap, 3 little-endian swap
+        # byte order > big-endian, < little-endian, >SWAP big-endian swap, <SWAP little-endian swap
         byte_order = parameters[5]
         signed = bool(parameters[6] == "1" or parameters[5] == 1)  # Booleano Si es signed o no
 
@@ -109,34 +109,29 @@ class MODBUS:
                 # Read input registers
                 registers = self.modbus.read_input_registers(slave_addr, starting_addr, register_qty, signed)
 
-            raw_bytes = struct.pack(">" + "H" * len(registers), *registers)
+            fmt = "<" if "SWAP" in byte_order else ">"
+            fmt += "H" * len(registers)
+            raw_bytes = struct.pack(fmt, *registers)
 
-            # Empaquetar los registros como 16 bits cada uno
-            if "SWAP" in byte_order:
-                swapped = bytearray()
-                for i in range(0, len(raw_bytes), 2):
-                    swapped.extend(raw_bytes[i + 1 : i + 2])
-                    swapped.extend(raw_bytes[i : i + 1])
-                raw_bytes = bytes(swapped)
+            fmt = byte_order.replace("SWAP", "")
 
-            byte_order = byte_order.replace("SWAP", "")
-
-            c_type = "h"
             if type_data == "short":
-                c_type = "h" if signed else "H"
+                fmt += "h" if signed else "H"
             if type_data == "int":
-                c_type = "i" if signed else "I"
+                fmt += "i" if signed else "I"
             elif type_data == "long":
-                c_type = "l" if signed else "L"
+                fmt += "l" if signed else "L"
             elif type_data == "longlong":
-                c_type = "q" if signed else "Q"
+                fmt += "q" if signed else "Q"
             elif type_data == "float":
-                c_type = "f"
+                fmt += "f"
             elif type_data == "double":
-                c_type = "d"
+                fmt += "d"
+            elif type_data == "datetime":
+                fmt += "H"
             else:
-                return registers[0]
+                return raw_bytes
 
-            return struct.unpack(byte_order + c_type, raw_bytes)[0]
+            return struct.unpack(fmt, raw_bytes)[0]
         except Exception:
             return None
