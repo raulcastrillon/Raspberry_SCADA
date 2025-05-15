@@ -90,7 +90,7 @@ class MODBUS:
         starting_addr = int(parameters[2])  # Entero Direccion de inicio
         register_qty = int(parameters[3])  # Entero Cantidad de registros
         type_data = str(parameters[4])  # String Tipo de dato "int" o "float"
-        # byte order > big-endian, < little-endian, >SWAP big-endian swap, <SWAP little-endian swap
+        # byte order '>' big-endian, '<' little-endian, '>SWAP' big-endian swap, '<SWAP' little-endian swap
         byte_order = parameters[5]
         signed = bool(parameters[6] == "1" or parameters[5] == 1)  # Booleano Si es signed o no
 
@@ -109,25 +109,27 @@ class MODBUS:
                 # Read input registers
                 registers = self.modbus.read_input_registers(slave_addr, starting_addr, register_qty, signed)
 
+            # Convertir los registros modbus (16 bits) a enteros
             fmt = "<" if "SWAP" in byte_order else ">"
             fmt += "H" * len(registers)
             raw_bytes = struct.pack(fmt, *registers)
 
             fmt = byte_order.replace("SWAP", "")
 
-            if type_data == "short":
+            # Convertir el buffer de bytes a un valor numérico
+            if "short" in type_data:
                 fmt += "h" if signed else "H"
-            if type_data == "int":
+            elif "int" in type_data:
                 fmt += "i" if signed else "I"
-            elif type_data == "long":
+            elif "long" in type_data:
                 fmt += "l" if signed else "L"
-            elif type_data == "longlong":
+            elif "longlong" in type_data:
                 fmt += "q" if signed else "Q"
-            elif type_data == "float":
+            elif "float" in type_data:
                 fmt += "f"
-            elif type_data == "double":
+            elif "double" in type_data:
                 fmt += "d"
-            elif type_data == "datetime":
+            elif "datetime" in type_data:
                 fmt += "H"
             else:
                 return raw_bytes
@@ -135,3 +137,5 @@ class MODBUS:
             return struct.unpack(fmt, raw_bytes)[0]
         except Exception:
             return None
+
+

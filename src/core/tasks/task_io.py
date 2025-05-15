@@ -124,6 +124,6 @@ class IoTask(TaskBase):
                 await self.read_io()
                 if display.current_page == PAGE_MAIN:
                     self.update_display()
-                await asyncio.sleep_ms(50)
             except Exception as e:
                 print("Error reading sensors:", e)
+            await asyncio.sleep_ms(50)

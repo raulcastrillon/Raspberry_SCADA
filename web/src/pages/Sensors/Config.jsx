@@ -71,7 +71,7 @@ export default function Config({
           select
           value={records[index].type || 1}
           onChange={(e) =>
-            handleInputChange(index, "type", parseFloat(e.target.value))
+            handleInputChange(index, "type", parseInt(e.target.value))
           }
           autocomplete="off"
         >
@@ -88,7 +88,7 @@ export default function Config({
           select
           value={records[index].source}
           onChange={(e) =>
-            handleInputChange(index, "source", parseFloat(e.target.value))
+            handleInputChange(index, "source", parseInt(e.target.value))
           }
           autocomplete="off"
         >
@@ -123,7 +123,7 @@ export default function Config({
             handleInputChange(index, "alarmt", parseFloat(e.target.value))
           }
         />
-        {records[index].type === 1 ? (
+        {parseInt(records[index].type) === 1 ? (
           <>
             <Digital
               index={index}
@@ -174,13 +174,13 @@ export default function Config({
             />
           </>
         )}
-        {records[index].source === 1 && (
+        {parseInt(records[index].source) === 1 && (
           <Modbus
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}
           />
         )}
-        {records[index].source === 2 && (
+        {parseInt(records[index].source) === 2 && (
           <Bluetooth
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}
