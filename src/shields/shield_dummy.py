@@ -8,7 +8,7 @@ class RandomSensor:
     def __init__(self):
         super().__init__()
 
-    async def read_async(self) -> None:
+    async def read_async(self, config) -> None:
         return 5 * random()
 
 
@@ -21,7 +21,6 @@ class ShieldDummy(Board):
             sensor = RandomSensor()
             self.add_measurement(
                 get_value=sensor.read_async,
-                channel=channel,
                 unit=f"V{channel}",
                 max_value=5,
                 min_value=0,

@@ -1,10 +1,9 @@
 import asyncio
-
+from machine import Pin
 from core.board.command import Command
 
 
 class QuectelEC25(Command):
-
     def __init__(self, uart, reset_pin, apn=None, user=None, password=None):
         self.reset_pin = reset_pin
         self.apn = apn
@@ -64,7 +63,11 @@ class QuectelEC25(Command):
         timeout = commands[command]["timeout"]
 
         response = await self._execute_at_command(
-            command=command_string, expected=expected, timeout_sec=timeout, end_cmd="\r\n", error="ERROR"
+            command=command_string,
+            expected=expected,
+            timeout_sec=timeout,
+            end_cmd="\r\n",
+            error="ERROR",
         )
 
         # Remove the command string from the output
@@ -86,6 +89,7 @@ class QuectelEC25(Command):
         return response
 
     async def power_on(self):
+        self.reset_pin = Pin(self.reset_pin, Pin.OUT)
         self.reset_pin.value(1)
         await asyncio.sleep(0.2)
         self.reset_pin.value(0)

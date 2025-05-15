@@ -1,6 +1,5 @@
 import asyncio
 from time import time
-from machine import Pin
 
 from .task_base import TaskBase
 from core.board.measurement import IoType
@@ -10,7 +9,11 @@ from core.board.utils import get_local_time
 from core.board.display import PAGE_MAIN, display
 from core.board.network import network_manager
 from core.board import Board
-
+from core.board.pin_out import (
+    i2c_1,
+    modem_modbus_uart,
+    modbus_detect_pin,
+)
 
 GENERAL = "general"
 REPORTING_PERIOD = "reporting_period"
@@ -104,10 +107,10 @@ class IoTask(TaskBase):
         print(f"Sampling period: {self.sampling_period}")
 
         if self.shield.model == "modbus_slave":
-            is_i2c = Pin(34, Pin.IN)
             self.modbus = MODBUS(
-                uart=None if is_i2c else Board.get_uart_2_config(),
-                i2c=Board.get_i2c_1_config() if is_i2c else None,
+                uart=modem_modbus_uart,
+                i2c=i2c_1,
+                i2c_detect_pin=modbus_detect_pin,
             )
 
         while True:

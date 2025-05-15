@@ -2,70 +2,20 @@ import functools
 import json
 import time
 from typing import Callable
-from machine import UART, SPI, Pin, I2C
-from network import PHY_W5500
+from machine import Pin
 
 from core.board.config import load_config
 from core.board.measurement import IoType, Measurement, Source
 from core.board.utils import get_utc_time
 from core.drivers.ws_300 import WS300Reader, scan_for_device
+from core.board.pin_out import modbus_detect_pin
 
-config = load_config()
+config_txt = load_config()
 
-# UART configuration
-ports = config.get("ports", {})
-
-uart_1 = UART(
-    int(ports.get("uart_num_1", 1)),
-    baudrate=9600,
-    tx=int(ports.get("tx_pin_1", 14)),
-    rx=int(ports.get("rx_pin_1", 27)),
-)
-
-uart_2 = UART(
-    int(ports.get("uart_num_2", 2)),
-    baudrate=9600,
-    tx=int(ports.get("tx_pin_2", 33)),
-    rx=int(ports.get("rx_pin_2", 32)),
-)
-
-reset_pin_2 = int(ports.get("reset_pin_2", 2))
-reset_pin_15 = int(ports.get("reset_pin_15", 15))
-
-# SPI configuration
-reset_pin_0 = int(ports.get("reset_pin_0", 0))
-cs_pin_5 = int(ports.get("cs_pin_5", 5))
-int_pin_35 = int(ports.get("int_pin_35", 35))
-
-spi_2 = SPI(
-    int(ports.get("spi_num_2", 2)),
-    baudrate=2000000,
-    polarity=0,
-    phase=0,
-    sck=Pin(int(ports.get("sck_pin_2", 18))),
-    mosi=Pin(int(ports.get("mosi_pin_2", 23))),
-    miso=Pin(int(ports.get("miso_pin_2", 19))),
-)
-
-# I2C configuration
-i2c1 = I2C(
-    int(ports.get("i2c_number_1", 0)),
-    scl=Pin(int(ports.get("scl_pin_1", 22))),
-    sda=Pin(int(ports.get("sda_pin_1", 21))),
-    freq=100000,
-)
-
-i2c2 = I2C(
-    int(ports.get("i2c_number_2", 1)),
-    scl=Pin(int(ports.get("scl_pin_2", 4))),
-    sda=Pin(int(ports.get("sda_pin_2", 25))),
-    freq=100000,
-)
-
-general = config["general"]
+general_config = config_txt.get("general", {})
 bluetooth_serials = []
-if general["bluetooth"]:
-    bluetooth_serials = general["bluetooth_serials"].split(",")
+if general_config["bluetooth"]:
+    bluetooth_serials = general_config["bluetooth_serials"].split(",")
 
 
 class Board:
@@ -79,7 +29,7 @@ class Board:
         self.bluetooth_connected = {}
         self.spi = None
         self.model = None
-        timeout_sec = config.get("general", {}).get("timeout_scan", 30)
+        timeout_sec = general_config.get("timeout_scan", 30)
         self.last_scan_time = 0
         self.timeout_ms = int(timeout_sec) * 1000
 
@@ -166,48 +116,13 @@ class Board:
         return self.measurements
 
     @classmethod
-    def get_spi_2_config(cls):
-        return spi_2
-
-    @classmethod
-    def get_i2c_1_config(cls):
-        return i2c1
-
-    @classmethod
-    def get_i2c_2_config(cls):
-        return i2c2
-
-    @classmethod
-    def get_uart_2_config(cls):
-        return uart_2
-
-    @classmethod
-    def get_display_config(cls, baudrate=9600, bits=8, parity=None, stop=1) -> dict:
-        uart_1.init(baudrate, bits=bits, parity=parity, stop=stop)
+    def get_modbus_config(cls):
+        is_i2c = Pin(modbus_detect_pin, Pin.IN)
         return {
-            "uart": uart_1,
-            "reset_pin": reset_pin_2,
-        }
-
-    @classmethod
-    async def get_w5500_config(cls) -> dict:
-        return {
-            "phy_type": PHY_W5500,
-            "spi": spi_2,
-            "phy_addr": 1,
-            "cs": cs_pin_5,
-            "reset": reset_pin_0,
-            "int": int_pin_35,
-        }
-
-    @classmethod
-    async def get_quectel_config(cls) -> dict:
-        return {
-            "uart": uart_2,
-            "reset_pin": reset_pin_15,
-            "apn": config.get("lte").get("apn", ""),
-            "user": config.get("lte").get("user", ""),
-            "password": config.get("lte").get("password", ""),
+            "uart": None if is_i2c else Board.get_uart_2_config(),
+            "i2c": cls.get_i2c_1_config() if is_i2c.value() else None,
+            "addr": 72,
+            "slave_addr": None,
         }
 
     async def bluetooth_connect(self) -> dict:

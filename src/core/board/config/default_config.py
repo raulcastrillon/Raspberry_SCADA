@@ -7,7 +7,7 @@ default_config = {
         "bluetooth": False,
         "dhcp": True,
         "mode": "connect",
-        "model": "rh_temp",
+        "model": "",
         "user": "admin",
         "api_key": "",
         "reporting_period": 3600,
@@ -34,6 +34,8 @@ default_config = {
         "i2c_number_2": 1,
         "scl_pin_2": 4,
         "sda_pin_2": 25,
+        "buzzer_pin": 13,
+        "modbus_pin_i2c": 34,
     },
     "ota": {
         "url": "https://fota.fracttal.io/fota/MPY",

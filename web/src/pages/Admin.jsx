@@ -1,10 +1,10 @@
 import { useState, useEffect } from "preact/hooks";
 import Tabs from "@components/Tabs";
 import Loading from "@components/Loading";
-import Wifi from "@pages/Wifi";
+import Internet from "@pages/Internet";
 
 export default function Admin() {
-  const [Content, setContent] = useState(() => Wifi);
+  const [Content, setContent] = useState(() => Internet);
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
   const [data, setData] = useState({});
 
@@ -50,8 +50,8 @@ export default function Admin() {
     setContent(() => null);
     let mod = null; // Reiniciar el módulo
     switch (tab) {
-      case "Wifi":
-        setContent(() => Wifi);
+      case "Internet":
+        setContent(() => Internet);
         break;
       case "Device":
         mod = await import("@pages/Device");
@@ -66,7 +66,7 @@ export default function Admin() {
   };
 
   return (
-    <Tabs tabs={["Wifi", "Device", "Sensors"]} onClick={onTabWifi}>
+    <Tabs tabs={["Internet", "Device", "Sensors"]} onClick={onTabWifi}>
       {isLoading && <Loading />}
       {Content && (
         <Content

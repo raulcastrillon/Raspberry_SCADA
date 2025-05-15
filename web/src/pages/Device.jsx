@@ -32,15 +32,6 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <option value="modbus_slave">modbus_slave</option>
         <option value="tester">tester</option>
       </TextField>
-      {formData.model == "modbus_master" && (
-        <TextField
-          label="Modbus Registers"
-          name="modbus_registers"
-          type="number"
-          value={formData.modbus_registers}
-          onChange={handleChange}
-        />
-      )}
       {formData.model == "modbus_slave" && (
         <TextField
           label="Slave Address"

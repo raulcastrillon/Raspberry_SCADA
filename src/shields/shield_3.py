@@ -13,10 +13,18 @@
 #######################################################################################
 
 import functools
-from machine import Pin
 from core.board.measurement import IoType, Source
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from core.board import Board, config as config_init
+from core.board import Board, config_txt
+from core.board.pin_out import (
+    i2c_1,
+    i2c_2,
+    modem_modbus_uart,
+    modbus_detect_pin,
+    scl_2_io_pin_4,
+    sda_2_io_pin_25,
+    io_pin_26,
+)
 
 
 class Shield3(Board):
@@ -27,15 +35,13 @@ class Shield3(Board):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
 
         if self.model == "modbus_master":
-            is_i2c = Pin(34, Pin.IN)
-            # Load the configuration MODBUS
-            modbus = MODBUS(
-                uart=None if is_i2c else self.get_uart_2_config(),
-                i2c=self.get_i2c_1_config() if is_i2c else None,
+            modbus = modbus = MODBUS(
+                uart=modem_modbus_uart,
+                i2c=i2c_1,
+                i2c_detect_pin=modbus_detect_pin,
             )
-
             records = 0
-            for key in sorted(config_init):
+            for key in sorted(config_txt):
                 if key.startswith("record_"):
                     records += 1
 
@@ -47,13 +53,26 @@ class Shield3(Board):
                     source=Source.MODBUS,
                 )
 
-        data_pin = [26, 25, 4]
+        temp_config = {
+            "unit": "°C",
+            "max_value": 125,
+            "min_value": -55,
+            "max_samples": 100,
+            "io_samples": 5,
+            "type": IoType.AI_PHYSICAL,
+        }
+
+        ds18x20_pins = [
+            scl_2_io_pin_4,
+            sda_2_io_pin_25,
+            io_pin_26,
+        ]
 
         # Load the configuration Analog
-        ads_i2c = ADS1015(i2c=self.get_i2c_2_config())
+        ads_i2c = ADS1015(i2c=i2c_2)
         if ads_i2c.detect():
             # otros pines usado por (i2c 2)
-            data_pin = [26]
+            ds18x20_pins = [io_pin_26]
             for adc_number in range(0, 2):
                 self.add_measurement(
                     get_value=functools.partial(self.modbus_read_async, channel=adc_number),
@@ -65,17 +84,8 @@ class Shield3(Board):
                     type=IoType.AI_PHYSICAL,
                 )
 
-        temp_config = {
-            "unit": "°C",
-            "max_value": 125,
-            "min_value": -55,
-            "max_samples": 100,
-            "io_samples": 5,
-            "type": IoType.AI_PHYSICAL,
-        }
-
-        for io_pin in data_pin:
-            ds18x20 = DS18X20(io_pin)
+        for pin in ds18x20_pins:
+            ds18x20 = DS18X20(pin)
             if ds18x20.detect():
                 self.add_measurement(
                     get_value=ds18x20.read_async,
@@ -83,8 +93,7 @@ class Shield3(Board):
                 )
 
         # SHT30
-        sht30 = SHT30(i2c=self.get_i2c_1_config())
-
+        sht30 = SHT30(i2c=i2c_2)
         if sht30.detect():
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),

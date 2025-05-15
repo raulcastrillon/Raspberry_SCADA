@@ -9,7 +9,7 @@ export default function useParams(defaults, valueInput, onChange) {
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
-    onChange(parameters.join(","));
+    if (parameters.join(",") !== valueInput) onChange(parameters.join(","));
     return parameters;
   }, [valueInput]);
 
@@ -21,7 +21,16 @@ export default function useParams(defaults, valueInput, onChange) {
 
     // Rellenar con valores por defecto si faltan parámetros
     parameters = parameters.concat(defaults.slice(parameters.length));
-    parameters[p_index] = value.replaceAll(",", "").trim() || "";
+    if (Array.isArray(p_index)) {
+      console.log("p_index", p_index);
+      console.log("value", value);
+      p_index.forEach((item, index) => {
+        parameters[item] = value[index];
+      });
+    } else {
+      parameters[p_index] = value || "";
+    }
+    console.log("parameters", parameters);
     onChange(parameters.join(","));
   };
 

@@ -1,0 +1,120 @@
+##########################################################################################
+#                        ┌──────────────────────────────────────┐                         #
+#                    3V3 │ 1         ESP32 WROVER IE         38 │ GND                     #
+#                  EN/CH │ 2          16MB Flash             37 │ IO23                    #
+#                  IO36* │ 3          8MB RAM                36 │ IO22                    #
+#                  IO39* │ 4                                 35 │ -TXD0                   #
+#                  IO34* │ 5                                 34 │ -RXD0                   #
+#                  IO35* │ 6                                 33 │ IO21                    #
+#                  IO32  │ 7                                 32 │ IO19                    #
+#                  IO33  │ 8                                 31 │ IO18                    #
+#                  IO25  │ 9                                 30 │ IO5                     #
+#                  IO26  │10                                 29 │ IO17                    #
+#                  IO27  │11                                 28 │ IO16                    #
+#                  IO14  │12                                 27 │ IO4                     #
+#                  IO12  │13                                 26 │ IO0 (Boot)              #
+#                  GND   │14                                 25 │ IO2                     #
+#                  IO13  │15                                 24 │ IO15                    #
+#                  IO9†  │16                                 23 │ IO8†                    #
+#                  IO10† │17                                 22 │ IO7†                    #
+#                  IO11† │18                                 21 │ IO6†                    #
+#                   5V   │19                                 20 │ GND                     #
+#                        └──────────────────────────────────────┘                         #
+#      	                                                                                  #
+#      	                                                                                  #
+#      	† Pines conectados al flash SPI interno – ⚠️ no usar sin cuidado.                 #
+#      	* Pines de entrada analógica (ADC) – ⚠️ no usar sin cuidado.                      #
+#      	- Pines como TXD0/RXD0 se usan por defecto para el UART por consola.              #
+#      	                                                                                  #
+###########################################################################################
+from machine import UART, SPI, Pin, I2C
+from core.board.config import load_config
+
+config_txt = load_config()
+
+# Load configuration from config file
+ports_config = config_txt.get("ports", {})
+
+buzzer_pin = int(ports_config.get("buzzer_pin", 13))
+factory_modem_reset_pin = int(ports_config.get("reset_pin_15", 15))
+
+# pin (4) Input on Shield #(1, 3).
+# DS18X20 - cs on Shield  #(2).
+# scl_2 on Shield  #(3).
+scl_2_io_pin_4 = int(ports_config.get("io_pin_34", 4))
+
+# pin (25) Input on Shield #(1, 3).
+# DS18X20 - cs on Shield #(2, 3).
+# sda_2 on Shield  #(3).
+sda_2_io_pin_25 = int(ports_config.get("io_pin_4", 25))
+
+# pin (26) Input on  Shield #(1).
+# DS18X20 - cs on Shield #(2, 3).
+io_pin_26 = int(ports_config.get("io_pin_26", 26))
+
+# pin (34) Input on  Shield 2
+io_pin_34 = int(ports_config.get("io_pin_26", 26))
+
+# UART 1 configuration for display nextion
+display_uart = UART(
+    int(ports_config.get("uart_num_1", 1)),
+    baudrate=9600,
+    tx=int(ports_config.get("tx_pin_1", 14)),
+    rx=int(ports_config.get("rx_pin_1", 27)),
+)
+display_reset_pin = int(ports_config.get("reset_pin_2", 2))
+
+# UART 2 configuration
+# Modem Ec25 shield 1,2,3
+# Modbus shield 3
+modem_modbus_uart = UART(
+    int(ports_config.get("uart_num_2", 2)),
+    baudrate=9600,
+    tx=int(ports_config.get("tx_pin_2", 33)),
+    rx=int(ports_config.get("rx_pin_2", 32)),
+)
+modbus_detect_pin = int(ports_config.get("modbus_pin_i2c", 34))
+
+
+# SPI W550 shield 1,2,3
+w550_reset_pin = int(ports_config.get("reset_pin_0", 0))
+w550_cs_pin = int(ports_config.get("cs_pin_5", 5))
+w550_int_pin = int(ports_config.get("int_pin_35", 35))
+
+##################    SPI (1)  ###########################
+# W550 shield #(1,2,3)                                   #
+# MAX31865 Shield #(2)                                   #
+##########################################################
+spi_2 = SPI(
+    int(ports_config.get("spi_num_2", 2)),
+    baudrate=2000000,
+    polarity=0,
+    phase=0,
+    sck=Pin(int(ports_config.get("sck_pin_2", 18))),
+    mosi=Pin(int(ports_config.get("mosi_pin_2", 23))),
+    miso=Pin(int(ports_config.get("miso_pin_2", 19))),
+)
+
+##################    I2C (1)  ###########################
+# ADS1015 address 0x48 on  Shield 1,2                    #
+# SHT30  address 0x44 on Shield 1,2,3                    #
+# SC16IS752 address 0x48 on Shield 3                     #
+##########################################################
+
+i2c_1 = I2C(
+    int(ports_config.get("i2c_number_1", 0)),
+    scl=Pin(int(ports_config.get("scl_pin_1", 22))),
+    sda=Pin(int(ports_config.get("sda_pin_1", 21))),
+    freq=100000,
+)
+
+##################    I2C (2)  ###########################
+# ADS1015 address 0x48 on  Shield 3                      #
+##########################################################
+
+i2c_2 = I2C(
+    int(ports_config.get("i2c_number_2", 1)),
+    scl=Pin(scl_2_io_pin_4),
+    sda=Pin(sda_2_io_pin_25),
+    freq=100000,
+)

@@ -67,10 +67,8 @@ class WS300Reader:
                 return self.conn
 
             self.conn = await self.device.connect(
-                timeout_ms=60_000,
-                scan_duration_ms=5_000,
-                min_conn_interval_us=7_500,
-                max_conn_interval_us=7_500,
+                timeout_ms=5000,
+                scan_duration_ms=5000,
             )
 
             await asyncio.sleep(0.1)

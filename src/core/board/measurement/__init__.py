@@ -8,12 +8,14 @@ class IoType:
     INVALID = 0
     DI_LOGIC_STATUS = 1
     AI_PHYSICAL = 2
+    BUFFER = 3
 
 
 class Source:
     LOCAL = 0
     MODBUS = 1
     BLUETOOTH = 2
+
 
 class ThresholdStatus:
     OUT_OF_RANGE = 0
@@ -126,15 +128,23 @@ class Measurement:
 
     async def update(self):
         value = await self.get_value(config=self.config)
-        if self._handle_value_range(value) is None:
+        if value is None:
+            self.type = IoType.INVALID
             return
 
-        self._handle_threshold(value)
+        self.type = self.default_type
+        if self.type != IoType.BUFFER:
+            if self._handle_value_range(value) is None:
+                return
 
-        if len(self.io_samples) >= self.io_n_samples:
-            self.io_samples.pop(0)
-        self.io_samples.append(value)
-        self.value = sum(self.io_samples) / len(self.io_samples)
+        if self.type != IoType.BUFFER:
+            self._handle_threshold(value)
+
+            if len(self.io_samples) >= self.io_n_samples:
+                self.io_samples.pop(0)
+            self.io_samples.append(value)
+            self.value = sum(self.io_samples) / len(self.io_samples)
+        self.value = value
 
     def update_average(self):
         if len(self.samples) >= self.max_samples:

@@ -1,9 +1,17 @@
 import asyncio
 import network
-
+from network import PHY_W5500
 from .quectel import QuectelEC25
-from core.board import Board, config as config_init
+from core.board import config_txt
 from core.board.utils import update_ntp_time
+from core.board.pin_out import (
+    spi_2,
+    w550_reset_pin,
+    w550_int_pin,
+    w550_cs_pin,
+    modem_modbus_uart,
+    factory_modem_reset_pin,
+)
 
 
 class _NetworkManager:
@@ -18,7 +26,16 @@ class _NetworkManager:
     def __init__(self):
         print("Inicializando NetworkManager")
         try:
-            self.ethernet = network.LAN(**Board.get_w5500_config())
+            self.ethernet = network.LAN(
+                {
+                    "phy_type": PHY_W5500,
+                    "spi": spi_2,
+                    "phy_addr": 1,
+                    "cs": w550_cs_pin,
+                    "reset": w550_reset_pin,
+                    "int": w550_int_pin,
+                }
+            )
         except Exception as e:
             print("Error inicializando Ethernet:", e)
             self.ethernet = None
@@ -30,7 +47,16 @@ class _NetworkManager:
             self.wifi = None
 
         try:
-            self.lte = QuectelEC25(**Board.get_quectel_config())
+            lte = config_txt.get("lte_ppp")
+            self.lte = QuectelEC25(
+                {
+                    "uart": modem_modbus_uart,
+                    "reset_pin": factory_modem_reset_pin,
+                    "apn": lte.get("apn", ""),
+                    "user": lte.get("user", ""),
+                    "password": lte.get("password", ""),
+                }
+            )
             self.ppp = network.PPP(self.lte.uart)
         except Exception as e:
             print("Error inicializando PPP:", e)
@@ -38,7 +64,7 @@ class _NetworkManager:
 
         self.current_interface = None
 
-        general_config = config_init.get("general")
+        general_config = config_txt.get("general")
 
         # Prioridad: Ethernet > WiFi > PPP
         self.priorities = general_config.get("network_priority", ["ethernet", "wifi", "ppp"])
@@ -118,7 +144,7 @@ class _NetworkManager:
 
     async def connect_wifi(self):
         try:
-            config = config_init.get("wifi", {})
+            config = config_txt.get("wifi", {})
             self.wifi.active(False)
             await asyncio.sleep(1)
             self.wifi.active(True)

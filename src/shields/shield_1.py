@@ -13,6 +13,13 @@ import functools
 from core.board import Board
 from core.board.measurement import IoType
 from core.drivers import ADS1015, SHT30, DigitalInput
+from core.board.pin_out import (
+    i2c_1,
+    scl_2_io_pin_4,
+    sda_2_io_pin_25,
+    io_pin_26,
+    io_pin_34,
+)
 
 
 class Shield1(Board):
@@ -26,7 +33,7 @@ class Shield1(Board):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
 
         # Load the configuration Analog
-        ads_i2c = ADS1015(i2c=self.get_i2c_1_config())
+        ads_i2c = ADS1015(i2c=i2c_1)
         if ads_i2c.detect():
             for adc_number in [0, 1, 2, 3]:
                 self.add_measurement(
@@ -40,8 +47,7 @@ class Shield1(Board):
                 )
 
         # SHT30
-        sht30 = SHT30(i2c=self.get_i2c_1_config())
-
+        sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
             self.add_measurement(
                 get_value=functools.partial(sht30.read_async, channel=0),
@@ -62,10 +68,13 @@ class Shield1(Board):
                 type=IoType.AI_PHYSICAL,
             )
 
-        # Load the configuration Digital
-        input_pins = [26, 25, 34, 4]
-
-        for input_pin in input_pins:
+        # Load the configuration Digital Input
+        for input_pin in [
+            scl_2_io_pin_4,
+            sda_2_io_pin_25,
+            io_pin_26,
+            io_pin_34,
+        ]:
             input_io = DigitalInput(pin=input_pin)
             self.add_measurement(
                 get_value=input_io.read_async,

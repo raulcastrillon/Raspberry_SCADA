@@ -1,6 +1,6 @@
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import TextField from "@components/TextField";
-import Label from "@components/Label";
+import CheckboxField from "@components/CheckboxField";
 
 export default function Scaling({
   min_input,
@@ -9,6 +9,8 @@ export default function Scaling({
   max_scale,
   onChangeValue,
 }) {
+  const [show, setShow] = useState(false);
+
   useEffect(() => {
     // calculate the mx + b for the scaling
     // y = mx + b
@@ -24,31 +26,47 @@ export default function Scaling({
 
   return (
     <>
-      <Label>Scaling Value</Label>
-      <TextField
-        type="number"
-        label="Min Input"
-        value={min_input}
-        onChange={(e) => onChangeValue("min_input", parseFloat(e.target.value))}
+      <CheckboxField
+        label="Scaling Value"
+        checked={show}
+        onChange={(e) => setShow(e.target.checked)}
       />
-      <TextField
-        type="number"
-        label="Max Input"
-        value={max_input}
-        onChange={(e) => onChangeValue("max_input", parseFloat(e.target.value))}
-      />
-      <TextField
-        type="number"
-        label="Min Scale"
-        value={min_scale}
-        onChange={(e) => onChangeValue("min_scale", parseFloat(e.target.value))}
-      />
-      <TextField
-        type="number"
-        label="Max Scale"
-        value={max_scale}
-        onChange={(e) => onChangeValue("max_scale", parseFloat(e.target.value))}
-      />
+      {show && (
+        <>
+          <TextField
+            type="number"
+            label="Min Input"
+            value={min_input}
+            onChange={(e) =>
+              onChangeValue("min_input", parseFloat(e.target.value))
+            }
+          />
+          <TextField
+            type="number"
+            label="Max Input"
+            value={max_input}
+            onChange={(e) =>
+              onChangeValue("max_input", parseFloat(e.target.value))
+            }
+          />
+          <TextField
+            type="number"
+            label="Min Scale"
+            value={min_scale}
+            onChange={(e) =>
+              onChangeValue("min_scale", parseFloat(e.target.value))
+            }
+          />
+          <TextField
+            type="number"
+            label="Max Scale"
+            value={max_scale}
+            onChange={(e) =>
+              onChangeValue("max_scale", parseFloat(e.target.value))
+            }
+          />
+        </>
+      )}
     </>
   );
 }

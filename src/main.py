@@ -1,5 +1,4 @@
 import asyncio
-import _thread
 from core.tasks import IoTask, TaskMqtt, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
 from core.board.config import load_config
@@ -48,17 +47,14 @@ async def main():
     config_model = general.get("model")
     display_num_vars = general.get("display_num_vars")
 
-    if config_model == "4_20ma":
+    if config_model in {"4_20ma", "level"}:
         from shields import shield_1 as model
     elif config_model == "rh_temp":
         from shields import shield_2 as model
-    elif config_model == "level":
-        from shields import shield_2 as model
-    elif config_model == "pulse_pro":
-        from shields import shield_3 as model
-    elif config_model in {"modbus_master", "modbus_slave"}:
+    elif config_model in {"pulse_pro", "modbus_master", "modbus_slave"}:
         from shields import shield_3 as model
     else:
+        config_model = "dummy"
         from shields import shield_dummy as model
 
     task_list = []

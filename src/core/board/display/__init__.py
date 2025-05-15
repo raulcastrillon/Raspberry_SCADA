@@ -1,6 +1,5 @@
 from .nextion import Nextion
-from core.board import Board
-
+from core.board.pin_out import display_uart, display_reset_pin
 
 # botones
 BTN_FACTORY_HARD = "k"
@@ -23,11 +22,10 @@ class _Display(Nextion):
 
     def __init__(self):
         baudrate = 9600
-        config = Board.get_display_config(baudrate)
         super().__init__(
-            uart=config["uart"],
+            uart=display_uart,
             baudrate=baudrate,
-            reset_pin=config["reset_pin"],
+            reset_pin=display_reset_pin,
         )
 
     def wifi_status(self, rssi):

@@ -5,7 +5,7 @@ import Button from "@components/Button";
 import CheckboxField from "@components/CheckboxField";
 import Label from "@components/Label";
 
-export default function Wifi({ formData, setFormData, onSaveForm }) {
+export default function Internet({ formData, setFormData, onSaveForm }) {
   const [ssid, setSsid] = useState([]);
 
   useEffect(() => {
@@ -32,6 +32,7 @@ export default function Wifi({ formData, setFormData, onSaveForm }) {
 
   return (
     <Stack>
+      <Label>WIFI</Label>
       <TextField
         label="SSID"
         name="ssid"

@@ -48,15 +48,16 @@ class ModbusRTUSlave(Modbus):
 class MODBUS:
     def __init__(
         self,
-        uart=None,
-        i2c=None,
-        addr=72,
+        uart,
+        i2c,
+        i2c_detect_pin,
         slave_addr=None,
     ):
-        if i2c:
+        is_i2c = Pin(i2c_detect_pin, Pin.IN)
+        if is_i2c.value():
             uart = I2CUart(
                 i2c=i2c,
-                addr=addr,
+                addr=72,
             )
 
         if slave_addr:
@@ -74,7 +75,7 @@ class MODBUS:
 
     async def read_async(self, config={}):
         # Valores por defecto
-        defaults = [1, 0, 2, 4, "int", 0]
+        defaults = [1, 4, 0, 1, "int", ">", 0]
 
         # Obtener parámetros y limpiar vacíos
         raw_params = config.get("params", "")
@@ -84,12 +85,14 @@ class MODBUS:
         parameters = parameters + defaults[len(parameters) :]
 
         # Asignar parámetros con conversión si es necesario
-        slave_addr = int(parameters[0])
-        starting_addr = int(parameters[1])
-        register_qty = int(parameters[2])
-        function = int(parameters[3])
-        type_data = str(parameters[4])
-        signed = bool(parameters[5] == "1" or parameters[5] == 1)
+        slave_addr = int(parameters[0])  # Entero Direccion de esclavo
+        function = int(parameters[1])  # Entero Funcion 0x01, 0x02, 0x03, 0x04
+        starting_addr = int(parameters[2])  # Entero Direccion de inicio
+        register_qty = int(parameters[3])  # Entero Cantidad de registros
+        type_data = str(parameters[4])  # String Tipo de dato "int" o "float"
+        # byte order 0 big-endian, 1 little-endian, 2 big-endian swap, 3 little-endian swap
+        byte_order = parameters[5]
+        signed = bool(parameters[6] == "1" or parameters[5] == 1)  # Booleano Si es signed o no
 
         try:
             registers = 0
@@ -106,18 +109,34 @@ class MODBUS:
                 # Read input registers
                 registers = self.modbus.read_input_registers(slave_addr, starting_addr, register_qty, signed)
 
-            # Empaquetar los dos registros como 16 bits cada uno, little-endian
             raw_bytes = struct.pack(">" + "H" * len(registers), *registers)
 
+            # Empaquetar los registros como 16 bits cada uno
+            if "SWAP" in byte_order:
+                swapped = bytearray()
+                for i in range(0, len(raw_bytes), 2):
+                    swapped.extend(raw_bytes[i + 1 : i + 2])
+                    swapped.extend(raw_bytes[i : i + 1])
+                raw_bytes = bytes(swapped)
+
+            byte_order = byte_order.replace("SWAP", "")
+
+            c_type = "h"
+            if type_data == "short":
+                c_type = "h" if signed else "H"
             if type_data == "int":
-                # Convert the result to a list of integers
-                return struct.unpack(">i", raw_bytes)[0]
+                c_type = "i" if signed else "I"
+            elif type_data == "long":
+                c_type = "l" if signed else "L"
+            elif type_data == "longlong":
+                c_type = "q" if signed else "Q"
             elif type_data == "float":
-                # Convert the result to a list of floats
-                return struct.unpack(">f", raw_bytes)[0]
+                c_type = "f"
+            elif type_data == "double":
+                c_type = "d"
             else:
-                # If the type is not recognized, return the raw data
                 return registers[0]
+
+            return struct.unpack(byte_order + c_type, raw_bytes)[0]
         except Exception:
             return None
-

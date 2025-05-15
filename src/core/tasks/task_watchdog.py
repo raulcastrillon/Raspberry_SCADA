@@ -1,8 +1,9 @@
 import asyncio
 import time
-import machine
+from machine import Pin, Timer, reset as main_reset
 import ota.rollback
 
+from core.board import Board
 from core.board.config import update_config
 from core.tasks import TaskBase
 from core.board.display import (
@@ -14,6 +15,7 @@ from core.board.display import (
     BTN_RESET,
     PAGE_CONFIG,
 )
+from core.board.pin_out import factory_modem_reset_pin, buzzer_pin
 
 
 class TaskWatchDog(TaskBase):
@@ -21,9 +23,9 @@ class TaskWatchDog(TaskBase):
         super().__init__("TaskWatchDog", "Task WatchDog connection")
         self.model = model
         self.start_time = time.ticks_ms()
-        self.reset_factory = machine.Pin(15, machine.Pin.IN)
+        self.reset_factory = Pin(factory_modem_reset_pin, Pin.IN)
         self.pressed = self.reset_factory.value()
-        self.buzzer = machine.Pin(13, machine.Pin.OUT)  # GPIO4 configurado como entrada con pull-up
+        self.buzzer = Pin(buzzer_pin, Pin.OUT)  # GPIO4 configurado como entrada con pull-up
         self._on_start_update_process = None  # Callback para actualizar el firmware
 
     # Función para actualizar el firmware
@@ -50,7 +52,7 @@ class TaskWatchDog(TaskBase):
 
         time.sleep(1)
         self.buzzer.off()
-        machine.reset()
+        main_reset()
 
     # Función para reiniciar la máquina
     def reset_machine(self):
@@ -61,7 +63,7 @@ class TaskWatchDog(TaskBase):
         self.buzzer.off()
         display.reset()
         update_config("general", "mode", PAGE_MAIN)
-        machine.reset()
+        main_reset()
 
     async def run(self, mode, on_start_update=None):
         # Configuración del botón
@@ -90,18 +92,18 @@ class TaskWatchDog(TaskBase):
         display.on_button(BTN_RESET, self.reset_machine)  # Botón de reinicio
 
         # Crear un temporizador OTA
-        temporizador = machine.Timer(0)
+        temporizador = Timer(0)
         temporizador.init(
             period=86400 * 1000,
-            mode=machine.Timer.PERIODIC,
+            mode=Timer.PERIODIC,
             callback=self.event_ota_update,
         )
 
         # Crear un temporizador Display
-        temporizador = machine.Timer(1)
+        temporizador = Timer(1)
         temporizador.init(
             period=500,
-            mode=machine.Timer.PERIODIC,
+            mode=Timer.PERIODIC,
             callback=lambda _: display.read_event(),
         )
 
