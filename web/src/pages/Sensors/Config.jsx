@@ -9,6 +9,7 @@ import Modbus from "./Modbus";
 import Digital from "./Digital";
 import Bluetooth from "./Bluetooth";
 import Scaling from "./Scaling";
+import Level from "./Level";
 
 export default function Config({
   index,
@@ -86,7 +87,8 @@ export default function Config({
           <option value={3}>Temperature/Humidity</option>
           <option value={4}>Modbus</option>
           <option value={5}>Pt 100</option>
-          <option value={6}>BlueTooth</option>
+          <option value={6}>Level</option>
+          <option value={7}>BlueTooth</option>
         </TextField>
         <TextField
           type="text"
@@ -174,7 +176,14 @@ export default function Config({
             onChange={(value) => handleInputChange(index, "params", value)}
           />
         )}
+
         {parseInt(records[index].slot) === 6 && (
+          <Level
+            value={records[index].params}
+            onChange={(value) => handleInputChange(index, "params", value)}
+          />
+        )}
+        {parseInt(records[index].slot) === 7 && (
           <Bluetooth
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}

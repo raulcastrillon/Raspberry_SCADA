@@ -1,40 +1,31 @@
-import struct
+def calculate_percentage(level, height=0):
+    if height == 0:
+        return 0  # Avoid division by zero if the tank height is not configured
+    percentage = (level / height) * 100
+    return min(max(percentage, 0), 100)  # Ensure the percentage is between 0 and 100
 
-A=0x41
-B=0xE3
-C=0x4F
-D=0xDF
 
-byte_order = ">SWAP"
-type_data = "float"
-signed = False
+def calculate_level(distance, area=0, height=0):
+    if height == 0 and area == 0:
+        return distance  # If altura and area are 0, level equals distance
+    return max(0, min(height, height - distance))
 
-buffer = [B, A,  D, C,  ]
 
-registers = []
-for i in range(0, len(buffer), 2):
-    registers.append(int.from_bytes(buffer[i : i + 2]))
+defaults = [0, 10]
+raw_params = ""
+parameters = [p for p in raw_params.split(",") if p.strip() != ""]
 
-fmt = "<" if "SWAP" in byte_order else ">"
-fmt += "H" * len(registers)
-print(fmt, registers )
-raw_bytes = struct.pack(fmt, *registers)
+# Rellenar con valores por defecto si faltan parámetros
+parameters = parameters + defaults[len(parameters) :]
 
-fmt = byte_order.replace("SWAP", "")
+# Asignar parámetros con conversión si es necesario
+height = int(parameters[0])  # altura
+area = int(parameters[1])  # area
 
-if type_data == "short":
-    fmt += "h" if signed else "H"
-if type_data == "int":
-    fmt += "i" if signed else "I"
-elif type_data == "long":
-    fmt += "l" if signed else "L"
-elif type_data == "longlong":
-    fmt += "q" if signed else "Q"
-elif type_data == "float":
-    fmt += "f"
-elif type_data == "double":
-    fmt += "d"
-elif type_data == "datetime":
-    fmt += "H"
+distance = 0.45
 
-print(struct.unpack(fmt, raw_bytes)[0])
+level = calculate_level(distance, area=area, height=height)
+volume = level * area if area > 0 else 0
+percentage = calculate_percentage(level, height=height)
+variables = (volume, level, percentage)
+print("MB7072 read_async variables: ", variables)

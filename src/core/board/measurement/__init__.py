@@ -2,6 +2,7 @@ import time
 from typing import Callable
 
 from core.board.config import load_config, update_config
+from core.board.utils import to_float
 
 
 class IoType:
@@ -23,7 +24,8 @@ class Slot:
     RH_TEMP = 3
     MODBUS = 4
     PT_100 = 5
-    BLUETOOTH = 6
+    LEVEL = 6
+    BLUETOOTH = 7
 
 
 class Measurement:
@@ -89,6 +91,7 @@ class Measurement:
         record = config.get(f"record_{slot}_{channel}")
         if record is None:
             self.save_config(slot, channel, default_config)
+            record = default_config
         return record
 
     def save_config(self, slot, channel, config):
@@ -102,18 +105,12 @@ class Measurement:
             self._config,
         )
 
-    def to_float(self, value, default=None):
-        try:
-            return float(value)
-        except (ValueError, TypeError):
-            return default
-
     def _is_on_range(self, value):
         if int(self._config.get("type")) != IoType.AI_PHYSICAL:
             return True
 
-        max_value = self.to_float(self._config.get("max_value"))
-        min_value = self.to_float(self._config.get("min_value"))
+        max_value = to_float(self._config.get("max_value"))
+        min_value = to_float(self._config.get("min_value"))
 
         return (
             value is not None
@@ -145,9 +142,9 @@ class Measurement:
             self._on_alarm_callback(self._on_alarm)
 
     def _handle_alarm(self, value):
-        alarmh = self.to_float(self._config.get("alarmh"))
-        alarml = self.to_float(self._config.get("alarml"))
-        alarmt = self.to_float(self._config.get("alarmt"))
+        alarmh = to_float(self._config.get("alarmh"))
+        alarml = to_float(self._config.get("alarml"))
+        alarmt = to_float(self._config.get("alarmt"))
 
         # Check if the value is within the alarm range
         if alarmh is not None and value > alarmh:
@@ -205,23 +202,10 @@ class Measurement:
         mode_value = max(frequency, key=frequency.get)
         return mode_value
 
-    def raw_to_value(self, value):
-        if value is None:
-            return None
-
-        min_input = self.to_float(self._config.get("min_input"), 0)
-        max_input = self.to_float(self._config.get("max_input"), 1)
-        min_scale = self.to_float(self._config.get("min_scale"), 0)
-        max_scale = self.to_float(self._config.get("max_scale"), 1)
-
-        return value * (max_scale - min_scale) / (max_input - min_input) + min_scale
-
     async def update(self):
         value = await self._get_read_value(config=self._config)
 
         if self._config.get("type") != IoType.BUFFER:
-            value = self.raw_to_value(value)
-
             if self._handle_value_range(value) is None:
                 return
 
@@ -239,10 +223,10 @@ class Measurement:
 
     def get_record(self, average=False):
         return (
-            self._config.get("slot"),
-            self._config.get("channel"),
-            self._config.get("type"),
-            self.median() if average else self._config._value,
+            int(self._config.get("slot")),
+            int(self._config.get("channel")),
+            int(self._config.get("type")),
+            self.median() if average else self._last_value,
         )
 
     def get_config(self, key):

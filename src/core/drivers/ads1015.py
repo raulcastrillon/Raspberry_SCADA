@@ -1,19 +1,19 @@
 import time
 from ads1x15 import ADS1015 as ADS1015Base
+from core.board.utils import raw_to_value_scale, to_float
 
 
 class ADS1015(ADS1015Base):
     user_value = None
 
-    def __init__(self, i2c, addr=72):
-        self.gain = 1
-        self.offset = 0
+    def __init__(self, i2c, addr=72, is_current=True):
         self.addr = addr
+        self.is_current = is_current
+        self.devices = None
         super().__init__(
             i2c,
             address=self.addr,
         )
-        self.devices = None
 
     def detect(self):
         """
@@ -46,16 +46,20 @@ class ADS1015(ADS1015Base):
             print("No se detectó el ADS1015")
             return False
 
-    async def read_async(self, adc_channel, config=None):
+    async def read_async(self, channel, config={}):
         """
         Read values from the 4 channels and update the measurements.
         """
         try:
-            raw = self.read(rate=1, channel1=adc_channel)
+            min_input = to_float(config.get("min_input"), 0)
+            max_input = to_float(config.get("max_input"), 1)
+            min_scale = to_float(config.get("min_scale"), 0)
+            max_scale = to_float(config.get("max_scale"), 1)
+
+            raw = self.read(rate=1, channel1=channel)
             volts = self.raw_to_v(raw)
-            if volts >= 2:
-                volts = volts * 150
-            return (volts * self.gain + self.offset) / 1000
+
+            return raw_to_value_scale(volts, min_input, max_input, min_scale, max_scale)
 
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")

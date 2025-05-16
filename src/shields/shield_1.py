@@ -12,7 +12,7 @@
 import functools
 from core.board import Board, Measurement
 from core.board.measurement import IoType, Slot
-from core.drivers import ADS1015, SHT30, DigitalInput
+from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,
@@ -33,20 +33,33 @@ class Shield1(Board):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
 
         # Load the configuration Analog
-        ads_i2c = ADS1015(i2c=i2c_1)
-        if ads_i2c.detect():
-            for adc_number in [0, 1, 2, 3]:
+        if self.model == "level":
+            mb7072 = MB7072(i2c=i2c_1)
+            for channel in [0, 1, 2]:
                 self.add_measurement(
                     Measurement(
-                        get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
-                        label="ma",
-                        max_value=20,
-                        min_value=4,
-                        slot=Slot.IO_ANALOG,
-                        channel=adc_number,
+                        get_read_value=functools.partial(mb7072.read_async, channel=channel),
+                        label="m",
+                        slot=Slot.LEVEL,
+                        channel=channel,
                         type=IoType.AI_PHYSICAL,
                     )
                 )
+        else:
+            ads_i2c = ADS1015(i2c=i2c_1)
+            if ads_i2c.detect():
+                for adc_number in [0, 1, 2, 3]:
+                    self.add_measurement(
+                        Measurement(
+                            get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                            label="ma",
+                            max_value=20,
+                            min_value=4,
+                            slot=Slot.IO_ANALOG,
+                            channel=adc_number,
+                            type=IoType.AI_PHYSICAL,
+                        )
+                    )
 
         # Load the configuration Digital Input
         for index, input_pin in enumerate(

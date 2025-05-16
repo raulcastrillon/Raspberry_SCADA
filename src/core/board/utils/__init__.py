@@ -270,3 +270,17 @@ def validate_dict(data, schema):
             if not re.match(pattern, value):
                 return False, f"'{key}' does not match the required pattern"
     return True, "Valid data"
+
+
+def to_float(value, default=None):
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return default
+
+
+def raw_to_value_scale(value, min_input, max_input, min_scale, max_scale):
+    if value is None:
+        return None
+
+    return value * (max_scale - min_scale) / (max_input - min_input) + min_scale

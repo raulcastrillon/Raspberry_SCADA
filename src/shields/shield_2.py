@@ -22,7 +22,7 @@ from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput, MAX31865
 from core.board.measurement import IoType, Slot
 from core.board.pin_out import (
     i2c_1,
-    i2c_2,
+    spi_2,
     scl_2_io_pin_4,
     sda_2_io_pin_25,
     io_pin_26,
@@ -68,7 +68,7 @@ class Shield2(Board):
             ]
         ):
             temp = MAX31865(
-                spi=i2c_2,
+                spi=spi_2,
                 cs=Pin(pin, Pin.OUT),
             )
             # If MAX31865 not detected, try DS18X20
