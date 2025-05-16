@@ -77,16 +77,11 @@ class IoTask(TaskBase):
         if self.modbus:
             self.modbus_slave_send(measurements)
 
-        update_average = self.sampling_time < 0 or time() >= self.sampling_time
-        if update_average:
-            self.sampling_time = time() + self.sampling_period
-
         for channel, measure in enumerate(measurements):
-            if update_average:
-                self.sampling_time = time() + self.sampling_period
-                measure.update_average()
-            self.values[f"lbl_{channel}"] = measure.unit
-            self.values[f"value_{channel}"] = f"{measure.value:.1f}" if measure.type != IoType.INVALID else "---"
+            if measure.get_value() is None:
+                continue
+            self.values[f"lbl_{channel}"] = measure.get_config("label")
+            self.values[f"value_{channel}"] = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
 
     async def run(self):
         await self.shield.config_async()
@@ -95,7 +90,7 @@ class IoTask(TaskBase):
 
         measurements = self.shield.get_measurements()
         if len(measurements) > 0:
-            max_samples = max([m.max_samples for m in measurements])
+            max_samples = max([m._max_samples for m in measurements])
         else:
             max_samples = 1
         reporting_period = config.get(REPORTING_PERIOD) or 3600

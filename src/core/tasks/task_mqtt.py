@@ -93,10 +93,10 @@ class TaskMqtt(TaskBase):
         self.mqttc.set_callback(lambda t, m: self.cb_on_message(t, m))
         self.mqttc.set_last_will(self.status_topic, '{"status":"offline"}')
 
-        display.on_button(BTN_SEND_DATA, lambda: self._report_data_(is_manual=True))
+        display.on_button(BTN_SEND_DATA, lambda: self._report_data_(average=True))
 
-    def _report_data_(self, is_manual=False):
-        data = self.shield.to_json(is_manual=is_manual)
+    def _report_data_(self, average=False):
+        data = self.shield.to_json(average=average)
         print("Sending data:", data)
         self.mqttc.publish(self.report_topic, data)
 
@@ -172,11 +172,11 @@ class TaskMqtt(TaskBase):
                             )
                     else:
                         for m in self.shield.get_measurements():
-                            if m.channel not in [d.channel for d in self.realtime_data]:
-                                self.realtime_data.append(RealtimeData(m.channel, duration))
+                            if m.get_config("channel") not in [d.channel for d in self.realtime_data]:
+                                self.realtime_data.append(RealtimeData(m.get_config("channel"), duration))
                             else:
                                 for d in self.realtime_data:
-                                    if d.channel == m.channel:
+                                    if d.channel == m.get_config("channel"):
                                         d.update_duration(duration)
                                         break
 

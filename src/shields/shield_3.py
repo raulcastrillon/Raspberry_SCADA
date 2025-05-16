@@ -13,9 +13,9 @@
 #######################################################################################
 
 import functools
-from core.board.measurement import IoType, Source
+from core.board.measurement import IoType, Slot
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from core.board import Board, config_txt
+from core.board import Board, Measurement, config_txt
 from core.board.pin_out import (
     i2c_1,
     i2c_2,
@@ -47,18 +47,19 @@ class Shield3(Board):
 
             for reg in range(0, records):
                 self.add_measurement(
-                    get_value=modbus.read_async,
-                    unit=f"reg_{reg}",
-                    type=IoType.AI_PHYSICAL,
-                    source=Source.MODBUS,
+                    Measurement(
+                        get_read_value=modbus.read_async,
+                        label=f"reg_{reg}",
+                        type=IoType.AI_PHYSICAL,
+                        slot=Slot.MODBUS,
+                        channel=reg,
+                    ),
                 )
 
         temp_config = {
-            "unit": "°C",
+            "label": "°C",
             "max_value": 125,
             "min_value": -55,
-            "max_samples": 100,
-            "io_samples": 5,
             "type": IoType.AI_PHYSICAL,
         }
 
@@ -75,39 +76,49 @@ class Shield3(Board):
             ds18x20_pins = [io_pin_26]
             for adc_number in range(0, 2):
                 self.add_measurement(
-                    get_value=functools.partial(self.modbus_read_async, channel=adc_number),
-                    unit="ma",
-                    max_value=20,
-                    min_value=4,
-                    max_samples=100,
-                    io_samples=5,
-                    type=IoType.AI_PHYSICAL,
+                    Measurement(
+                        get_read_value=functools.partial(self.modbus_read_async, channel=adc_number),
+                        label="ma",
+                        max_value=20,
+                        min_value=4,
+                        slot=Slot.IO_ANALOG,
+                        channel=adc_number,
+                        type=IoType.AI_PHYSICAL,
+                    ),
                 )
 
-        for pin in ds18x20_pins:
+        for index, pin in enumerate(ds18x20_pins):
             ds18x20 = DS18X20(pin)
             if ds18x20.detect():
                 self.add_measurement(
-                    get_value=ds18x20.read_async,
+                    get_read_value=ds18x20.read_async,
                     **temp_config,
+                    slot=Slot.TEMP,
+                    channel=index,
                 )
 
         # SHT30
         sht30 = SHT30(i2c=i2c_2)
         if sht30.detect():
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=0),
-                **temp_config,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=0),
+                    **temp_config,
+                    slot=Slot.RH_TEMP,
+                    channel=0,
+                ),
             )
 
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=1),
-                unit="%",
-                max_value=100,
-                min_value=0,
-                max_samples=100,
-                io_samples=5,
-                type=IoType.AI_PHYSICAL,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=1),
+                    label="%",
+                    max_value=100,
+                    min_value=0,
+                    slot=Slot.RH_TEMP,
+                    channel=1,
+                    type=IoType.AI_PHYSICAL,
+                ),
             )
 
         return True

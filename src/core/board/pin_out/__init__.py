@@ -38,24 +38,34 @@ ports_config = config_txt.get("ports", {})
 buzzer_pin = int(ports_config.get("buzzer_pin", 13))
 factory_modem_reset_pin = int(ports_config.get("reset_pin_15", 15))
 
-# pin (4) Input on Shield #(1, 3).
-# DS18X20 - cs on Shield  #(2).
-# scl_2 on Shield  #(3).
-scl_2_io_pin_4 = int(ports_config.get("io_pin_34", 4))
+##################    PIN (4)  ###########################
+# pin (4) Input on Shield #(1, 3).                       #
+# DS18X20 - cs on Shield  #(2).                          #
+# scl_2 on Shield  #(3).                                 #
+##########################################################
+scl_2_io_pin_4 = int(ports_config.get("io_pin_4", 4))
 
-# pin (25) Input on Shield #(1, 3).
-# DS18X20 - cs on Shield #(2, 3).
-# sda_2 on Shield  #(3).
-sda_2_io_pin_25 = int(ports_config.get("io_pin_4", 25))
+##################    PIN (25)  ##########################
+# pin (25) Input on Shield #(1, 3).                      #
+# DS18X20 - cs on Shield #(2, 3).                        #
+# sda_2 on Shield  #(3).                                 #
+##########################################################
+sda_2_io_pin_25 = int(ports_config.get("io_pin_25", 25))
 
-# pin (26) Input on  Shield #(1).
-# DS18X20 - cs on Shield #(2, 3).
+##################    PIN (26)  ##########################
+# pin (26) Input on  Shield #(1).                        #
+# DS18X20 - cs on Shield #(2, 3).                        #
+##########################################################
 io_pin_26 = int(ports_config.get("io_pin_26", 26))
 
-# pin (34) Input on  Shield 2
-io_pin_34 = int(ports_config.get("io_pin_26", 26))
+##################    PIN (34)  ##########################
+# pin (34) Input on Shield (2).                          #
+##########################################################
+io_pin_34 = int(ports_config.get("io_pin_34", 34))
 
-# UART 1 configuration for display nextion
+##################    UART (1)  ##########################
+# Display nextion Shield #(1,2,3)                        #
+##########################################################
 display_uart = UART(
     int(ports_config.get("uart_num_1", 1)),
     baudrate=9600,
@@ -64,9 +74,10 @@ display_uart = UART(
 )
 display_reset_pin = int(ports_config.get("reset_pin_2", 2))
 
-# UART 2 configuration
-# Modem Ec25 shield 1,2,3
-# Modbus shield 3
+##################    UART (2)  ##########################
+# Modem Ec25 Shield #(1,2,3)                             #
+# Modbus Shield #(3)                                     #
+##########################################################
 modem_modbus_uart = UART(
     int(ports_config.get("uart_num_2", 2)),
     baudrate=9600,
@@ -75,14 +86,8 @@ modem_modbus_uart = UART(
 )
 modbus_detect_pin = int(ports_config.get("modbus_pin_i2c", 34))
 
-
-# SPI W550 shield 1,2,3
-w550_reset_pin = int(ports_config.get("reset_pin_0", 0))
-w550_cs_pin = int(ports_config.get("cs_pin_5", 5))
-w550_int_pin = int(ports_config.get("int_pin_35", 35))
-
-##################    SPI (1)  ###########################
-# W550 shield #(1,2,3)                                   #
+##################    SPI (2)  ###########################
+# W550 Shield #(1,2,3)                                   #
 # MAX31865 Shield #(2)                                   #
 ##########################################################
 spi_2 = SPI(
@@ -95,12 +100,15 @@ spi_2 = SPI(
     miso=Pin(int(ports_config.get("miso_pin_2", 19))),
 )
 
-##################    I2C (1)  ###########################
-# ADS1015 address 0x48 on  Shield 1,2                    #
-# SHT30  address 0x44 on Shield 1,2,3                    #
-# SC16IS752 address 0x48 on Shield 3                     #
-##########################################################
+w550_reset_pin = int(ports_config.get("reset_pin_0", 0))
+w550_cs_pin = int(ports_config.get("cs_pin_5", 5))
+w550_int_pin = int(ports_config.get("int_pin_35", 35))
 
+##################    I2C (1)  ###########################
+# ADS1015 address 0x48 on  Shield #(1,2)                 #
+# SHT30  address 0x44 on Shield #(1,2,3)                 #
+# SC16IS752 address 0x48 on Shield #(3)                  #
+##########################################################
 i2c_1 = I2C(
     int(ports_config.get("i2c_number_1", 0)),
     scl=Pin(int(ports_config.get("scl_pin_1", 22))),
@@ -109,9 +117,8 @@ i2c_1 = I2C(
 )
 
 ##################    I2C (2)  ###########################
-# ADS1015 address 0x48 on  Shield 3                      #
+# ADS1015 address 0x48 on Shield #(3)                    #
 ##########################################################
-
 i2c_2 = I2C(
     int(ports_config.get("i2c_number_2", 1)),
     scl=Pin(scl_2_io_pin_4),

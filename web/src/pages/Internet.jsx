@@ -121,7 +121,7 @@ export default function Internet({ formData, setFormData, onSaveForm }) {
         onChange={handleChange}
         autocomplete="off"
       />
-      <Button onClick={onSaveForm} label="Aceptar" />
+      <Button onClick={() => onSaveForm(formData)} label="Aceptar" />
     </Stack>
   );
 }

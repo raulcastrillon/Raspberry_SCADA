@@ -3,7 +3,6 @@ import time
 from machine import Pin, Timer, reset as main_reset
 import ota.rollback
 
-from core.board import Board
 from core.board.config import update_config
 from core.tasks import TaskBase
 from core.board.display import (
@@ -56,7 +55,6 @@ class TaskWatchDog(TaskBase):
 
     # Función para reiniciar la máquina
     def reset_machine(self):
-        global buzzer
         print("Reiniciando...")
         self.buzzer.on()
         time.sleep(1)

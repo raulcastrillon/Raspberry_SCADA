@@ -7,3 +7,5 @@
 include(${CMAKE_CURRENT_LIST_DIR}/pcnt/micropython.cmake)
 
 include(${CMAKE_CURRENT_LIST_DIR}/ulab/code/micropython.cmake)
+
+include(${CMAKE_CURRENT_LIST_DIR}/enc28j60/micropython.cmake)

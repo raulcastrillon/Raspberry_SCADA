@@ -23,7 +23,7 @@ export default function Config({
     const newRecords = [...oldRecords];
     newRecords.push({
       type: 1,
-      source: 0,
+      slot: 0,
       channel: newRecords.length,
       label: "",
       alarmt: 0,
@@ -43,8 +43,13 @@ export default function Config({
   const handleInputChange = (index, field, value) => {
     const newRecords = [...records];
     newRecords[index][field] = value;
-    if (field === "source") {
+    if (field === "slot") {
       newRecords[index].params = "";
+      if (parseInt(value) == 1) {
+        records[index].type = 1;
+      } else {
+        records[index].type = 2;
+      }
     }
     setRecords(newRecords);
   };
@@ -66,53 +71,42 @@ export default function Config({
     >
       <Stack style={{ overflow: "auto", flexGrow: 1, padding: 10 }}>
         <TextField
-          label="Type"
-          name="type"
+          label="Driver"
+          name="slot"
           select
-          value={records[index].type || 1}
+          value={records[index].slot || 0}
           onChange={(e) =>
-            handleInputChange(index, "type", parseInt(e.target.value))
+            handleInputChange(index, "slot", parseInt(e.target.value))
           }
           autocomplete="off"
         >
-          <option key={1} value={1}>
-            Digital
-          </option>
-          <option key={2} value={2}>
-            Analog
-          </option>
-        </TextField>
-        <TextField
-          label="Source"
-          name="source"
-          select
-          value={records[index].source}
-          onChange={(e) =>
-            handleInputChange(index, "source", parseInt(e.target.value))
-          }
-          autocomplete="off"
-        >
-          <option key={0} value={0}>
-            Local
-          </option>
-          <option key={1} value={1}>
-            Modbus
-          </option>
-          <option key={2} value={2}>
-            Bluetooth
-          </option>
+          <option value={0}>I/O Analogo</option>
+          <option value={1}>I/O Digital</option>
+          <option value={2}>Temperature</option>
+          <option value={3}>Temperature/Humidity</option>
+          <option value={4}>Modbus</option>
+          <option value={5}>Pt 100</option>
+          <option value={6}>BlueTooth</option>
         </TextField>
         <TextField
           type="text"
           label="Channel"
           value={records[index].channel}
-          readOnly
+          readOnly={parseInt(records[index].slot) !== 4}
         />
         <TextField
           type="text"
           label="Label"
           value={records[index].label}
           onChange={(e) => handleInputChange(index, "label", e.target.value)}
+        />
+        <TextField
+          type="text"
+          label="Position"
+          value={records[index].position}
+          onChange={(e) =>
+            handleInputChange(index, "position", parseInt(e.target.value))
+          }
         />
         <Label>Alarm</Label>
         <TextField
@@ -123,7 +117,7 @@ export default function Config({
             handleInputChange(index, "alarmt", parseFloat(e.target.value))
           }
         />
-        {parseInt(records[index].type) === 1 ? (
+        {parseInt(records[index].slot) === 1 ? (
           <>
             <Digital
               index={index}
@@ -174,13 +168,13 @@ export default function Config({
             />
           </>
         )}
-        {parseInt(records[index].source) === 1 && (
+        {parseInt(records[index].slot) === 4 && (
           <Modbus
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}
           />
         )}
-        {parseInt(records[index].source) === 2 && (
+        {parseInt(records[index].slot) === 6 && (
           <Bluetooth
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}

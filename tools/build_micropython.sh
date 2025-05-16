@@ -196,6 +196,7 @@ set(SDKCONFIG_DEFAULTS
 )
 
 # Habilitar ulab como módulo nativo
+set(MICROPY_PY_ENC28J60 (1))
 set(MICROPY_PY_PCNT (1))
 set(MICROPY_PY_ULAB (1))
 set(MICROPY_PY_ULAB_APPROX (1))
@@ -210,6 +211,8 @@ set(MICROPY_PY_ULAB_POLY (1))
 list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/ulab)
 
 list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/pcnt)
+
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/enc28j60)
 
 list(APPEND MICROPY_DEF_BOARD
     MICROPY_HW_BOARD_NAME="FRACTTAL MPY ${GIT_HASH}"

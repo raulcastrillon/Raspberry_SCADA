@@ -10,8 +10,8 @@
 
 
 import functools
-from core.board import Board
-from core.board.measurement import IoType
+from core.board import Board, Measurement
+from core.board.measurement import IoType, Slot
 from core.drivers import ADS1015, SHT30, DigitalInput
 from core.board.pin_out import (
     i2c_1,
@@ -37,49 +37,61 @@ class Shield1(Board):
         if ads_i2c.detect():
             for adc_number in [0, 1, 2, 3]:
                 self.add_measurement(
-                    get_value=functools.partial(ads_i2c.read_async, channel=adc_number),
-                    unit="ma",
-                    max_value=20,
-                    min_value=4,
-                    max_samples=100,
-                    io_samples=5,
-                    type=IoType.AI_PHYSICAL,
+                    Measurement(
+                        get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                        label="ma",
+                        max_value=20,
+                        min_value=4,
+                        slot=Slot.IO_ANALOG,
+                        channel=adc_number,
+                        type=IoType.AI_PHYSICAL,
+                    )
                 )
+
+        # Load the configuration Digital Input
+        for index, input_pin in enumerate(
+            [
+                scl_2_io_pin_4,
+                sda_2_io_pin_25,
+                io_pin_26,
+                io_pin_34,
+            ]
+        ):
+            input_io = DigitalInput(pin=input_pin)
+            self.add_measurement(
+                Measurement(
+                    get_read_value=input_io.read_async,
+                    label="DI",
+                    type=IoType.DI_LOGIC_STATUS,
+                    slot=Slot.IO_DIGITAL,
+                    channel=index,
+                ),
+            )
 
         # SHT30
         sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=0),
-                unit="°C",
-                max_value=125,
-                min_value=-55,
-                max_samples=100,
-                io_samples=5,
-                type=IoType.AI_PHYSICAL,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=0),
+                    label="°C",
+                    max_value=125,
+                    min_value=-55,
+                    slot=Slot.RH_TEMP,
+                    channel=0,
+                    type=IoType.AI_PHYSICAL,
+                ),
             )
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=1),
-                unit="%",
-                max_value=100,
-                min_value=0,
-                max_samples=100,
-                io_samples=5,
-                type=IoType.AI_PHYSICAL,
-            )
-
-        # Load the configuration Digital Input
-        for input_pin in [
-            scl_2_io_pin_4,
-            sda_2_io_pin_25,
-            io_pin_26,
-            io_pin_34,
-        ]:
-            input_io = DigitalInput(pin=input_pin)
-            self.add_measurement(
-                get_value=input_io.read_async,
-                unit="DI",
-                type=IoType.DI_LOGIC_STATUS,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=1),
+                    label="%",
+                    max_value=100,
+                    min_value=0,
+                    slot=Slot.RH_TEMP,
+                    channel=1,
+                    type=IoType.AI_PHYSICAL,
+                ),
             )
 
 

@@ -1,7 +1,7 @@
 from random import random
 
 from core.board import Board
-from core.board.measurement import IoType
+from core.board.measurement import IoType, Measurement
 
 
 class RandomSensor:
@@ -20,13 +20,15 @@ class ShieldDummy(Board):
         for channel in range(0, 4):
             sensor = RandomSensor()
             self.add_measurement(
-                get_value=sensor.read_async,
-                unit=f"V{channel}",
-                max_value=5,
-                min_value=0,
-                max_samples=100,
-                io_samples=5,
-                type=IoType.AI_PHYSICAL,
+                Measurement(
+                    get_read_value=sensor.read_async,
+                    label=f"V{channel}",
+                    max_value=5,
+                    min_value=0,
+                    max_samples=100,
+                    io_samples=5,
+                    type=IoType.AI_PHYSICAL,
+                ),
             )
 
 

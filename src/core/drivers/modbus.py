@@ -137,5 +137,3 @@ class MODBUS:
             return struct.unpack(fmt, raw_bytes)[0]
         except Exception:
             return None
-
-

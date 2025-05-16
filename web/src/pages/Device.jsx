@@ -98,7 +98,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
           onChange={handleChange}
         />
       )}
-      <Button onClick={onSaveForm} label="Aceptar" />
+      <Button onClick={() => onSaveForm(formData)} label="Aceptar" />
     </Stack>
   );
 }

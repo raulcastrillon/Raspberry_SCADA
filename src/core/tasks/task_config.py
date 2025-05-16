@@ -158,8 +158,8 @@ async def post_config(request):
 
     if config["general"]["model"] == data["model"]:
         if "records" in data:
-            for index, record in enumerate(data["records"]):
-                config[f"record_{index}"] = record
+            for record in data["records"]:
+                config[f"record_{record['slot']}_{record['channel']}"] = record
     else:
         config["general"]["model"] = data["model"]
         for key in sorted(config):

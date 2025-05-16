@@ -17,9 +17,9 @@
 
 import functools
 from machine import Pin
-from core.board import Board
+from core.board import Board, Measurement
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput, MAX31865
-from core.board.measurement import IoType
+from core.board.measurement import IoType, Slot
 from core.board.pin_out import (
     i2c_1,
     i2c_2,
@@ -40,69 +40,92 @@ class Shield2(Board):
         # Load the configuration Analog
         ads_i2c = ADS1015(i2c=i2c_1)
         if ads_i2c.detect():
-            for channel in range(0, 2):
+            for adc_number in [0, 1, 2, 3]:
                 self.add_measurement(
-                    get_value=functools.partial(ads_i2c.read_async, channel=channel),
-                    unit="ma",
-                    max_value=20,
-                    min_value=4,
-                    max_samples=100,
-                    io_samples=5,
-                    type=IoType.AI_PHYSICAL,
+                    Measurement(
+                        get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                        label="ma",
+                        max_value=20,
+                        min_value=4,
+                        slot=Slot.IO_ANALOG,
+                        channel=adc_number,
+                        type=IoType.AI_PHYSICAL,
+                    ),
                 )
 
         temp_config = {
-            "unit": "°C",
+            "label": "°C",
             "max_value": 125,
             "min_value": -55,
-            "max_samples": 100,
-            "io_samples": 5,
             "type": IoType.AI_PHYSICAL,
         }
 
-        for pin in [
-            scl_2_io_pin_4,
-            sda_2_io_pin_25,
-            io_pin_26,
-        ]:
+        for index, pin in enumerate(
+            [
+                scl_2_io_pin_4,
+                sda_2_io_pin_25,
+                io_pin_26,
+            ]
+        ):
             temp = MAX31865(
                 spi=i2c_2,
                 cs=Pin(pin, Pin.OUT),
             )
             # If MAX31865 not detected, try DS18X20
-            if not temp.detect():
+            if temp.detect():
+                self.add_measurement(
+                    Measurement(
+                        get_read_value=temp.read_async,
+                        **temp_config,
+                        slot=Slot.PT_100,
+                        channel=index,
+                    )
+                )
+            else:
                 temp = DS18X20(pin)
-                if not temp.detect():
-                    continue
-            self.add_measurement(
-                get_value=temp.read_async,
-                **temp_config,
-            )
+                if temp.detect():
+                    self.add_measurement(
+                        Measurement(
+                            get_read_value=temp.read_async,
+                            **temp_config,
+                            slot=Slot.TEMP,
+                            channel=index,
+                        )
+                    )
 
         # SHT30
         sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=0),
-                **temp_config,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=0),
+                    **temp_config,
+                    slot=Slot.RH_TEMP,
+                    channel=0,
+                ),
             )
-
             self.add_measurement(
-                get_value=functools.partial(sht30.read_async, channel=1),
-                unit="%",
-                max_value=100,
-                min_value=0,
-                max_samples=100,
-                io_samples=5,
-                type=IoType.AI_PHYSICAL,
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=1),
+                    label="%",
+                    max_value=100,
+                    min_value=0,
+                    slot=Slot.RH_TEMP,
+                    channel=1,
+                    type=IoType.AI_PHYSICAL,
+                )
             )
 
         # Digital Input
         input = DigitalInput(io_pin_34)
         self.add_measurement(
-            unit="DI",
-            get_value=input.read_async,
-            type=IoType.DI_LOGIC_STATUS,
+            Measurement(
+                get_read_value=input.read_async,
+                label="DI",
+                slot=1,
+                channel=Slot.IO_DIGITAL,
+                type=IoType.DI_LOGIC_STATUS,
+            )
         )
 
 

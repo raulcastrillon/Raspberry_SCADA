@@ -3,7 +3,12 @@ import Table from "@components/Table";
 import Label from "@components/Label";
 import Button from "@components/Button";
 
-export default function Sensors({ formData, setFormData, onSaveForm, isLoading }) {
+export default function Sensors({
+  formData,
+  setFormData,
+  onSaveForm,
+  isLoading,
+}) {
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
   const [records, setRecords] = useState([...(formData.records || [])]);
@@ -20,21 +25,25 @@ export default function Sensors({ formData, setFormData, onSaveForm, isLoading }
     const newRecords = [...records];
     newRecords.splice(index, 1);
     setRecords(newRecords);
-    setFormData({ ...formData, records: newRecords });
-    onSaveForm();
+    setFormData((preview) => ({ ...preview, records: newRecords }));
+    onSaveForm({ ...formData, records: newRecords });
   };
 
   const onSaveFormWrapper = (newRecords) => {
     setConfig(null);
     setRecords(newRecords);
-    setFormData({ ...formData, records: newRecords });
-    onSaveForm();
+    setFormData((preview) => ({ ...preview, records: newRecords }));
+    onSaveForm({ ...formData, records: newRecords });
   };
 
   return (
     <>
       <Label>Configuration</Label>
-      <Button label="+" onClick={() => handleEditRecord(records.length)} variant="secondary"/>
+      <Button
+        label="+"
+        onClick={() => handleEditRecord(records.length)}
+        variant="secondary"
+      />
       <Table
         columns={[
           "Action",
@@ -74,7 +83,7 @@ export default function Sensors({ formData, setFormData, onSaveForm, isLoading }
           onClose={() => setConfig(null)}
           records={records}
           onSaveForm={onSaveFormWrapper}
-          isLoading={(value) => setIsLoading(value)}
+          isLoading={(value) => isLoading(value)}
         />
       )}
     </>

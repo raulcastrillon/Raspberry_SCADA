@@ -228,9 +228,9 @@ class WS300Reader:
             await self.start_reading()
 
             if channel == 0:
-                return self.temp
-            elif channel == 1:
                 return self.battery
+            elif channel == 1:
+                return self.temp
             elif channel == 2:
                 await self.read_axis_loop("x")
                 return self.parse_axis("x")

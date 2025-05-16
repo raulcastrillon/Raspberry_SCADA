@@ -22,12 +22,13 @@ export default function Admin() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  const onSaveForm = async (e) => {
+  const onSaveForm = async (newData) => {
     try {
       setIsLoading(true);
+      console.log(newData);
       const response = await fetch("/api/config", {
         method: "POST",
-        body: JSON.stringify(data),
+        body: JSON.stringify(newData),
         headers: { "Content-type": "application/json; charset=UTF-8" },
       });
       const resData = await response.json();
