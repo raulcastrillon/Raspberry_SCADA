@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import Table from "@components/Table";
 import Label from "@components/Label";
 import Button from "@components/Button";
+import { SLOTS } from "./Config";
 
 export default function Sensors({
   formData,
@@ -11,7 +12,14 @@ export default function Sensors({
 }) {
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
-  const [records, setRecords] = useState([...(formData.records || [])]);
+  const [records, setRecords] = useState(() => {
+    return [...(formData.records || [])].sort((a, b) => {
+      if (a.slot !== b.slot) {
+        return a.slot - b.slot; // ordena por slot primero
+      }
+      return a.channel - b.channel; // si el slot es igual, ordena por channel
+    });
+  });
 
   const handleEditRecord = async (index) => {
     isLoading(true);
@@ -47,6 +55,7 @@ export default function Sensors({
       <Table
         columns={[
           "Action",
+          "Driver",
           "Channel",
           "Label",
           "Time to Alarm (s)",
@@ -67,6 +76,7 @@ export default function Sensors({
               variant="secondary"
             />
           </div>,
+          SLOTS[parseInt(record.slot)],
           record.channel,
           record.label,
           record.alarmt,

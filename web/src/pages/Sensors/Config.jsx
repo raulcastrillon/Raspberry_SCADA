@@ -11,6 +11,17 @@ import Bluetooth from "./Bluetooth";
 import Scaling from "./Scaling";
 import Level from "./Level";
 
+export const SLOTS = [
+  "I/O Analog",
+  "I/O Digital",
+  "Temperature",
+  "Temperature/Humidity",
+  "Modbus",
+  "Pt 100",
+  "Level",
+  "BlueTooth",
+];
+
 export default function Config({
   index,
   records: oldRecords,
@@ -81,14 +92,9 @@ export default function Config({
           }
           autocomplete="off"
         >
-          <option value={0}>I/O Analogo</option>
-          <option value={1}>I/O Digital</option>
-          <option value={2}>Temperature</option>
-          <option value={3}>Temperature/Humidity</option>
-          <option value={4}>Modbus</option>
-          <option value={5}>Pt 100</option>
-          <option value={6}>Level</option>
-          <option value={7}>BlueTooth</option>
+          {SLOTS.map((slot, index) => (
+            <option value={index}>{slot}</option>
+          ))}
         </TextField>
         <TextField
           type="text"

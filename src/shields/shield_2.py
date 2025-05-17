@@ -40,15 +40,15 @@ class Shield2(Board):
         # Load the configuration Analog
         ads_i2c = ADS1015(i2c=i2c_1)
         if ads_i2c.detect():
-            for adc_number in [0, 1, 2, 3]:
+            for channel in [0, 1, 2, 3]:
                 self.add_measurement(
                     Measurement(
-                        get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                        get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                         label="ma",
                         max_value=20,
                         min_value=4,
                         slot=Slot.IO_ANALOG,
-                        channel=adc_number,
+                        channel=channel,
                         type=IoType.AI_PHYSICAL,
                     ),
                 )
@@ -60,7 +60,7 @@ class Shield2(Board):
             "type": IoType.AI_PHYSICAL,
         }
 
-        for index, pin in enumerate(
+        for channel, pin in enumerate(
             [
                 scl_2_io_pin_4,
                 sda_2_io_pin_25,
@@ -78,7 +78,7 @@ class Shield2(Board):
                         get_read_value=temp.read_async,
                         **temp_config,
                         slot=Slot.PT_100,
-                        channel=index,
+                        channel=channel,
                     )
                 )
             else:
@@ -89,7 +89,7 @@ class Shield2(Board):
                             get_read_value=temp.read_async,
                             **temp_config,
                             slot=Slot.TEMP,
-                            channel=index,
+                            channel=channel,
                         )
                     )
 
@@ -122,8 +122,8 @@ class Shield2(Board):
             Measurement(
                 get_read_value=input.read_async,
                 label="DI",
-                slot=1,
-                channel=Slot.IO_DIGITAL,
+                slot=Slot.IO_DIGITAL,
+                channel=0,
                 type=IoType.DI_LOGIC_STATUS,
             )
         )

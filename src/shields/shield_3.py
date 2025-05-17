@@ -42,17 +42,17 @@ class Shield3(Board):
             )
             records = 0
             for key in sorted(config_txt):
-                if key.startswith("record_"):
+                if key.startswith(f"record_{Slot.MODBUS}"):
                     records += 1
 
-            for reg in range(0, records):
+            for channel in range(0, records):
                 self.add_measurement(
                     Measurement(
                         get_read_value=modbus.read_async,
-                        label=f"reg_{reg}",
+                        label=f"reg_{channel}",
                         type=IoType.AI_PHYSICAL,
                         slot=Slot.MODBUS,
-                        channel=reg,
+                        channel=channel,
                     ),
                 )
 
@@ -74,27 +74,27 @@ class Shield3(Board):
         if ads_i2c.detect():
             # otros pines usado por (i2c 2)
             ds18x20_pins = [io_pin_26]
-            for adc_number in range(0, 2):
+            for channel in range(0, 2):
                 self.add_measurement(
                     Measurement(
-                        get_read_value=functools.partial(self.modbus_read_async, channel=adc_number),
+                        get_read_value=functools.partial(self.modbus_read_async, channel=channel),
                         label="ma",
                         max_value=20,
                         min_value=4,
                         slot=Slot.IO_ANALOG,
-                        channel=adc_number,
+                        channel=channel,
                         type=IoType.AI_PHYSICAL,
                     ),
                 )
 
-        for index, pin in enumerate(ds18x20_pins):
+        for channel, pin in enumerate(ds18x20_pins):
             ds18x20 = DS18X20(pin)
             if ds18x20.detect():
                 self.add_measurement(
                     get_read_value=ds18x20.read_async,
                     **temp_config,
                     slot=Slot.TEMP,
-                    channel=index,
+                    channel=channel,
                 )
 
         # SHT30

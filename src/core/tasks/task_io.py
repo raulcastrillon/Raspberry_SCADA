@@ -1,5 +1,4 @@
 import asyncio
-from time import time
 
 from .task_base import TaskBase
 from core.board.measurement import IoType
@@ -77,11 +76,19 @@ class IoTask(TaskBase):
         if self.modbus:
             self.modbus_slave_send(measurements)
 
-        for channel, measure in enumerate(measurements):
+        for measure in measurements:
             if measure.get_value() is None:
                 continue
-            self.values[f"lbl_{channel}"] = measure.get_config("label")
-            self.values[f"value_{channel}"] = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
+
+            position = measure.get_config("position")
+            label = measure.get_config("label")
+            if measure.type == IoType.DI_LOGIC_STATUS:
+                value = f"{int(measure.get_value())}" if measure.type != IoType.INVALID else "---"
+            else:
+                value = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
+
+            self.values[f"lbl_{position}"] = label
+            self.values[f"value_{position}"] = value
 
     async def run(self):
         await self.shield.config_async()

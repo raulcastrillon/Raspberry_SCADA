@@ -48,21 +48,21 @@ class Shield1(Board):
         else:
             ads_i2c = ADS1015(i2c=i2c_1)
             if ads_i2c.detect():
-                for adc_number in [0, 1, 2, 3]:
+                for channel in [0, 1, 2, 3]:
                     self.add_measurement(
                         Measurement(
-                            get_read_value=functools.partial(ads_i2c.read_async, channel=adc_number),
+                            get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                             label="ma",
                             max_value=20,
                             min_value=4,
                             slot=Slot.IO_ANALOG,
-                            channel=adc_number,
+                            channel=channel,
                             type=IoType.AI_PHYSICAL,
                         )
                     )
 
         # Load the configuration Digital Input
-        for index, input_pin in enumerate(
+        for channel, input_pin in enumerate(
             [
                 scl_2_io_pin_4,
                 sda_2_io_pin_25,
@@ -77,7 +77,7 @@ class Shield1(Board):
                     label="DI",
                     type=IoType.DI_LOGIC_STATUS,
                     slot=Slot.IO_DIGITAL,
-                    channel=index,
+                    channel=channel,
                 ),
             )
 

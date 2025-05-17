@@ -1,4 +1,5 @@
 import struct
+from core.board.utils import params_to_array
 from machine import Pin
 from umodbus.serial import Serial
 from umodbus.modbus import Modbus
@@ -75,14 +76,10 @@ class MODBUS:
 
     async def read_async(self, config={}):
         # Valores por defecto
-        defaults = [1, 4, 0, 1, "int", ">", 0]
-
-        # Obtener parámetros y limpiar vacíos
-        raw_params = config.get("params", "")
-        parameters = [p for p in raw_params.split(",") if p.strip() != ""]
-
-        # Rellenar con valores por defecto si faltan parámetros
-        parameters = parameters + defaults[len(parameters) :]
+        parameters = params_to_array(
+            config.get("params", ""),
+            [1, 4, 0, 1, "int", ">", 0],
+        )
 
         # Asignar parámetros con conversión si es necesario
         slave_addr = int(parameters[0])  # Entero Direccion de esclavo

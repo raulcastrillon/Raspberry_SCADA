@@ -36,7 +36,7 @@ config_txt = load_config()
 ports_config = config_txt.get("ports", {})
 
 buzzer_pin = int(ports_config.get("buzzer_pin", 13))
-factory_modem_reset_pin = int(ports_config.get("reset_pin_15", 15))
+factory_modem_reset_pin = int(ports_config.get("factory_modem_reset_pin", 15))
 
 ##################    PIN (4)  ###########################
 # pin (4) Input on Shield #(1, 3).                       #
@@ -50,7 +50,7 @@ scl_2_io_pin_4 = int(ports_config.get("io_pin_4", 4))
 # DS18X20 - cs on Shield #(2, 3).                        #
 # sda_2 on Shield  #(3).                                 #
 ##########################################################
-sda_2_io_pin_25 = int(ports_config.get("io_pin_25", 25))
+sda_2_io_pin_25 = int(ports_config.get("sda_2_io_pin_25", 25))
 
 ##################    PIN (26)  ##########################
 # pin (26) Input on  Shield #(1).                        #
@@ -72,7 +72,7 @@ display_uart = UART(
     tx=int(ports_config.get("tx_pin_1", 14)),
     rx=int(ports_config.get("rx_pin_1", 27)),
 )
-display_reset_pin = int(ports_config.get("reset_pin_2", 2))
+display_reset_pin = int(ports_config.get("display_reset_pin", 2))
 
 ##################    UART (2)  ##########################
 # Modem Ec25 Shield #(1,2,3)                             #
@@ -84,7 +84,7 @@ modem_modbus_uart = UART(
     tx=int(ports_config.get("tx_pin_2", 33)),
     rx=int(ports_config.get("rx_pin_2", 32)),
 )
-modbus_detect_pin = int(ports_config.get("modbus_pin_i2c", 34))
+modbus_detect_pin = int(ports_config.get("modbus_detect_pin", 34))
 
 ##################    SPI (2)  ###########################
 # W550 Shield #(1,2,3)                                   #

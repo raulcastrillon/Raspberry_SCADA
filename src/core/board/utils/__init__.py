@@ -284,3 +284,11 @@ def raw_to_value_scale(value, min_input, max_input, min_scale, max_scale):
         return None
 
     return value * (max_scale - min_scale) / (max_input - min_input) + min_scale
+
+
+def params_to_array(raw_params, defaults):
+    # Obtener parámetros y limpiar vacíos
+    parameters = [p for p in raw_params.split(",") if p.strip() != ""]
+
+    # Rellenar con valores por defecto si faltan parámetros
+    return parameters + defaults[len(parameters) :]

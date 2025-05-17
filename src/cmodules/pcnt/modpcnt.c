@@ -19,7 +19,13 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
     int level_gpio_num = (n_args > 1) ? mp_obj_get_int(args[1]) : -1;
     int high           = (n_args > 2) ? mp_obj_get_int(args[2]) : 10000;
     int low            = (n_args > 3) ? mp_obj_get_int(args[3]) : -10000;
-    uint16_t filter    = (n_args > 4) ? mp_obj_get_int(args[4]) : 1000;
+    uint16_t filter_ns    = (n_args > 4) ? mp_obj_get_int(args[4]) : 1000;
+    uint16_t edge_pos_act    = (n_args > 5) ? mp_obj_get_int(args[5]) : PCNT_CHANNEL_EDGE_ACTION_INCREASE;
+    uint16_t edge_neg_act    = (n_args > 6) ? mp_obj_get_int(args[6]) : PCNT_CHANNEL_EDGE_ACTION_HOLD;
+    uint16_t level_high_act    = (n_args > 7) ? mp_obj_get_int(args[7]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
+    uint16_t level_low_act    = (n_args > 8) ? mp_obj_get_int(args[8]) : PCNT_CHANNEL_LEVEL_ACTION_INVERSE;
+    uint32_t invert_edge_input  = (n_args > 9) ? mp_obj_get_int(args[9]) : 0;
+    uint32_t invert_level_input = (n_args > 10) ? mp_obj_get_int(args[10]) : 0;
 
     pcnt_unit_config_t unit_config = {
         .high_limit = high,
@@ -34,18 +40,22 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
     pcnt_new_unit(&unit_config, &self->pcnt_unit);
 
     pcnt_glitch_filter_config_t filter_config = {
-        .max_glitch_ns = filter,
+        .max_glitch_ns = filter_ns,
     };
     pcnt_unit_set_glitch_filter(self->pcnt_unit, &filter_config);
 
     pcnt_chan_config_t chan_pin_config = {
         .edge_gpio_num = edge_gpio_num,
         .level_gpio_num = level_gpio_num,
+        .flags = {
+            .invert_edge_input = invert_edge_input,
+            .invert_level_input = invert_level_input,
+        }
     };
 
     pcnt_new_channel(self->pcnt_unit, &chan_pin_config, &self->pcnt_chan_pin);
-    pcnt_channel_set_edge_action(self->pcnt_chan_pin, PCNT_CHANNEL_EDGE_ACTION_HOLD, PCNT_CHANNEL_EDGE_ACTION_INCREASE);
-    pcnt_channel_set_level_action(self->pcnt_chan_pin, PCNT_CHANNEL_LEVEL_ACTION_KEEP, PCNT_CHANNEL_LEVEL_ACTION_INVERSE);
+    pcnt_channel_set_edge_action(self->pcnt_chan_pin, edge_pos_act, edge_neg_act);
+    pcnt_channel_set_level_action(self->pcnt_chan_pin, level_high_act, level_low_act);
 
     pcnt_unit_enable(self->pcnt_unit);
     pcnt_unit_clear_count(self->pcnt_unit);
@@ -141,6 +151,7 @@ static const mp_rom_map_elem_t pcnt_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR_EDGE_ACTION_DECREASE), MP_ROM_INT(PCNT_CHANNEL_EDGE_ACTION_DECREASE)},
     {MP_ROM_QSTR(MP_QSTR_LEVEL_ACTION_KEEP), MP_ROM_INT(PCNT_CHANNEL_LEVEL_ACTION_KEEP)},
     {MP_ROM_QSTR(MP_QSTR_LEVEL_ACTION_INVERSE), MP_ROM_INT(PCNT_CHANNEL_LEVEL_ACTION_INVERSE)},
+    {MP_ROM_QSTR(MP_QSTR_LEVEL_ACTION_HOLD), MP_ROM_INT(PCNT_CHANNEL_LEVEL_ACTION_HOLD)},
 };
 static MP_DEFINE_CONST_DICT(pcnt_module_globals, pcnt_module_globals_table);
 

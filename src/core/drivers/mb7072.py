@@ -1,3 +1,4 @@
+from core.board.utils import params_to_array
 from .ads1015 import ADS1015
 
 
@@ -18,12 +19,10 @@ class MB7072(ADS1015):
 
     async def read_async(self, channel=0, config={}):
         try:
-            defaults = [0, 10]
-            raw_params = config.get("params", "")
-            parameters = [p for p in raw_params.split(",") if p.strip() != ""]
-
-            # Rellenar con valores por defecto si faltan parámetros
-            parameters = parameters + defaults[len(parameters) :]
+            parameters = params_to_array(
+                config.get("params", ""),
+                [0, 10],
+            )
 
             # Asignar parámetros con conversión si es necesario
             height = int(parameters[0])  # altura

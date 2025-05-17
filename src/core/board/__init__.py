@@ -104,8 +104,6 @@ class Board:
                 unit="°C",
                 max_value=125,
                 min_value=-55,
-                max_samples=100,
-                io_samples=5,
                 slot=Slot.BLUETOOTH,
                 channel=1,
                 type=IoType.AI_PHYSICAL,

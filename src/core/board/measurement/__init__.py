@@ -64,11 +64,11 @@ class Measurement:
         self._io_samples = io_samples
         self._max_samples = max_samples
         self._last_value = None
+        self.type = IoType.INVALID
         self._config = {
             "slot": slot,
             "channel": channel,
             "label": label,
-            "type": type,
             "default_type": type,
             "max_value": max_value,
             "min_value": min_value,
@@ -106,7 +106,7 @@ class Measurement:
         )
 
     def _is_on_range(self, value):
-        if int(self._config.get("type")) != IoType.AI_PHYSICAL:
+        if self.type != IoType.AI_PHYSICAL:
             return True
 
         max_value = to_float(self._config.get("max_value"))
@@ -205,16 +205,19 @@ class Measurement:
     async def update(self):
         value = await self._get_read_value(config=self._config)
 
-        if self._config.get("type") != IoType.BUFFER:
+        if self.type != IoType.BUFFER:
             if self._handle_value_range(value) is None:
                 return
 
             self._handle_alarm(value)
 
-            if len(self._value_samples) >= self._io_samples:
-                self._value_samples.pop(0)
-            self._value_samples.append(value)
-            self._last_value = self.arithmetic_mean()
+            if self.type != IoType.DI_LOGIC_STATUS:
+                if len(self._value_samples) >= self._io_samples:
+                    self._value_samples.pop(0)
+                self._value_samples.append(value)
+                self._last_value = self.arithmetic_mean()
+            else:
+                self._last_value = value
         else:
             self._last_value = value
 
@@ -225,7 +228,7 @@ class Measurement:
         return (
             int(self._config.get("slot")),
             int(self._config.get("channel")),
-            int(self._config.get("type")),
+            int(self.type),
             self.median() if average else self._last_value,
         )
 
