@@ -65,9 +65,9 @@ class Shield3(Main):
         }
 
         ds18x20_pins = [
+            io_pin_26,
             scl_2_io_pin_4,
             sda_2_io_pin_25,
-            io_pin_26,
         ]
 
         # Load the configuration Analog
@@ -86,16 +86,6 @@ class Shield3(Main):
                         channel=channel,
                         type=IoType.AI_PHYSICAL,
                     ),
-                )
-
-        for channel, pin in enumerate(ds18x20_pins):
-            ds18x20 = DS18X20(pin)
-            if ds18x20.detect():
-                self.add_measurement(
-                    get_read_value=ds18x20.read_async,
-                    **temp_config,
-                    slot=Slot.TEMP,
-                    channel=channel,
                 )
 
         # SHT30
@@ -121,6 +111,18 @@ class Shield3(Main):
                     type=IoType.AI_PHYSICAL,
                 ),
             )
+
+        for channel, pin in enumerate(ds18x20_pins):
+            ds18x20 = DS18X20(pin)
+            if ds18x20.detect():
+                self.add_measurement(
+                    Measurement(
+                        get_read_value=ds18x20.read_async,
+                        **temp_config,
+                        slot=Slot.TEMP,
+                        channel=channel,
+                    ),
+                )
 
         return True
 

@@ -59,6 +59,29 @@ class Shield2(Main):
             "type": IoType.AI_PHYSICAL,
         }
 
+        # SHT30
+        sht30 = SHT30(i2c=i2c_1)
+        if sht30.detect():
+            self.add_measurement(
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=0),
+                    **temp_config,
+                    slot=Slot.RH_TEMP,
+                    channel=0,
+                ),
+            )
+            self.add_measurement(
+                Measurement(
+                    get_read_value=functools.partial(sht30.read_async, channel=1),
+                    label="%",
+                    max_value=100,
+                    min_value=0,
+                    slot=Slot.RH_TEMP,
+                    channel=1,
+                    type=IoType.AI_PHYSICAL,
+                )
+            )
+
         for channel, pin in enumerate(
             [
                 io_pin_26,
@@ -91,29 +114,6 @@ class Shield2(Main):
                             channel=channel,
                         )
                     )
-
-        # SHT30
-        sht30 = SHT30(i2c=i2c_1)
-        if sht30.detect():
-            self.add_measurement(
-                Measurement(
-                    get_read_value=functools.partial(sht30.read_async, channel=0),
-                    **temp_config,
-                    slot=Slot.RH_TEMP,
-                    channel=0,
-                ),
-            )
-            self.add_measurement(
-                Measurement(
-                    get_read_value=functools.partial(sht30.read_async, channel=1),
-                    label="%",
-                    max_value=100,
-                    min_value=0,
-                    slot=Slot.RH_TEMP,
-                    channel=1,
-                    type=IoType.AI_PHYSICAL,
-                )
-            )
 
         # Digital Input
         input = DigitalInput(io_pin_34)

@@ -60,26 +60,6 @@ class Shield1(Main):
                         )
                     )
 
-        # Load the configuration Digital Input
-        for channel, input_pin in enumerate(
-            [
-                scl_2_io_pin_4,
-                sda_2_io_pin_25,
-                io_pin_26,
-                io_pin_34,
-            ]
-        ):
-            input_io = DigitalInput(pin=input_pin)
-            self.add_measurement(
-                Measurement(
-                    get_read_value=input_io.read_async,
-                    label="DI",
-                    type=IoType.DI_LOGIC_STATUS,
-                    slot=Slot.IO_DIGITAL,
-                    channel=channel,
-                ),
-            )
-
         # SHT30
         sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
@@ -103,6 +83,26 @@ class Shield1(Main):
                     slot=Slot.RH_TEMP,
                     channel=1,
                     type=IoType.AI_PHYSICAL,
+                ),
+            )
+
+        # Load the configuration Digital Input
+        for channel, input_pin in enumerate(
+            [
+                scl_2_io_pin_4,
+                sda_2_io_pin_25,
+                io_pin_26,
+                io_pin_34,
+            ]
+        ):
+            input_io = DigitalInput(pin=input_pin)
+            self.add_measurement(
+                Measurement(
+                    get_read_value=input_io.read_async,
+                    label="DI",
+                    type=IoType.DI_LOGIC_STATUS,
+                    slot=Slot.IO_DIGITAL,
+                    channel=channel,
                 ),
             )
 
