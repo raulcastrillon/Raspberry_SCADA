@@ -1,13 +1,9 @@
 import asyncio
 
 from .task_base import TaskBase
-from core.board.measurement import IoType
 from core.drivers import MODBUS
-from core.board.config import load_config
-from core.board.utils import get_local_time
-from core.board.display import PAGE_MAIN, display
-from core.board.network import network_manager
-from core.board import Board
+from core.libs import get_local_time
+from core.board import Main, IoType, load_config, PAGE_MAIN, display, network_manager
 from core.board.pin_out import (
     i2c_1,
     modem_modbus_uart,
@@ -19,7 +15,7 @@ REPORTING_PERIOD = "reporting_period"
 
 
 class IoTask(TaskBase):
-    def __init__(self, shield: Board):
+    def __init__(self, shield: Main):
         super().__init__("io", "Read sensors and update display")
 
         if not shield:
@@ -93,14 +89,15 @@ class IoTask(TaskBase):
     async def run(self):
         await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
-        config = load_config().get(GENERAL, {})
+        config_txt = load_config()
+        general = config_txt.get("GENERAL", {})
 
         measurements = self.shield.get_measurements()
         if len(measurements) > 0:
             max_samples = max([m._max_samples for m in measurements])
         else:
             max_samples = 1
-        reporting_period = config.get(REPORTING_PERIOD) or 3600
+        reporting_period = general.get(REPORTING_PERIOD) or 3600
         self.sampling_period = float(reporting_period) / max_samples
 
         if self.sampling_period < 3:

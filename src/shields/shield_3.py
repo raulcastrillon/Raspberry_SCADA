@@ -13,9 +13,8 @@
 #######################################################################################
 
 import functools
-from core.board.measurement import IoType, Slot
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from core.board import Board, Measurement, config_txt
+from core.board import Main, Measurement, IoType, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
     i2c_2,
@@ -27,12 +26,14 @@ from core.board.pin_out import (
 )
 
 
-class Shield3(Board):
+class Shield3(Main):
     def __init__(self):
         super().__init__()
 
     async def config_async(self):
         print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
+
+        config_txt = load_config()
 
         if self.model == "modbus_master":
             modbus = modbus = MODBUS(
@@ -77,7 +78,7 @@ class Shield3(Board):
             for channel in range(0, 2):
                 self.add_measurement(
                     Measurement(
-                        get_read_value=functools.partial(self.modbus_read_async, channel=channel),
+                        get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                         label="ma",
                         max_value=20,
                         min_value=4,

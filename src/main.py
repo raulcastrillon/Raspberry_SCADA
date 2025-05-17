@@ -1,8 +1,8 @@
 import asyncio
+
 from core.tasks import IoTask, TaskMqtt, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
-from core.board.config import load_config
-from core.board.display import display, PAGE_MAIN
+from core.board import display, PAGE_MAIN, load_config
 
 
 mqtt_worker: TaskMqtt | None = None
@@ -42,7 +42,9 @@ async def on_finish_update_process():
 
 
 async def main():
-    general = load_config().get("general", {})
+    config_txt = load_config()
+    general = config_txt.get("general", {})
+
     mode = general.get("mode")
     config_model = general.get("model")
     display_num_vars = general.get("display_num_vars")

@@ -1,12 +1,11 @@
 import asyncio
 import json
-import network
 import random
+import network
 
-from core.board.utils import validate_dict
-from core.libs.httpserver import HttpServer
-from core.board.display import PAGE_NETWORK, display
-from core.board.config import update_config, get_root_path, load_config
+
+from core.libs import HttpServer, validate_dict
+from core.board import display, PAGE_NETWORK, update_config, get_root_path, load_config
 
 networks = list()
 server = HttpServer(static_path=f"{get_root_path()}www")
@@ -34,9 +33,13 @@ def random_cookie():
 
 @server.post("/api/user")
 async def user(request):
-    config = load_config()
+    config_txt = load_config()
+
+    user = config_txt["general"].get("user")
+    password = config_txt["general"].get("password")
     data = json.loads(request["body"])
-    if data["user"] == config["general"].get("user") and data["password"] == config["general"].get("password"):
+
+    if data["user"] == user and data["password"] == password:
         random_value = random_cookie()
         update_config("general", "session", random_value)
         cookie = server.create_cookie("session", random_value)
@@ -52,40 +55,42 @@ async def wifi_scan(_):
 
 @server.get("/api/config")
 async def get_config(request):
-    config = load_config()
+    config_txt = load_config()
+
     session = request["cookies"].get("session", None)
-    if session is None or session != config["general"].get("session"):
+
+    if session is None or session != config_txt["general"].get("session"):
         await server.send_response({"detail": "Invalid credentials"}, 401)
         return
 
     records = []
-    for key in sorted(config):
+    for key in sorted(config_txt):
         if key.startswith("record_"):
-            records.append(config[key])
+            records.append(config_txt[key])
 
     records = sorted(records, key=lambda x: x["channel"])
 
     data = {
-        "ssid": config["wifi"].get("ssid", ""),
-        "password": config["wifi"].get("password", ""),
-        "dns": config["general"].get("dns", ""),
-        "gateway": config["general"].get("gateway", ""),
-        "apn": config["lte_ppp"].get("apn", ""),
-        "apn_user": config["lte_ppp"].get("user", ""),
-        "apn_password": config["lte_ppp"].get("password", ""),
-        "model": config["general"].get("model", "rh_temp"),
-        "modbus_registers": int(config["general"].get("modbus_registers", 1)),
-        "addr_modbus": int(config["general"].get("addr_modbus", 1)),
-        "bluetooth": bool(config["general"].get("bluetooth", False)),
-        "bluetooth_serials": config["general"].get("bluetooth_serials", ""),
-        "time_zone": config["general"].get("time_zone"),
-        "reporting_period": int(config["general"].get("reporting_period", 3600)),
-        "device_name": config["general"].get("device_name", ""),
-        "api_key": config["general"].get("api_key", ""),
-        "dhcp": bool(config["general"].get("dhcp", True)),
-        "mac": config["general"].get("mac", ""),
-        "local_ip": config["general"].get("local_ip", ""),
-        "mask": config["general"].get("mask", ""),
+        "ssid": config_txt["wifi"].get("ssid", ""),
+        "password": config_txt["wifi"].get("password", ""),
+        "dns": config_txt["general"].get("dns", ""),
+        "gateway": config_txt["general"].get("gateway", ""),
+        "apn": config_txt["lte_ppp"].get("apn", ""),
+        "apn_user": config_txt["lte_ppp"].get("user", ""),
+        "apn_password": config_txt["lte_ppp"].get("password", ""),
+        "model": config_txt["general"].get("model", "rh_temp"),
+        "modbus_registers": int(config_txt["general"].get("modbus_registers", 1)),
+        "addr_modbus": int(config_txt["general"].get("addr_modbus", 1)),
+        "bluetooth": bool(config_txt["general"].get("bluetooth", False)),
+        "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
+        "time_zone": config_txt["general"].get("time_zone"),
+        "reporting_period": int(config_txt["general"].get("reporting_period", 3600)),
+        "device_name": config_txt["general"].get("device_name", ""),
+        "api_key": config_txt["general"].get("api_key", ""),
+        "dhcp": bool(config_txt["general"].get("dhcp", True)),
+        "mac": config_txt["general"].get("mac", ""),
+        "local_ip": config_txt["general"].get("local_ip", ""),
+        "mask": config_txt["general"].get("mask", ""),
         "records": records,
     }
     return data
@@ -93,9 +98,9 @@ async def get_config(request):
 
 @server.post("/api/config")
 async def post_config(request):
-    config = load_config()
+    config_txt = load_config()
     session = request["cookies"].get("session", None)
-    if session is None or session != config["general"].get("session"):
+    if session is None or session != config_txt["general"].get("session"):
         return {"detail": "Invalid credentials"}, 400
 
     data = json.loads(request["body"])
@@ -132,41 +137,41 @@ async def post_config(request):
         return {"detail": info}, 400
 
     # keys y valores seguros
-    config["wifi"]["ssid"] = data["ssid"]
-    config["wifi"]["password"] = data["password"]
+    config_txt["wifi"]["ssid"] = data["ssid"]
+    config_txt["wifi"]["password"] = data["password"]
 
     # lte_ppp
-    config["lte_ppp"]["apn"] = data["apn"]
-    config["lte_ppp"]["user"] = data["apn_user"]
-    config["lte_ppp"]["password"] = data["apn_password"]
+    config_txt["lte_ppp"]["apn"] = data["apn"]
+    config_txt["lte_ppp"]["user"] = data["apn_user"]
+    config_txt["lte_ppp"]["password"] = data["apn_password"]
 
     # dhcp
-    config["general"]["dhcp"] = data["dhcp"]
-    config["general"]["local_ip"] = data["local_ip"]
-    config["general"]["mask"] = data["mask"]
-    config["general"]["gateway"] = data["gateway"]
-    config["general"]["dns"] = data["dns"]
+    config_txt["general"]["dhcp"] = data["dhcp"]
+    config_txt["general"]["local_ip"] = data["local_ip"]
+    config_txt["general"]["mask"] = data["mask"]
+    config_txt["general"]["gateway"] = data["gateway"]
+    config_txt["general"]["dns"] = data["dns"]
 
-    config["general"]["time_zone"] = data["time_zone"]
-    config["general"]["device_name"] = data["device_name"]
-    config["general"]["api_key"] = data["api_key"]
-    config["general"]["reporting_period"] = data["reporting_period"]
-    config["general"]["addr_modbus"] = data["addr_modbus"]
-    config["general"]["modbus_registers"] = data["modbus_registers"]
-    config["general"]["bluetooth"] = data["bluetooth"]
-    config["general"]["bluetooth_serials"] = data["bluetooth_serials"]
+    config_txt["general"]["time_zone"] = data["time_zone"]
+    config_txt["general"]["device_name"] = data["device_name"]
+    config_txt["general"]["api_key"] = data["api_key"]
+    config_txt["general"]["reporting_period"] = data["reporting_period"]
+    config_txt["general"]["addr_modbus"] = data["addr_modbus"]
+    config_txt["general"]["modbus_registers"] = data["modbus_registers"]
+    config_txt["general"]["bluetooth"] = data["bluetooth"]
+    config_txt["general"]["bluetooth_serials"] = data["bluetooth_serials"]
 
-    if config["general"]["model"] == data["model"]:
+    if config_txt["general"]["model"] == data["model"]:
         if "records" in data:
             for record in data["records"]:
-                config[f"record_{record['slot']}_{record['channel']}"] = record
+                config_txt[f"record_{record['slot']}_{record['channel']}"] = record
     else:
-        config["general"]["model"] = data["model"]
-        for key in sorted(config):
+        config_txt["general"]["model"] = data["model"]
+        for key in sorted(config_txt):
             if key.startswith("record_"):
-                del config[key]
+                del config_txt[key]
 
-    update_config(config)
+    update_config(config_txt)
     return {"success": True}
 
 
@@ -243,8 +248,8 @@ async def start_access_point():
     await asyncio.sleep(1)
     access_point()
 
-    config = load_config()
-    password = config["general"].get("password", None)
+    config_txt = load_config()
+    password = config_txt["general"].get("password", None)
     if password is None:
         password = mac.lower()[-5:]
         update_config("general", "password", password)

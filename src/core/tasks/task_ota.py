@@ -3,8 +3,7 @@ import ota.update
 import ota.status
 
 from .task_base import TaskBase
-from core.board.config import load_config, update_config
-from core.board.display import display
+from core.board import display, load_config, update_config
 
 
 class OtaTask(TaskBase):

@@ -1,9 +1,9 @@
 import asyncio
 import network
 from network import PHY_W5500
-from .quectel import QuectelEC25
-from core.board import config_txt
-from core.board.utils import update_ntp_time
+from .config import load_config
+from core.drivers import QuectelEC25
+from core.libs import update_ntp_time
 from core.board.pin_out import (
     spi_2,
     w550_reset_pin,
@@ -47,6 +47,7 @@ class _NetworkManager:
             self.wifi = None
 
         try:
+            config_txt = load_config()
             lte = config_txt.get("lte_ppp")
             self.lte = QuectelEC25(
                 {
@@ -144,12 +145,13 @@ class _NetworkManager:
 
     async def connect_wifi(self):
         try:
-            config = config_txt.get("wifi", {})
+            config_txt = load_config()
+            wifi_config = config_txt.get("wifi", {})
             self.wifi.active(False)
             await asyncio.sleep(1)
             self.wifi.active(True)
-            self.ssid = config.get("ssid")
-            self.wifi.connect(config.get("ssid"), config.get("password"))
+            self.ssid = wifi_config.get("ssid")
+            self.wifi.connect(wifi_config.get("ssid"), wifi_config.get("password"))
             print("Wifi conectando")
             for _ in range(5):
                 if self.wifi.isconnected():

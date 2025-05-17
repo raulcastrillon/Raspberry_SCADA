@@ -6,9 +6,7 @@ from time import time
 from umqtt.robust import MQTTClient
 
 from .task_base import TaskBase
-from core.board.config import load_config, update_config
-from core.board.display import display, BTN_SEND_DATA
-from core.board import Board
+from core.board import display, BTN_SEND_DATA, load_config, update_config, Main
 
 GENERAL = "general"
 API_KEY = "api_key"
@@ -46,7 +44,7 @@ class RealtimeData:
 
 
 class TaskMqtt(TaskBase):
-    def __init__(self, shield: Board | None = None):
+    def __init__(self, shield: Main | None = None):
         super().__init__("TaskMqtt", "Handle MQTT connection")
         self.shield = shield
         self.mqttc = None
@@ -62,16 +60,16 @@ class TaskMqtt(TaskBase):
         self.last_realtime_send = None
 
     async def _setup_mqtt_(self):
-        config = load_config()
-        api_key = config.get(GENERAL, {}).get(API_KEY, "")
-        mqtt_config = config.get(MQTT, {})
+        config_txt = load_config()
+        api_key = config_txt.get(GENERAL, {}).get(API_KEY, "")
+        mqtt_config = config_txt.get(MQTT, {})
         server = mqtt_config.get(SERVER)  # Change to suit
         client_id = mqtt_config.get(CLIENT_ID, f"esp32-{api_key}")
         mqtt_port = int(mqtt_config.get(PORT, 8883))
         user = mqtt_config.get(USER, "fracttal")
         password = mqtt_config.get(PASSWORD, "fracttal")
 
-        self.reporting_period = int(config.get(GENERAL, {}).get(REPORTING_PERIOD, 3600))
+        self.reporting_period = int(config_txt.get(GENERAL, {}).get(REPORTING_PERIOD, 3600))
 
         self.realtime_topic = f"{mqtt_config.get(REAL_TIME_TOPIC, 'realtime')}/{api_key}"
         self.report_topic = f"{mqtt_config.get(REPORT_TOPIC, 'report')}/{api_key}"
@@ -117,10 +115,11 @@ class TaskMqtt(TaskBase):
             self.last_realtime_send = current_time
 
     async def _setup_credentials_(self):
-        config = load_config().get(MQTT, {})
+        config_txt = load_config()
+        mqtt_config = config_txt.get(MQTT, {})
         uuid = None
 
-        while USER not in config or PASSWORD not in config:
+        while USER not in mqtt_config or PASSWORD not in mqtt_config:
             from core.board.network import network_manager as network
             import requests
 
@@ -129,11 +128,11 @@ class TaskMqtt(TaskBase):
             if not network.isconnected():
                 continue
 
-            base_url = f"https://{config.get(CREDENTIAL_SERVER, '')}"
+            base_url = f"https://{mqtt_config.get(CREDENTIAL_SERVER, '')}"
 
             # Get UUID
             if not uuid:
-                uuid_response = requests.get(f"{base_url}{config.get(UUID_API, '')}")
+                uuid_response = requests.get(f"{base_url}{mqtt_config.get(UUID_API, '')}")
                 if uuid_response.status_code != 200:
                     print("Failed to get UUID")
                     continue
@@ -141,7 +140,7 @@ class TaskMqtt(TaskBase):
                 uuid = uuid_response.json().get("uuid")
 
             # Get credentials using UUID
-            cred_response = requests.get(f"{base_url}{config.get(CREDENTIALS_API, '')}", json={"uuid": uuid})
+            cred_response = requests.get(f"{base_url}{mqtt_config.get(CREDENTIALS_API, '')}", json={"uuid": uuid})
 
             if cred_response.status_code == 200:
                 creds = cred_response.json()
@@ -191,7 +190,9 @@ class TaskMqtt(TaskBase):
             print("Error parsing json", e)
 
     def connect_mqtt(self):
-        api_key = load_config().get(GENERAL, {}).get(API_KEY, "")
+        config_txt = load_config()
+        general = config_txt.get(GENERAL, {})
+        api_key = general.get(API_KEY, "")
         self.mqttc.connect()
         print("mqtt connected")
         self.mqttc.subscribe(self.sub_topic)

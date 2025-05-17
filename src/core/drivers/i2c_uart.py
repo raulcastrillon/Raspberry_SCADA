@@ -1,4 +1,3 @@
-from machine import Pin, I2C
 from sc16is752 import SC16IS752
 
 

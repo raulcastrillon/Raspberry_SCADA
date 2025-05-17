@@ -1,6 +1,6 @@
 import asyncio
 from machine import Pin
-from core.board.command import Command
+from core.libs import Command
 
 
 class QuectelEC25(Command):

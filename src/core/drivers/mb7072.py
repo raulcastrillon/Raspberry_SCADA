@@ -1,5 +1,5 @@
-from core.board.utils import params_to_array
 from .ads1015 import ADS1015
+from core.libs import params_to_array
 
 
 class MB7072(ADS1015):

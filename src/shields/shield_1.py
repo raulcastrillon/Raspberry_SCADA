@@ -10,9 +10,8 @@
 
 
 import functools
-from core.board import Board, Measurement
-from core.board.measurement import IoType, Slot
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
+from core.board import Main, Measurement, IoType, Slot
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,
@@ -22,7 +21,7 @@ from core.board.pin_out import (
 )
 
 
-class Shield1(Board):
+class Shield1(Main):
     def __init__(self):
         super().__init__()
 

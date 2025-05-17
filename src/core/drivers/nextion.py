@@ -1,7 +1,8 @@
 import time
 import io
-from core.board.command import Command
 from machine import Pin
+from core.libs import Command
+
 
 
 class Nextion(Command):

@@ -1,11 +1,11 @@
 import struct
-from core.board.utils import params_to_array
+
 from machine import Pin
 from umodbus.serial import Serial
 from umodbus.modbus import Modbus
 
-from core.drivers.i2c_uart import I2CUart
-
+from .i2c_uart import I2CUart
+from core.libs import params_to_array
 
 class ModbusRTUMaster(Serial):
     def __init__(

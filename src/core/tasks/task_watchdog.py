@@ -3,9 +3,9 @@ import time
 from machine import Pin, Timer, reset as main_reset
 import ota.rollback
 
-from core.board.config import update_config
-from core.tasks import TaskBase
-from core.board.display import (
+from core.board import update_config
+from .task_base import TaskBase
+from core.board import (
     display,
     PAGE_EVENT_CONFIG,
     PAGE_MAIN,

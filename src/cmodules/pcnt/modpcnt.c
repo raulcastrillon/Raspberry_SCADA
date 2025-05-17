@@ -23,7 +23,7 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
     uint16_t edge_pos_act    = (n_args > 5) ? mp_obj_get_int(args[5]) : PCNT_CHANNEL_EDGE_ACTION_INCREASE;
     uint16_t edge_neg_act    = (n_args > 6) ? mp_obj_get_int(args[6]) : PCNT_CHANNEL_EDGE_ACTION_HOLD;
     uint16_t level_high_act    = (n_args > 7) ? mp_obj_get_int(args[7]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
-    uint16_t level_low_act    = (n_args > 8) ? mp_obj_get_int(args[8]) : PCNT_CHANNEL_LEVEL_ACTION_INVERSE;
+    uint16_t level_low_act    = (n_args > 8) ? mp_obj_get_int(args[8]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
     uint32_t invert_edge_input  = (n_args > 9) ? mp_obj_get_int(args[9]) : 0;
     uint32_t invert_level_input = (n_args > 10) ? mp_obj_get_int(args[10]) : 0;
 

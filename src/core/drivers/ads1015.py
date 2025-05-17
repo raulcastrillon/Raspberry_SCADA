@@ -1,6 +1,6 @@
 import time
 from ads1x15 import ADS1015 as ADS1015Base
-from core.board.utils import raw_to_value_scale, to_float
+from core.libs import raw_to_value_scale, to_float
 
 
 class ADS1015(ADS1015Base):

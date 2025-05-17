@@ -1,5 +1,5 @@
-from .nextion import Nextion
-from core.board.pin_out import display_uart, display_reset_pin
+from .pin_out import display_uart, display_reset_pin
+from core.drivers import Nextion
 
 # botones
 BTN_FACTORY_HARD = "k"

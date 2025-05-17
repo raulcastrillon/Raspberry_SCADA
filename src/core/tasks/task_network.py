@@ -1,7 +1,6 @@
 import asyncio
 
-from core.board.display import PAGE_NETWORK, display
-from core.board.network import network_manager
+from core.board import network_manager, PAGE_NETWORK, display
 
 
 def update_display():

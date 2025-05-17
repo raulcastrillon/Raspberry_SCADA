@@ -28,7 +28,7 @@
 #      	                                                                                  #
 ###########################################################################################
 from machine import UART, SPI, Pin, I2C
-from core.board.config import load_config
+from core.board import load_config
 
 config_txt = load_config()
 

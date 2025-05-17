@@ -1,8 +1,8 @@
 import time
 from typing import Callable
 
-from core.board.config import load_config, update_config
-from core.board.utils import to_float
+from .config import load_config, update_config
+from core.libs import to_float
 
 
 class IoType:
@@ -87,8 +87,8 @@ class Measurement:
             self.save_config(slot, channel, self._config)
 
     def _get_config(self, slot, channel, default_config={}):
-        config = load_config()
-        record = config.get(f"record_{slot}_{channel}")
+        config_txt = load_config()
+        record = config_txt.get(f"record_{slot}_{channel}")
         if record is None:
             self.save_config(slot, channel, default_config)
             record = default_config

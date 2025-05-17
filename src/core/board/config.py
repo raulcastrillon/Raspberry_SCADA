@@ -1,3 +1,5 @@
+__cache__ = None
+
 CONFIG = "config.txt"
 
 
@@ -7,6 +9,7 @@ def get_root_path():
 
 
 def write_config(config):
+    global __cache__
     try:
         with open(f"{get_root_path()}{CONFIG}", "w") as f:
             for f_section, values in config.items():
@@ -16,14 +19,20 @@ def write_config(config):
                     # Escribir cada clave=valor
                     f.write(f"{f_key} = {f_value}\n")
                 f.write("\n")  # Línea en blanco entre secciones
+
+        __cache__ = config
     except Exception as e:
         print("Error guardando la configuración:", e)
 
 
 # Leer archivo de configuración con secciones
-def load_config():
+def load_config(from_cache=True):
+    global __cache__
     config = {}
     current_section = None
+
+    if from_cache and __cache__:
+        return __cache__
 
     try:
         with open(f"{get_root_path()}{CONFIG}", "r") as f:
@@ -58,12 +67,15 @@ def load_config():
                         config[current_section][key] = value
                 else:
                     raise ValueError(f"Formato inválido en línea: {line}")
+        __cache__ = config
         return config
     except Exception as e:
         print("Error leyendo el archivo de configuración:", e)
         from .default_config import default_config
 
+        print("Defaults values")
         write_config(default_config)
+        __cache__ = default_config
         return default_config
 
 
