@@ -34,7 +34,7 @@ class Main:
         self.model = model
 
     def add_measurement(self, mesurement: Measurement):
-        mesurement.set_config("position", len(self.measurements))
+        mesurement.set_config("default_position", len(self.measurements))
         self.measurements.append(mesurement)
 
     def get_measurements(self) -> list[Measurement]:

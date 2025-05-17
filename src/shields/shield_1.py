@@ -87,7 +87,7 @@ class Shield1(Main):
             )
 
         # Load the configuration Digital Input
-        for channel, input_pin in enumerate(
+        for channel, num_pin in enumerate(
             [
                 scl_2_io_pin_4,
                 sda_2_io_pin_25,
@@ -95,10 +95,10 @@ class Shield1(Main):
                 io_pin_34,
             ]
         ):
-            input_io = DigitalInput(pin=input_pin)
+            pin = DigitalInput(num_pin)
             self.add_measurement(
                 Measurement(
-                    get_read_value=input_io.read_async,
+                    get_read_value=pin.read_async,
                     label="DI",
                     type=IoType.DI_LOGIC_STATUS,
                     slot=Slot.IO_DIGITAL,

@@ -51,7 +51,9 @@ class Measurement:
         max_scale=1,
         params="",
         error_timeout_ms=5000,
+        index=None,
     ):
+        self._index = index
         self._get_read_value = get_read_value
         self._error_timeout_ms = error_timeout_ms
         self._last_error_time_ms = time.ticks_ms()
@@ -84,6 +86,9 @@ class Measurement:
         self._config = self._get_config(slot, channel, default_config=self._config)
         if self._config.get("default_type") is None:
             self._config["default_type"] = type
+            self.save_config(slot, channel, self._config)
+        if self._config.get("position") is None:
+            self._config["position"] = self._config.get("default_position")
             self.save_config(slot, channel, self._config)
 
     def _get_config(self, slot, channel, default_config={}):
