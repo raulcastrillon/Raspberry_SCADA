@@ -21,20 +21,19 @@ class MB7072(ADS1015):
         try:
             parameters = params_to_array(
                 config.get("params", ""),
-                [0, 10],
+                [0, 0],
             )
 
             # Asignar parámetros con conversión si es necesario
-            height = int(parameters[0])  # altura
-            area = int(parameters[1])  # area
+            height_empty_tank = int(parameters[0])  # altura
+            area_tank = int(parameters[1])  # area
 
             distance = await super().read_async(channel=0, config=config)
+            level = self.calculate_level(distance, area=area_tank, height=height_empty_tank)
+            volume = level * area_tank if area_tank > 0 else 0
+            percentage = self.calculate_percentage(level, height=height_empty_tank)
+            variables = (level, volume, percentage)
 
-            level = self.calculate_level(distance, area=area, height=height)
-            volume = level * area if area > 0 else 0
-            percentage = self.calculate_percentage(level, height=height)
-            variables = (volume, level, percentage)
-            print("MB7072 read_async variables: ", variables)
             return variables[channel]
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
