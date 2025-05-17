@@ -61,9 +61,9 @@ class Shield2(Main):
 
         for channel, pin in enumerate(
             [
+                io_pin_26,
                 scl_2_io_pin_4,
                 sda_2_io_pin_25,
-                io_pin_26,
             ]
         ):
             temp = MAX31865(

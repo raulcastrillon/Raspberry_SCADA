@@ -92,9 +92,8 @@ modbus_detect_pin = int(ports_config.get("modbus_detect_pin", 34))
 ##########################################################
 spi_2 = SPI(
     int(ports_config.get("spi_num_2", 2)),
-    baudrate=2000000,
-    polarity=0,
-    phase=0,
+    baudrate=5000000,
+    phase=1,
     sck=Pin(int(ports_config.get("sck_pin_2", 18))),
     mosi=Pin(int(ports_config.get("mosi_pin_2", 23))),
     miso=Pin(int(ports_config.get("miso_pin_2", 19))),
