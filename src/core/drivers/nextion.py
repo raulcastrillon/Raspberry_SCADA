@@ -28,7 +28,7 @@ class Nextion(Command):
         self.baudrate = baudrate
         self.reset_pin = Pin(reset_pin, Pin.OUT)
         self.reset()
-        display_timer = display_timer
+        self.display_timer = display_timer
         self.start_timer()
 
     def reset(self):
@@ -43,11 +43,11 @@ class Nextion(Command):
             mode=Timer.PERIODIC,
             callback=self.read_event,
         )
-        print("✅ Timer iniciado")
+        print("✅ Timer iniciado Display")
 
     def stop_timer(self):
         self.display_timer.deinit()
-        print("🛑 Timer detenido")
+        print("🛑 Timer detenido Display")
 
     def _text_to_ascii(self, text):
         return bytes([ord(char) for char in text])
@@ -58,7 +58,7 @@ class Nextion(Command):
         self._write_raw(self._text_to_ascii(data))
         self._write_raw(b"\xff\xff\xff")
 
-    def read_event(self):
+    def read_event(self, _):
         if self.upgrading:
             return
 

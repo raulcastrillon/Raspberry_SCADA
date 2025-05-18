@@ -97,9 +97,6 @@ class Measurement:
             if self._config.get("default_type") is None:
                 self._config["default_type"] = type
                 self.save_config(slot, channel, self._config)
-            if self._config.get("position") is None:
-                self._config["position"] = self._config.get("default_position")
-                self.save_config(slot, channel, self._config)
 
     def save_config(self, slot, channel, config):
         update_config(f"record_{slot}_{channel}", config)

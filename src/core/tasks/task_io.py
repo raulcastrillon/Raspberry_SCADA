@@ -1,4 +1,6 @@
 import asyncio
+
+from core.libs.utils import to_int
 from .task_base import TaskBase
 from core.drivers import MODBUS
 from core.libs import get_local_time
@@ -72,7 +74,7 @@ class IoTask(TaskBase):
             if measure.get_value() is None:
                 continue
 
-            position = measure.get_config("position")
+            position = to_int(measure.get_config("position") or measure.get_config("default_position"))
             label = measure.get_config("label")
             if measure.type == IoType.DI_LOGIC_STATUS:
                 value = f"{int(measure.get_value())}" if measure.type != IoType.INVALID else "---"

@@ -43,6 +43,7 @@ class TaskWatchDog(TaskBase):
 
             print("Restaurando parámetros de fábrica...")
             update_config(default_config)
+            time.sleep(2)
             display.reset()
         else:
             update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración

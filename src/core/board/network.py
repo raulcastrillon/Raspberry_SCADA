@@ -80,11 +80,12 @@ class _NetworkManager:
         return None
 
     def get_mac(self):
-        connection_mac = mac.split(":")
         if self.wifi and self.wifi.isconnected():
             connection_mac = self.wifi.config("mac")
         elif self.ethernet and self.ethernet.isconnected():
             connection_mac = self.ethernet.config("mac")
+        else:
+            return mac
         return ":".join("%02x" % b for b in connection_mac)
 
     def get_gateway(self):

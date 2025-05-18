@@ -67,7 +67,10 @@ async def get_config(request):
         if key.startswith("record_"):
             records.append(config_txt[key])
 
-    records = sorted(records, key=lambda x: x["channel"])
+    records = sorted(
+        records,
+        key=lambda x: int(x.get("position") or x.get("default_position") or records.index(x)),
+    )
 
     data = {
         "ssid": config_txt["wifi"].get("ssid", ""),
