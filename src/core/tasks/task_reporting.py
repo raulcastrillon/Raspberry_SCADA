@@ -1,14 +1,16 @@
 import asyncio
 import functools
-import json
 import os
 import time
-from core.libs.utils import to_int
+
+from core.libs.rtc import is_timed_out
 import machine
 
-from core.libs import get_utc_json
+
 from .task_base import TaskBase
 from core.board import Main, display, load_config
+from core.libs import get_utc_json
+from core.libs.utils import to_int
 from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import publish
 from core.board.pin_out import mac
@@ -23,7 +25,7 @@ class TaskReporting(TaskBase):
         config_txt = load_config()
 
         general = config_txt.get("general", {})
-        self.reporting_period = to_int(general.get("reporting_period", 60)) * 1000
+        self.reporting_period_ms = to_int(general.get("reporting_period"), 3600) * 1000
         self.last_reporting_time_ms = 0
 
     def send_data(self, average=False, event=128):
@@ -42,7 +44,7 @@ class TaskReporting(TaskBase):
             self.last_reporting_time_ms = time.ticks_ms()
 
     def check_periodic_data(self):
-        if time.ticks_diff(time.ticks_ms(), self.last_reporting_time_ms) > self.reporting_period:
+        if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
             self.send_data(average=True)
 
     async def run(self):

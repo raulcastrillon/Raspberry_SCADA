@@ -3,9 +3,10 @@
   align-items: center;
   width: 300px;
   gap: 8px;
-  margin: 5px 0;
+  margin: 0;
   font-size: 14px;
   color: #333;
+  padding-bottom: 8px;
 }
 
 .checkbox-group input[type="checkbox"] {

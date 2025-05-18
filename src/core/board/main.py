@@ -1,17 +1,19 @@
 import functools
 import time
 
+
 from .config import load_config
 from .measurement import IoType, Slot, Measurement
+from .pin_out import buzzer
 from core.drivers import WS300Reader, scan_for_device
-from core.board.pin_out import buzzer
+from core.libs.rtc import is_timed_out
 
-config_txt = load_config()
 
-general_config = config_txt.get("general", {})
-bluetooth_serials = []
-if general_config["bluetooth"]:
-    bluetooth_serials = general_config["bluetooth_serials"].split(",")
+class ShieldType:
+    Shield1 = "shield_1"
+    Shield2 = "shield_2"
+    Shield3 = "shield_3"
+    ShieldDummy = "dummy"
 
 
 class Main:
@@ -24,14 +26,17 @@ class Main:
         self.wait_for_bluetooth = False
         self.bluetooth_connected = {}
         self.spi = None
-        self.model = None
-        timeout_sec = general_config.get("timeout_scan", 30)
+        config_txt = load_config()
+        general = config_txt.get("general")
+
+        timeout_sec = general.get("timeout_scan", 30)
+        self.bluetooth_serials = []
+        if general["bluetooth"]:
+            self.bluetooth_serials = general["bluetooth_serials"].split(",")
+
         self.last_scan_time = 0
         self.timeout_ms = int(timeout_sec) * 1000
         self.last_buzz_time_ms = 0
-
-    def set_model(self, model):
-        self.model = model
 
     def add_measurement(self, mesurement: Measurement):
         mesurement.set_config("default_position", len(self.measurements))
@@ -56,9 +61,8 @@ class Main:
     async def read_async(self) -> list[Measurement]:
         alarm = False
 
-        if (
-            len(bluetooth_serials) > len(self.bluetooth_connected)
-            and time.ticks_diff(time.ticks_ms(), self.last_scan_time) > self.timeout_ms
+        if len(self.bluetooth_serials) > len(self.bluetooth_connected) and is_timed_out(
+            self.last_scan_time, self.timeout_ms
         ):
             print("🔍 Buscando dispositivos Bluetooth...")
             await self.bluetooth_connect()
@@ -68,7 +72,7 @@ class Main:
             if measurement.is_on_alarm():
                 alarm = True
 
-        if alarm and time.ticks_diff(time.ticks_ms(), self.last_buzz_time_ms) > 20000:
+        if alarm and is_timed_out(self.last_buzz_time_ms, 20000):
             self.last_buzz_time_ms = time.ticks_ms()
             buzzer.on()
             time.sleep(0.1)
@@ -85,7 +89,7 @@ class Main:
             self.wait_for_bluetooth = True
             self.last_scan_time = time.ticks_ms()
             # Buscar y conectar al dispositivo
-            device, serial = await scan_for_device(serials=bluetooth_serials)
+            device, serial = await scan_for_device(serials=self.bluetooth_serials)
             if not device:
                 self.wait_for_bluetooth = False
                 return

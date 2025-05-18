@@ -1,4 +1,4 @@
-from .main import Main
+from .main import Main, ShieldType
 from .config import get_root_path, write_config, load_config, update_config
 from .default_config import default_config
 from .measurement import IoType, AlarmStatus, Slot, Measurement
@@ -17,6 +17,7 @@ from .display import (
 
 __all__ = [
     "Main",
+    "ShieldType",
     "get_root_path",
     "write_config",
     "load_config",

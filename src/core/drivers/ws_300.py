@@ -4,6 +4,7 @@ import time
 import struct
 import bluetooth
 import aioble
+from core.libs.rtc import is_timed_out
 
 # UUIDs por el Excel
 _PARAM_UUID = bluetooth.UUID("90829500-5B49-42CB-9683-3A68B834786F")
@@ -204,7 +205,7 @@ class WS300Reader:
 
     async def start_reading(self):
         # Iniciar lectura
-        if time.ticks_diff(time.ticks_ms(), self.last_read_rate) > self.local_read_rate:
+        if is_timed_out(self.last_read_rate, self.local_read_rate):
             print("!! Take an on demand reading...!!")
             self.last_read_rate = time.ticks_ms()
             service_status = await self.conn.service(_STATUS_UUID)

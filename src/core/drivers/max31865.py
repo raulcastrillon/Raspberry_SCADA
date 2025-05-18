@@ -69,18 +69,13 @@ class MAX31865:
         Detects if the MAX31865 is connected and returns True if it is.
         """
         try:
-            self.cs.value(0)
-            self.spi.write(bytearray([_MAX31865_FAULT_STATUS_REG]))
-            fault = self.spi.read(1)
-            detect = fault[0] != 0xFF
-            if detect:
+            temp = self.temperature
+            if temp > -200 and temp < 450:
                 print("MAX31865 detected")
-            return detect
-        except Exception as e:
-            raise OSError(f"MAX31865: SPI Error: {e}")
-        finally:
-            self.cs.value(1)
-            time.sleep(0.01)
+                return True
+            return False
+        except Exception:
+            return False
 
     def read(self, register, number_of_bytes=1):
         # registers are accessed using the 0Xh addresses for reads

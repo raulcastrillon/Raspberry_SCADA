@@ -31,20 +31,18 @@ class Shield3(Main):
         super().__init__()
 
     async def config_async(self):
-        print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
+        print(f"!! {self.__class__.__name__} !! setup sensors")
 
         config_txt = load_config()
 
-        if self.model == "modbus_master":
+        records = len([k for k in config_txt if k.startswith(f"record_{Slot.MODBUS}")])
+
+        if records > 0:
             modbus = modbus = MODBUS(
                 uart=modem_modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=modbus_detect_pin,
             )
-            records = 0
-            for key in sorted(config_txt):
-                if key.startswith(f"record_{Slot.MODBUS}"):
-                    records += 1
 
             for channel in range(0, records):
                 self.add_measurement(
@@ -65,9 +63,9 @@ class Shield3(Main):
         }
 
         ds18x20_pins = [
-            io_pin_26,
             scl_2_io_pin_4,
             sda_2_io_pin_25,
+            io_pin_26,
         ]
 
         # Load the configuration Analog

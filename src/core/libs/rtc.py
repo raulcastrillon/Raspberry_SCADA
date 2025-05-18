@@ -1,3 +1,4 @@
+import time
 import ntptime
 import requests
 from machine import RTC
@@ -246,3 +247,7 @@ def get_utc_time():
 def get_utc_json():
     utc = get_utc_time()
     return f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"
+
+
+def is_timed_out(start_time_ms, timeout_ms):
+    return time.ticks_diff(time.ticks_ms(), start_time_ms) > timeout_ms

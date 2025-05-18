@@ -7,6 +7,7 @@ import ds18x20
 class DS18X20:
     def __init__(self, data_pin, correction_coefficients=None):
         super().__init__()
+        self.num_pin = data_pin
         dat = Pin(data_pin)
         self.ds = ds18x20.DS18X20(onewire.OneWire(dat))
         self.roms = self.ds.scan()
@@ -36,13 +37,14 @@ class DS18X20:
         return round(corrected_value, 2)
 
     def detect(self):
-        self.roms = self.ds.scan()
         if self.roms:
-            print(f"DS18X20 detectado en addr: {self.roms[0]}")
-            return True
-        else:
-            print("No se detectó el DS18X20")
-            return False
+            self.ds.convert_temp()
+            temp = self.ds.read_temp(self.roms[0])
+            if temp > -55 and temp < 125:
+                print(f"DS18X20 detectado, pin: {self.num_pin}")
+                return True
+        print("No se detectó el DS18X20")
+        return False
 
     async def read_async(self, config=None):
         try:

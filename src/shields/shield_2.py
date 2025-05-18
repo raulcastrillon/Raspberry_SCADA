@@ -34,7 +34,7 @@ class Shield2(Main):
         super().__init__()
 
     async def config_async(self):
-        print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
+        print(f"!! {self.__class__.__name__} !! setup sensors")
 
         # Load the configuration Analog
         ads_i2c = ADS1015(i2c=i2c_1)
@@ -84,9 +84,9 @@ class Shield2(Main):
 
         for channel, pin in enumerate(
             [
-                io_pin_26,
                 scl_2_io_pin_4,
                 sda_2_io_pin_25,
+                io_pin_26,
             ]
         ):
             temp = MAX31865(

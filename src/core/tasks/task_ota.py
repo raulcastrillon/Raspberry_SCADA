@@ -77,6 +77,7 @@ class OtaTask(TaskBase):
                 if self.display_num_vars in tft["name"] and tft["sha"] != sha_display:
                     url_display = f"{url}/{self.display_num_vars}_variables.tft"
                     length = tft["length"]
+                    sha_display = tft["sha"]
                     break
 
         if url_display is None:
@@ -86,6 +87,7 @@ class OtaTask(TaskBase):
         print("Updating display firmware...")
         with ota.update.open_url(url_display) as file:
             await display.send_firmware(file, length)
+        update_config("ota", "sha_display", sha_display)
         print("Display firmware updated")
         ota.status.ota_reboot()
 

@@ -19,31 +19,19 @@ class ADS1015(ADS1015Base):
         """
         Detect the ADS1015 device on the I2C bus.
         """
-        self.devices = self.i2c.scan()
-        print("ADS1015 I2C devices found:", self.devices)
-        if self.addr in self.devices:
-            try:
-                # Escribir configuración válida: MUX = AIN0-GND, single-shot, 1600 SPS, etc.
-                config = bytearray([0x01, 0xC2, 0x83])  # config MSB, LSB
-                self.i2c.writeto(self.addr, config)
-
-                time.sleep(0.01)
-
-                # Leer del registro de conversión
-                self.i2c.writeto(self.addr, b"\x00")
-                result = self.i2c.readfrom(self.addr, 2)
-                raw = (result[0] << 8) | result[1]
-                if raw != 0x0000 and raw != 0xFFFF:
-                    print(f"ADS1015 found on I2C at address: {self.addr}, result: {result}")
+        try:
+            self.devices = self.i2c.scan()
+            if self.addr in self.devices:
+                # Read a value from the first channel to check if the device is responding
+                raw = self.read(rate=1, channel1=0)
+                volts = self.raw_to_v(raw)
+                if volts > -0.5 and volts < 5:
+                    print(f"ADS1015 detected at address {self.addr}")
                     return True
-                else:
-                    print("No se detectó el ADS1015")
-                    return False
-            except Exception:
-                print("No se detectó el ADS1015")
-                return False
-        else:
             print("No se detectó el ADS1015")
+            return False
+        except Exception as e:
+            print(f"Error detecting ADS1015: {e}")
             return False
 
     async def read_async(self, channel, config={}):

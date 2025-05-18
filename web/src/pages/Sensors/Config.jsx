@@ -53,14 +53,25 @@ export default function Config({
   });
 
   const handleInputChange = (index, field, value) => {
-    const newRecords = [...records];
-    newRecords[index][field] = value;
-    if (field === "slot") {
-      newRecords[index].params = "";
-      if (parseInt(value) == 1) {
-        records[index].type = 1;
-      } else {
-        records[index].type = 2;
+    let newRecords = [...records];
+    if (field === "position") {
+      // Obtener la nueva posición y limitarla al rango válido
+      let newPosition = Math.max(0, Math.min(newRecords.length - 1, value));
+      // Remover el item de su posición actual
+      const [movedItem] = newRecords.splice(index, 1);
+      // Insertar el item en la nueva posición
+      newRecords.splice(newPosition, 0, movedItem);
+      // Reasignar la propiedad position a todos los items
+      newRecords = newRecords.map((item, idx) => ({ ...item, position: idx }));
+    } else {
+      newRecords[index][field] = value;
+      if (field === "slot") {
+        newRecords[index].params = "";
+        if (parseInt(value) == 1) {
+          newRecords[index].type = 1;
+        } else {
+          newRecords[index].type = 2;
+        }
       }
     }
     setRecords(newRecords);
@@ -83,7 +94,7 @@ export default function Config({
     >
       <Stack style={{ overflow: "auto", flexGrow: 1, padding: 10 }}>
         <TextField
-          label="Driver"
+          label="Driver (Slot)"
           name="slot"
           select
           value={records[index].slot || 0}
@@ -112,6 +123,7 @@ export default function Config({
           type="text"
           label="Position"
           value={records[index].position}
+          readOnly
           onChange={(e) =>
             handleInputChange(index, "position", parseInt(e.target.value))
           }
@@ -119,7 +131,7 @@ export default function Config({
         <Label>Alarm</Label>
         <TextField
           type="number"
-          label="Time to Alarm (s)"
+          label="Time to Alarm (Sec)"
           value={records[index].alarmt}
           onChange={(e) =>
             handleInputChange(index, "alarmt", parseFloat(e.target.value))

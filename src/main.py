@@ -2,7 +2,7 @@ import asyncio
 
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
-from core.board import display, PAGE_MAIN, load_config
+from core.board import display, ShieldType, PAGE_MAIN, load_config
 
 
 reporting_worker: TaskReporting | None = None
@@ -47,23 +47,23 @@ async def main():
 
     mode = general.get("mode")
     config_model = general.get("model")
+    is_modbus_slave = bool(general.get("modbus_slave", False))
 
-    if config_model in {"4_20ma", "level"}:
-        from shields import shield_1 as model
-    elif config_model == "rh_temp":
-        from shields import shield_2 as model
-    elif config_model in {"pulse_pro", "modbus_master", "modbus_slave"}:
-        from shields import shield_3 as model
+    if ShieldType.Shield1 in config_model:
+        from shields import shield_1 as shield
+    elif ShieldType.Shield2 in config_model:
+        from shields import shield_2 as shield
+    elif ShieldType.Shield3 in config_model:
+        from shields import shield_3 as shield
     else:
-        config_model = "dummy"
-        from shields import shield_dummy as model
+        config_model = ShieldType.ShieldDummy
+        from shields import shield_dummy as shield
 
     task_list = []
-    model.set_model(config_model)
-    io_worker = IoTask(model)
-    task_list.append(io_worker.run())
+    io_worker = IoTask(shield)
+    task_list.append(io_worker.run(is_modbus_slave))
 
-    watch_dog = TaskWatchDog(model)
+    watch_dog = TaskWatchDog()
     task_list.append(watch_dog.run(mode=mode, on_start_update=on_update_event))  # Configura el evento de actualización
 
     # Crea tareas asíncronas
@@ -79,7 +79,7 @@ async def main():
 
         global reporting_worker, ota_worker
 
-        reporting_worker = TaskReporting(model)
+        reporting_worker = TaskReporting(shield)
         ota_worker = OtaTask(
             on_start_update_process=on_start_update_process,
             on_finish_update_process=on_finish_update_process,

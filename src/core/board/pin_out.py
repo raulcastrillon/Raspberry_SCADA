@@ -27,7 +27,7 @@
 #      	- Pines como TXD0/RXD0 se usan por defecto para el UART por consola.              #
 #      	                                                                                  #
 ###########################################################################################
-from machine import UART, SPI, Pin, I2C
+from machine import WDT, UART, SPI, Pin, I2C
 from .config import load_config
 import network
 
@@ -135,3 +135,5 @@ i2c_2 = I2C(
     sda=Pin(sda_2_io_pin_25),
     freq=100000,
 )
+
+wdt = WDT(timeout=1800 * 1000)  # 30 minutos

@@ -13,12 +13,9 @@ export default function Sensors({
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
   const [records, setRecords] = useState(() => {
-    return [...(formData.records || [])].sort((a, b) => {
-      if (a.slot !== b.slot) {
-        return a.slot - b.slot; // ordena por slot primero
-      }
-      return a.channel - b.channel; // si el slot es igual, ordena por channel
-    });
+    return [...(formData.records || [])].sort(
+      (a, b) => a.position - b.position
+    );
   });
 
   const handleEditRecord = async (index) => {
@@ -44,6 +41,20 @@ export default function Sensors({
     onSaveForm({ ...formData, records: newRecords });
   };
 
+  const handleMoveDown = (fromIndex, toIndex) => {
+    let newRecords = [...records];
+
+    let newPosition = Math.max(0, Math.min(newRecords.length - 1, toIndex));
+    // Remover el item de su posición actual
+    const [movedItem] = newRecords.splice(fromIndex, 1);
+    // Insertar el item en la nueva posición
+    newRecords.splice(newPosition, 0, movedItem);
+    // Reasignar la propiedad position a todos los items
+    newRecords = newRecords.map((item, idx) => ({ ...item, position: idx }));
+    setRecords(newRecords);
+    onSaveForm({ ...formData, records: newRecords });
+  };
+
   return (
     <>
       <Label>Configuration</Label>
@@ -55,7 +66,7 @@ export default function Sensors({
       <Table
         columns={[
           "Action",
-          "Driver",
+          "Driver (Slot)",
           "Channel",
           "Label",
           "Time to Alarm (s)",
@@ -67,13 +78,27 @@ export default function Sensors({
         ]}
       >
         {records.map((record, r_index) => [
-          <div style={{ display: "flex", minWidth: 120, maxWidth: 120 }}>
-            <Button label="Edit" onClick={() => handleEditRecord(r_index)} />
+          <div style={{ display: "flex", minWidth: 170, maxWidth: 170 }}>
+            <Button label="✏️" onClick={() => handleEditRecord(r_index)} />
             <Button
-              label="Delete"
+              label="X"
               onClick={() => handleDeleteRecord(r_index)}
               style={{ marginLeft: 5 }}
               variant="secondary"
+            />
+            <Button
+              label="↑"
+              onClick={() => handleMoveDown(r_index, r_index - 1)}
+              style={{ marginLeft: 8 }}
+              variant="secondary"
+              disabled={r_index === 0}
+            />
+            <Button
+              label="↓"
+              onClick={() => handleMoveDown(r_index, r_index + 1)}
+              style={{ marginLeft: 4 }}
+              variant="secondary"
+              disabled={r_index === records.length - 1}
             />
           </div>,
           SLOTS[parseInt(record.slot)],

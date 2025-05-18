@@ -1,9 +1,8 @@
 import asyncio
-
 from .task_base import TaskBase
 from core.drivers import MODBUS
 from core.libs import get_local_time
-from core.board import Main, IoType, load_config, PAGE_MAIN, display, network_manager
+from core.board import Main, IoType, PAGE_MAIN, display, network_manager
 from core.board.pin_out import (
     i2c_1,
     modem_modbus_uart,
@@ -24,10 +23,7 @@ class IoTask(TaskBase):
         self.allow_print_values = True
         self.last_print_time = 0
         self.shield = shield
-        self.print_period = 10
         self.values = {}
-        self.sampling_time = -1
-        self.sampling_period = 60
         self.modbus = None
 
     def update_display_hour():
@@ -86,26 +82,12 @@ class IoTask(TaskBase):
             self.values[f"lbl_{position}"] = label
             self.values[f"value_{position}"] = value
 
-    async def run(self):
+    async def run(self, is_modbus_slave: bool = False):
+        print("Starting IO task, configurando shield")
         await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
-        config_txt = load_config()
-        general = config_txt.get("GENERAL", {})
 
-        measurements = self.shield.get_measurements()
-        if len(measurements) > 0:
-            max_samples = max([m._max_samples for m in measurements])
-        else:
-            max_samples = 1
-        reporting_period = general.get(REPORTING_PERIOD) or 3600
-        self.sampling_period = float(reporting_period) / max_samples
-
-        if self.sampling_period < 3:
-            self.sampling_period = 3
-
-        print(f"Sampling period: {self.sampling_period}")
-
-        if self.shield.model == "modbus_slave":
+        if is_modbus_slave:
             self.modbus = MODBUS(
                 uart=modem_modbus_uart,
                 i2c=i2c_1,

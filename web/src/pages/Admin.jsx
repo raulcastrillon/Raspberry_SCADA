@@ -37,8 +37,6 @@ export default function Admin() {
         alert(`Error: ${resData.detail}`);
         setIsLoading(false);
         return;
-      } else {
-        alert("Data saved successfully");
       }
     } catch (error) {
       alert(`Error: ${error}`);

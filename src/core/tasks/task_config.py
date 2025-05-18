@@ -16,8 +16,7 @@ ip = "192.168.4.1"  # ESP32 IP address (DHCP server)
 subnet_mask = "255.255.255.0"  # Subnet mask
 gateway = "192.168.4.1"  # Default gateway
 dns_server = "192.168.4.1"  # Local DNS
-ssid = "Fracttal IoT"
-password = "12345678"
+ssid = "Fracttal"
 
 
 # Function to generate a random 15-digit cookie
@@ -80,7 +79,8 @@ async def get_config(request):
         "apn_password": config_txt["lte_ppp"].get("password", ""),
         "model": config_txt["general"].get("model", "rh_temp"),
         "modbus_registers": int(config_txt["general"].get("modbus_registers", 1)),
-        "addr_modbus": int(config_txt["general"].get("addr_modbus", 1)),
+        "modbus_slave": bool(config_txt["general"].get("modbus_slave", False)),
+        "modbus_id": int(config_txt["general"].get("modbus_id", 1)),
         "bluetooth": bool(config_txt["general"].get("bluetooth", False)),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
         "time_zone": config_txt["general"].get("time_zone"),
@@ -118,11 +118,15 @@ async def post_config(request):
         "device_name": {"type": str, "min": 0, "max": 50},
         "api_key": {"type": str, "min": 0, "max": 50},
         "bluetooth": {"type": bool},
+        "modbus_slave": {"type": bool},
         "records": {"type": list, "min": 1, "max": 120},
     }
 
     if data["bluetooth"]:
         schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+
+    if data["modbus_slave"]:
+        schema["modbus_id"] = {"type": str, "min": 1, "max": 120}
 
     if not data["dhcp"]:
         schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
@@ -156,7 +160,8 @@ async def post_config(request):
     config_txt["general"]["device_name"] = data["device_name"]
     config_txt["general"]["api_key"] = data["api_key"]
     config_txt["general"]["reporting_period"] = data["reporting_period"]
-    config_txt["general"]["addr_modbus"] = data["addr_modbus"]
+    config_txt["general"]["modbus_slave"] = data["modbus_slave"]
+    config_txt["general"]["modbus_id"] = data["modbus_id"]
     config_txt["general"]["modbus_registers"] = data["modbus_registers"]
     config_txt["general"]["bluetooth"] = data["bluetooth"]
     config_txt["general"]["bluetooth_serials"] = data["bluetooth_serials"]
@@ -210,7 +215,7 @@ def scan_wifi():
 
 
 def update_display():
-    global mac, ip, ssid
+    global ip, ssid
     display.page_network(
         mac,
         ip,
@@ -221,30 +226,7 @@ def update_display():
 
 
 def access_point():
-    global ip, subnet_mask, gateway, dns_server, ssid, password
-
-    ap = network.WLAN(network.AP_IF)
-    ap.active(True)  # Activate access point
-    ap.config(essid=ssid, password=password)  # Configure network name and password
-
-    # Apply manual configuration
-    ap.ifconfig((ip, subnet_mask, gateway, dns_server))
-
-    # Verify if AP is active
-    if ap.active():
-        print("Access point activated")
-        print(f"SSID: {ssid}")
-        print(f"Password: {password}")
-        print(f"http://{ip}")
-    else:
-        print("Error activating access point")
-
-
-async def start_access_point():
-    global mac
-    scan_wifi()
-    await asyncio.sleep(1)
-    access_point()
+    global ip, subnet_mask, gateway, dns_server, ssid
 
     config_txt = load_config()
     password = config_txt["general"].get("password", None)
@@ -253,6 +235,29 @@ async def start_access_point():
         update_config("general", "password", password)
 
     print(f"Password: {password}")
+
+    name = f"{ssid} {password}"
+    ap = network.WLAN(network.AP_IF)
+    ap.active(True)  # Activate access point
+    ap.config(essid=name, password="")
+
+    # Apply manual configuration
+    ap.ifconfig((ip, subnet_mask, gateway, dns_server))
+
+    # Verify if AP is active
+    if ap.active():
+        print("Access point activated")
+        print(f"SSID: {name}")
+        print(f"Password: {password}")
+        print(f"http://{ip}")
+    else:
+        print("Error activating access point")
+
+
+async def start_access_point():
+    scan_wifi()
+    await asyncio.sleep(1)
+    access_point()
     display.on_page(PAGE_NETWORK, update_display)
 
     await server.start()

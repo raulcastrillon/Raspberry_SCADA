@@ -18,28 +18,34 @@ export default function Device({ formData, setFormData, onSaveForm }) {
   return (
     <Stack>
       <TextField
-        label="Model"
+        label="Model Sense"
         name="model"
         select
         value={formData.model}
         onChange={handleChange}
       >
-        <option value="rh_temp">rh_temp</option>
-        <option value="4_20ma">4_20ma)</option>
-        <option value="pulse_pro">pulse_pro</option>
-        <option value="level">level</option>
-        <option value="modbus_master">modbus_master</option>
-        <option value="modbus_slave">modbus_slave</option>
-        <option value="tester">tester</option>
+        <option value="shield_1">I/O Analog</option>
+        <option value="shield_2">Temperature</option>
+        <option value="shield_3">Industrial</option>
       </TextField>
-      {formData.model == "modbus_slave" && (
-        <TextField
-          label="Slave Address"
-          type="number"
-          name="addr_modbus"
-          value={formData.addr_modbus}
-          onChange={handleChange}
-        />
+      {formData.model == "shield_3" && (
+        <>
+          <CheckboxField
+            label="Modbus Slave"
+            checked={formData.modbus_slave}
+            name="modbus_slave"
+            onChange={handleChange}
+          />
+          {formData.modbus_slave && (
+            <TextField
+              label="Modbus ID"
+              type="number"
+              name="modbus_id"
+              value={formData.modbus_id}
+              onChange={handleChange}
+            />
+          )}
+        </>
       )}
       <TextField
         label="Time zone"
@@ -63,7 +69,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         <option value="Australia/Sydney">Sydney (Australia)</option>
       </TextField>
       <TextField
-        label="Reporting period (min)"
+        label="Reporting period (Sec)"
         type="number"
         min="1"
         max="1000"

@@ -11,6 +11,7 @@ from core.board.pin_out import (
     w550_cs_pin,
     modem_modbus_uart,
     factory_modem_reset_pin,
+    mac,
 )
 
 
@@ -79,12 +80,12 @@ class _NetworkManager:
         return None
 
     def get_mac(self):
-        mac = [0, 0, 0, 0, 0, 0]
+        connection_mac = mac.split(":")
         if self.wifi and self.wifi.isconnected():
-            mac = self.wifi.config("mac")
+            connection_mac = self.wifi.config("mac")
         elif self.ethernet and self.ethernet.isconnected():
-            mac = self.ethernet.config("mac")
-        return ":".join("%02x" % b for b in mac)
+            connection_mac = self.ethernet.config("mac")
+        return ":".join("%02x" % b for b in connection_mac)
 
     def get_gateway(self):
         if self.current_interface:

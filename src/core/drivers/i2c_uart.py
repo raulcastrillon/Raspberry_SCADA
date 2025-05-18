@@ -1,4 +1,5 @@
 from sc16is752 import SC16IS752
+from core.libs.rtc import is_timed_out
 
 
 class I2CUart(SC16IS752):
@@ -112,7 +113,7 @@ class I2CUart(SC16IS752):
                 char = self.uart.read_byte()
                 if not char:
                     # Check timeout
-                    if self.timeout > 0 and time.ticks_diff(time.ticks_ms(), start_time) >= self.timeout:
+                    if self.timeout > 0 and is_timed_out(start_time, self.timeout):
                         break
                     continue
 

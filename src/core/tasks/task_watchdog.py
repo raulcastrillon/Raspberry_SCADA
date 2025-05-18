@@ -1,6 +1,7 @@
 import asyncio
 import time
-from machine import WDT, Pin, Timer, reset as main_reset
+from core.libs.rtc import is_timed_out
+from machine import Pin, Timer, reset as main_reset
 import ota.rollback
 
 from core.board import update_config
@@ -14,17 +15,16 @@ from core.board import (
     BTN_RESET,
     PAGE_CONFIG,
 )
-from core.board.pin_out import factory_modem_reset_pin, buzzer
+from core.board.pin_out import factory_modem_reset_pin, buzzer, wdt
+
 
 class TaskWatchDog(TaskBase):
-    def __init__(self, model):
+    def __init__(self):
         super().__init__("TaskWatchDog", "Task WatchDog connection")
-        self.model = model
         self.start_time = time.ticks_ms()
         self.reset_factory = Pin(factory_modem_reset_pin, Pin.IN)
         self.pressed = self.reset_factory.value()
         self._on_start_update_process = None  # Callback para actualizar el firmware
-        self.wdt = WDT(timeout=600000)
 
     # Función para actualizar el firmware
     def event_ota_update(self, _=None):
@@ -36,13 +36,12 @@ class TaskWatchDog(TaskBase):
 
     # Función para restaurar parámetros de fábrica
     def reset_to_factory(self, hard=False):
-        global buzzer
-        print("Restaurando parámetros de fábrica...")
         buzzer.on()
 
         if hard:
-            from core.board.config.default_config import default_config
+            from core.board.default_config import default_config
 
+            print("Restaurando parámetros de fábrica...")
             update_config(default_config)
             display.reset()
         else:
@@ -89,16 +88,16 @@ class TaskWatchDog(TaskBase):
         display.on_button(BTN_RESET, self.reset_machine)  # Botón de reinicio
 
         # Crear un temporizador OTA
-        temporizador = Timer(0)
-        temporizador.init(
-            period=86400 * 1000,
+        self.timer_ota = Timer(0)
+        self.timer_ota.init(
+            period=86400 * 1000,  # 24 horas
             mode=Timer.PERIODIC,
             callback=self.event_ota_update,
         )
 
         # Crear un temporizador Display
-        temporizador = Timer(1)
-        temporizador.init(
+        self.timer_display = Timer(1)
+        self.timer_display.init(
             period=500,
             mode=Timer.PERIODIC,
             callback=lambda _: display.read_event(),
@@ -106,10 +105,10 @@ class TaskWatchDog(TaskBase):
 
         # Esperar indefinidamente
         while True:
-            if self.pressed and time.ticks_diff(time.ticks_ms(), self.start_time) < 10000:
+            if self.pressed and not is_timed_out(self.start_time, 10000):
                 self.pressed = self.start_time.value()
             elif self.pressed:
                 self.reset_to_factory(True)
 
-            self.wdt.feed()
+            wdt.feed()
             await asyncio.sleep(10000)

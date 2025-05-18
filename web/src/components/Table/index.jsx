@@ -11,10 +11,10 @@ export default function Table({ columns, children, ...props }) {
         </tr>
       </thead>
       <tbody>
-        {children.map((row) => (
-          <tr>
-            {row.map((column) => (
-              <td>{column}</td>
+        {children.map((row, i) => (
+          <tr key={i}>
+            {row.map((column, j) => (
+              <td key={j}>{column}</td>
             ))}
           </tr>
         ))}

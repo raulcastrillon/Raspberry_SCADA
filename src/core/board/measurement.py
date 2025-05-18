@@ -1,6 +1,8 @@
 import time
 from typing import Callable
 
+from core.libs.rtc import is_timed_out
+
 from .config import load_config, update_config
 from core.libs import to_float
 
@@ -29,7 +31,7 @@ class Slot:
 
 
 class Measurement:
-    THRESHOLD_TIMEOUT = 120 * 1000
+    THRESHOLD_TIMEOUT = 360 * 1000  # 6 minutos
 
     def __init__(
         self,
@@ -39,7 +41,7 @@ class Measurement:
         label: str = "",
         type: IoType = IoType.AI_PHYSICAL,
         max_samples: int = 100,
-        io_samples: int = 5,
+        io_samples: int = 10,
         max_value: float | None = None,
         min_value: float | None = None,
         alarmt: float = 0,
@@ -52,6 +54,7 @@ class Measurement:
         params="",
         error_timeout_ms=5000,
         index=None,
+        save_config=True,
     ):
         self._index = index
         self._get_read_value = get_read_value
@@ -63,7 +66,6 @@ class Measurement:
         self._last_callback_time_ms = None
         self._on_alarm_callback = None
         self._value_samples = []
-        self._io_samples = io_samples
         self._max_samples = max_samples
         self._last_value = None
         self.type = IoType.INVALID
@@ -83,21 +85,21 @@ class Measurement:
             "max_scale": max_scale,
             "params": params,
         }
-        self._config = self._get_config(slot, channel, default_config=self._config)
-        if self._config.get("default_type") is None:
-            self._config["default_type"] = type
-            self.save_config(slot, channel, self._config)
-        if self._config.get("position") is None:
-            self._config["position"] = self._config.get("default_position")
-            self.save_config(slot, channel, self._config)
+        if save_config:
+            config_txt = load_config()
+            record = config_txt.get(f"record_{slot}_{channel}")
 
-    def _get_config(self, slot, channel, default_config={}):
-        config_txt = load_config()
-        record = config_txt.get(f"record_{slot}_{channel}")
-        if record is None:
-            self.save_config(slot, channel, default_config)
-            record = default_config
-        return record
+            if record is None:
+                self.save_config(slot, channel, self._config)
+            else:
+                self._config.update(record)
+
+            if self._config.get("default_type") is None:
+                self._config["default_type"] = type
+                self.save_config(slot, channel, self._config)
+            if self._config.get("position") is None:
+                self._config["position"] = self._config.get("default_position")
+                self.save_config(slot, channel, self._config)
 
     def save_config(self, slot, channel, config):
         update_config(f"record_{slot}_{channel}", config)
@@ -129,7 +131,7 @@ class Measurement:
             self._last_error_time_ms = time.ticks_ms()
             return value
 
-        if time.ticks_diff(time.ticks_ms(), self._last_error_time_ms) > self._error_timeout_ms:
+        if is_timed_out(self._last_error_time_ms, self._error_timeout_ms):
             self.type = IoType.INVALID
 
         return None
@@ -143,9 +145,8 @@ class Measurement:
         if self._on_alarm_callback is None:
             return
 
-        if (
-            self._last_callback_time_ms is None
-            or time.ticks_diff(time.ticks_ms(), self._last_callback_time_ms) > Measurement.THRESHOLD_TIMEOUT
+        if self._last_callback_time_ms is None or is_timed_out(
+            self._last_callback_time_ms, Measurement.THRESHOLD_TIMEOUT
         ):
             self._last_callback_time_ms = time.ticks_ms()
             self._on_alarm_callback(event=self._on_alarm)
@@ -155,7 +156,7 @@ class Measurement:
         alarml = to_float(self._config.get("alarml"))
         alarmt_sec = to_float(self._config.get("alarmt"))
 
-        alarmt_sec_ms = alarmt_sec * 1000
+        alarmt_ms = alarmt_sec * 1000
 
         # Check if the value is within the alarm range
         if alarmh is not None and value > alarmh:
@@ -163,7 +164,7 @@ class Measurement:
                 self._last_alarmh_time_ms = time.ticks_ms()
                 self._last_alarml_time_ms = None
 
-            if time.ticks_diff(time.ticks_ms(), self._last_alarmh_time_ms) > alarmt_sec_ms:
+            if is_timed_out(self._last_alarmh_time_ms, alarmt_ms):
                 self._last_alarmh_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
                 self._handle_alarm_callback()
@@ -174,7 +175,7 @@ class Measurement:
                 self._last_alarmh_time_ms = None
                 self._last_alarml_time_ms = time.ticks_ms()
 
-            if time.ticks_diff(time.ticks_ms(), self._last_alarml_time_ms) > alarmt_sec_ms:
+            if is_timed_out(self._last_alarml_time_ms, alarmt_ms):
                 self._last_alarml_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
                 self._handle_alarm_callback()
@@ -223,7 +224,7 @@ class Measurement:
             self._handle_alarm(value)
 
             if self.type != IoType.DI_LOGIC_STATUS:
-                if len(self._value_samples) >= self._io_samples:
+                if len(self._value_samples) >= self._max_samples:
                     self._value_samples.pop(0)
                 self._value_samples.append(value)
                 self._last_value = self.arithmetic_mean()

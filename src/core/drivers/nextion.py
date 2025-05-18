@@ -4,7 +4,6 @@ from machine import Pin
 from core.libs import Command
 
 
-
 class Nextion(Command):
     baudrate = 9600
     current_page = None
@@ -63,12 +62,14 @@ class Nextion(Command):
 
     async def send_firmware(self, file: io.BufferedReader, file_size):
         self.upgrading = True
-        self.baudrate = 115200
-        self.write("baud=115200")
-        self.uart.init(baudrate=self.baudrate)
+        baudrate = 115200
+        self._write_raw("baud=115200")
+        self._write_raw(b"\xff\xff\xff")
+        time.sleep(0.1)
+        self.uart.init(baudrate=baudrate)
         self._flush()
         self._write_raw("")
-        self._write_raw(f"whmi-wri {file_size},{self.baudrate},0")
+        self._write_raw(f"whmi-wri {file_size},{baudrate},0")
         self._write_raw(b"\xff\xff\xff")
         res = self._read_raw(timeout_sec=2)
 

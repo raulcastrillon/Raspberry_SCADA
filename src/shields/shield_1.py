@@ -11,7 +11,7 @@
 
 import functools
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
-from core.board import Main, Measurement, IoType, Slot
+from core.board import Main, Measurement, IoType, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,
@@ -29,10 +29,14 @@ class Shield1(Main):
         """
         Configure the shield.
         """
-        print(f"{self.__class__.__name__} setup sensors, model: {self.model}")
+        print(f"!! {self.__class__.__name__} !! setup sensors")
+
+        config_txt = load_config()
+
+        is_level = any(k.startswith(f"record_{Slot.LEVEL}") for k in config_txt)
 
         # Load the configuration Analog
-        if self.model == "level":
+        if is_level:
             mb7072 = MB7072(i2c=i2c_1)
             for channel in [0, 1, 2]:
                 self.add_measurement(

@@ -17,6 +17,8 @@ class ShieldDummy(Main):
         super().__init__()
 
     async def config_async(self):
+        print(f"!! {self.__class__.__name__} !! setup sensors")
+
         for channel in range(0, 4):
             sensor = RandomSensor()
             self.add_measurement(

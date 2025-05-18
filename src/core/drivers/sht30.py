@@ -8,13 +8,15 @@ class SHT30:
     def detect(self):
         self.devices = self.i2c.scan()
         if self.addr in self.devices:
-            print(f"SHT30 detectado en addr: {self.addr}")
-            return True
-        else:
-            print("No se detectó el SHT30")
-            return False
+            read_temp_hum = self.read_temp_hum()
+            if read_temp_hum[0] > -40 and read_temp_hum[0] < 125:
+                # Check if the temperature is within the valid range
+                print(f"SHT30 detectado en addr: {self.addr}")
+                return True
+        print("No se detectó el SHT30")
+        return False
 
-    async def read_async_all(self):
+    def read_temp_hum(self):
         self.i2c.writeto(self.addr, b"\x2c\x06")
         data = self.i2c.readfrom(self.addr, 6)
 
@@ -31,7 +33,7 @@ class SHT30:
     async def read_async(self, channel=0, config=None):
         try:
             # send measurement command
-            data = await self.read_async_all()
+            data = self.read_temp_hum()
             return data[channel]
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
