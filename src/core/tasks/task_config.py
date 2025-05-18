@@ -6,6 +6,7 @@ import network
 
 from core.libs import HttpServer, validate_dict
 from core.board import display, PAGE_NETWORK, update_config, get_root_path, load_config
+from core.board.pin_out import mac
 
 networks = list()
 server = HttpServer(static_path=f"{get_root_path()}www")
@@ -17,7 +18,6 @@ gateway = "192.168.4.1"  # Default gateway
 dns_server = "192.168.4.1"  # Local DNS
 ssid = "Fracttal IoT"
 password = "12345678"
-mac = "00:00:00:00:00:00"
 
 
 # Function to generate a random 15-digit cookie
@@ -88,7 +88,7 @@ async def get_config(request):
         "device_name": config_txt["general"].get("device_name", ""),
         "api_key": config_txt["general"].get("api_key", ""),
         "dhcp": bool(config_txt["general"].get("dhcp", True)),
-        "mac": config_txt["general"].get("mac", ""),
+        "mac": mac,
         "local_ip": config_txt["general"].get("local_ip", ""),
         "mask": config_txt["general"].get("mask", ""),
         "records": records,
@@ -221,7 +221,7 @@ def update_display():
 
 
 def access_point():
-    global mac, ip, subnet_mask, gateway, dns_server, ssid, password
+    global ip, subnet_mask, gateway, dns_server, ssid, password
 
     ap = network.WLAN(network.AP_IF)
     ap.active(True)  # Activate access point
@@ -238,8 +238,6 @@ def access_point():
         print(f"http://{ip}")
     else:
         print("Error activating access point")
-
-    mac = ":".join("{:02x}".format(x) for x in ap.config("mac"))
 
 
 async def start_access_point():

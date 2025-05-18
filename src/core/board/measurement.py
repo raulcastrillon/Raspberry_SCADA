@@ -29,7 +29,7 @@ class Slot:
 
 
 class Measurement:
-    CALLBACK_TIMEOUT_MS = 8000
+    THRESHOLD_TIMEOUT = 120 * 1000
 
     def __init__(
         self,
@@ -134,22 +134,28 @@ class Measurement:
 
         return None
 
+    def is_on_alarm(self):
+        if self._on_alarm == AlarmStatus.OUT_OF_RANGE:
+            return True
+        return False
+
     def _handle_alarm_callback(self):
         if self._on_alarm_callback is None:
             return
 
-        if self._last_callback_time_ms is None:
+        if (
+            self._last_callback_time_ms is None
+            or time.ticks_diff(time.ticks_ms(), self._last_callback_time_ms) > Measurement.THRESHOLD_TIMEOUT
+        ):
             self._last_callback_time_ms = time.ticks_ms()
-            self._on_alarm_callback(self._on_alarm)
-
-        elif time.ticks_diff(time.ticks_ms(), self._last_callback_time_ms) > Measurement.THRESHOLD_TIMEOUT:
-            self._last_callback_time_ms = time.ticks_ms()
-            self._on_alarm_callback(self._on_alarm)
+            self._on_alarm_callback(event=self._on_alarm)
 
     def _handle_alarm(self, value):
         alarmh = to_float(self._config.get("alarmh"))
         alarml = to_float(self._config.get("alarml"))
-        alarmt = to_float(self._config.get("alarmt"))
+        alarmt_sec = to_float(self._config.get("alarmt"))
+
+        alarmt_sec_ms = alarmt_sec * 1000
 
         # Check if the value is within the alarm range
         if alarmh is not None and value > alarmh:
@@ -157,7 +163,7 @@ class Measurement:
                 self._last_alarmh_time_ms = time.ticks_ms()
                 self._last_alarml_time_ms = None
 
-            if time.ticks_diff(time.ticks_ms(), self._last_alarmh_time_ms) > alarmt:
+            if time.ticks_diff(time.ticks_ms(), self._last_alarmh_time_ms) > alarmt_sec_ms:
                 self._last_alarmh_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
                 self._handle_alarm_callback()
@@ -168,7 +174,7 @@ class Measurement:
                 self._last_alarmh_time_ms = None
                 self._last_alarml_time_ms = time.ticks_ms()
 
-            if time.ticks_diff(time.ticks_ms(), self._last_alarml_time_ms) > alarmt:
+            if time.ticks_diff(time.ticks_ms(), self._last_alarml_time_ms) > alarmt_sec_ms:
                 self._last_alarml_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
                 self._handle_alarm_callback()
@@ -230,12 +236,12 @@ class Measurement:
         self._on_alarm_callback = callback
 
     def get_record(self, average=False):
-        return (
+        return [
             int(self._config.get("slot")),
             int(self._config.get("channel")),
             int(self.type),
             self.median() if average else self._last_value,
-        )
+        ]
 
     def get_config(self, key):
         return self._config.get(key)

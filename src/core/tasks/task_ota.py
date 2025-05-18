@@ -11,14 +11,14 @@ class OtaTask(TaskBase):
         self,
         on_start_update_process=None,
         on_finish_update_process=None,
-        display_num_vars=None,
     ):
         super().__init__("OtaTask", "OTA Update Task")
         self.on_start_update_process = on_start_update_process
         self.on_finish_update_process = on_finish_update_process
         self.startEvent = asyncio.Event()
-        self.ota_config = load_config().get("ota", {})
-        self.display_num_vars = display_num_vars
+        config_txt = load_config()
+        self.ota_config = config_txt.get("ota", {})
+        self.display_num_vars = config_txt.get("general").get("display_num_vars", "6")
 
     def start_update_process(self):
         self.startEvent.set()

@@ -241,3 +241,8 @@ def get_local_time():
 def get_utc_time():
     rtc = RTC()
     return rtc.datetime()
+
+
+def get_utc_json():
+    utc = get_utc_time()
+    return f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"

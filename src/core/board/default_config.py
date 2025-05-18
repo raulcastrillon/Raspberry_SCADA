@@ -11,6 +11,7 @@ default_config = {
         "user": "admin",
         "api_key": "",
         "reporting_period": 3600,
+        "display_num_vars": 6,
     },
     "ports": {
         "uart_num_1": 1,
@@ -55,8 +56,8 @@ default_config = {
         "uuid_api": "/api/uuid",
     },
     "rest": {
-        "feed_url": "https://iot.fracttal.com/api/v1/feeds",
-        "config_url": "https://iot.fracttal.com/api/v1/config",
+        "feed_url": "https://box.fracttal.com/iot/advantech/io_log",
+        "config_url": "https://box.fracttal.com/iot/advantech/io_log",
     },
     "wifi": {
         "ssid": "",

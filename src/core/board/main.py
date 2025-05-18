@@ -1,11 +1,10 @@
 import functools
-import json
 import time
 
 from .config import load_config
 from .measurement import IoType, Slot, Measurement
 from core.drivers import WS300Reader, scan_for_device
-from core.libs import get_utc_time
+from core.board.pin_out import buzzer
 
 config_txt = load_config()
 
@@ -29,6 +28,7 @@ class Main:
         timeout_sec = general_config.get("timeout_scan", 30)
         self.last_scan_time = 0
         self.timeout_ms = int(timeout_sec) * 1000
+        self.last_buzz_time_ms = 0
 
     def set_model(self, model):
         self.model = model
@@ -40,18 +40,22 @@ class Main:
     def get_measurements(self) -> list[Measurement]:
         return self.measurements
 
-    def to_json(self, average=False) -> dict:
-        utc = get_utc_time()
-        data = {
-            "time": (f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"),
-            "records": [measurement.get_record(average) for measurement in self.measurements],
-        }
-        return json.dumps(data)
+    def on_alarm(self, callback):
+        """
+        Set the callback function to be called when an alarm is triggered.
+        """
+        for measurement in self.measurements:
+            measurement.on_alarm(callback)
+
+    def get_records(self, average=False) -> list:
+        return [measurement.get_record(average) for measurement in self.measurements]
 
     async def config_async(self):
         raise NotImplementedError
 
     async def read_async(self) -> list[Measurement]:
+        alarm = False
+
         if (
             len(bluetooth_serials) > len(self.bluetooth_connected)
             and time.ticks_diff(time.ticks_ms(), self.last_scan_time) > self.timeout_ms
@@ -61,6 +65,14 @@ class Main:
 
         for measurement in self.measurements:
             await measurement.update()
+            if measurement.is_on_alarm():
+                alarm = True
+
+        if alarm and time.ticks_diff(time.ticks_ms(), self.last_buzz_time_ms) > 20000:
+            self.last_buzz_time_ms = time.ticks_ms()
+            buzzer.on()
+            time.sleep(0.1)
+            buzzer.off()
 
         return self.measurements
 

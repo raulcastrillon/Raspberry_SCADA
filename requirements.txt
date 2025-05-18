@@ -16,7 +16,7 @@ github:robert-hh/ads1x15
 
 # Módulos locales para congelar (carpetas o archivos individuales)
 # Formato: freeze:ruta/al/archivo_o_carpeta
-# freeze:src/boot.py
-# freeze:src/main.py
-# freeze:src/core
-# freeze:src/shields
+freeze:src/boot.py
+freeze:src/main.py
+freeze:src/core
+freeze:src/shields

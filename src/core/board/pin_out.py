@@ -28,7 +28,16 @@
 #      	                                                                                  #
 ###########################################################################################
 from machine import UART, SPI, Pin, I2C
-from core.board import load_config
+from .config import load_config
+import network
+
+# Crear una interfaz de red Wi-Fi en modo STA (cliente)
+wlan = network.WLAN(network.STA_IF)
+wlan.active(True)
+
+# Obtener la dirección MAC
+_raw_mac = wlan.config("mac")
+mac = ":".join(["{:02x}".format(b) for b in _raw_mac])
 
 config_txt = load_config()
 
@@ -36,6 +45,8 @@ config_txt = load_config()
 ports_config = config_txt.get("ports", {})
 
 buzzer_pin = int(ports_config.get("buzzer_pin", 13))
+buzzer = Pin(buzzer_pin, Pin.OUT)
+
 factory_modem_reset_pin = int(ports_config.get("factory_modem_reset_pin", 15))
 
 ##################    PIN (4)  ###########################

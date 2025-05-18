@@ -1,11 +1,11 @@
 import asyncio
 
-from core.tasks import IoTask, TaskMqtt, OtaTask, TaskWatchDog
+from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
 from core.board import display, PAGE_MAIN, load_config
 
 
-mqtt_worker: TaskMqtt | None = None
+reporting_worker: TaskReporting | None = None
 ota_worker: OtaTask | None = None
 io_worker: IoTask | None = None
 
@@ -18,11 +18,11 @@ def on_update_event():
 
 
 async def on_start_update_process():
-    global mqtt_worker
+    global reporting_worker
     global io_worker
     print("OTA Update started")
-    if mqtt_worker:
-        await mqtt_worker.suspend()
+    if reporting_worker:
+        await reporting_worker.suspend()
     if io_worker:
         await io_worker.suspend()
     else:
@@ -30,11 +30,11 @@ async def on_start_update_process():
 
 
 async def on_finish_update_process():
-    global mqtt_worker
+    global reporting_worker
     global io_worker
     print("OTA Update finished")
-    if mqtt_worker:
-        await mqtt_worker.resume()
+    if reporting_worker:
+        await reporting_worker.resume()
     if io_worker:
         await io_worker.resume()
 
@@ -47,7 +47,6 @@ async def main():
 
     mode = general.get("mode")
     config_model = general.get("model")
-    display_num_vars = general.get("display_num_vars")
 
     if config_model in {"4_20ma", "level"}:
         from shields import shield_1 as model
@@ -78,17 +77,16 @@ async def main():
         print("Starting in normal mode")
         from core.tasks.task_network import internet_connection
 
-        global mqtt_worker, ota_worker
+        global reporting_worker, ota_worker
 
-        mqtt_worker = TaskMqtt(model)
+        reporting_worker = TaskReporting(model)
         ota_worker = OtaTask(
             on_start_update_process=on_start_update_process,
             on_finish_update_process=on_finish_update_process,
-            display_num_vars=display_num_vars,
         )
 
         task_list.append(internet_connection())
-        task_list.append(mqtt_worker.run())
+        task_list.append(reporting_worker.run())
         task_list.append(ota_worker.run())
 
     await asyncio.gather(*task_list)

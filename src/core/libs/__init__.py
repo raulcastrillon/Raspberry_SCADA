@@ -23,6 +23,7 @@ from .rtc import (
     update_ntp_time,
     get_local_time,
     get_utc_time,
+    get_utc_json,
 )
 
 __all__ = [
@@ -40,6 +41,7 @@ __all__ = [
     "update_ntp_time",
     "get_local_time",
     "get_utc_time",
+    "get_utc_json",
     "validate_dict",
     "to_float",
     "params_to_array",

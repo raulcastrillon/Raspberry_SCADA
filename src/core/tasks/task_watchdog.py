@@ -1,6 +1,6 @@
 import asyncio
 import time
-from machine import Pin, Timer, reset as main_reset
+from machine import WDT, Pin, Timer, reset as main_reset
 import ota.rollback
 
 from core.board import update_config
@@ -14,8 +14,7 @@ from core.board import (
     BTN_RESET,
     PAGE_CONFIG,
 )
-from core.board.pin_out import factory_modem_reset_pin, buzzer_pin
-
+from core.board.pin_out import factory_modem_reset_pin, buzzer
 
 class TaskWatchDog(TaskBase):
     def __init__(self, model):
@@ -24,8 +23,8 @@ class TaskWatchDog(TaskBase):
         self.start_time = time.ticks_ms()
         self.reset_factory = Pin(factory_modem_reset_pin, Pin.IN)
         self.pressed = self.reset_factory.value()
-        self.buzzer = Pin(buzzer_pin, Pin.OUT)  # GPIO4 configurado como entrada con pull-up
         self._on_start_update_process = None  # Callback para actualizar el firmware
+        self.wdt = WDT(timeout=600000)
 
     # Función para actualizar el firmware
     def event_ota_update(self, _=None):
@@ -39,7 +38,7 @@ class TaskWatchDog(TaskBase):
     def reset_to_factory(self, hard=False):
         global buzzer
         print("Restaurando parámetros de fábrica...")
-        self.buzzer.on()
+        buzzer.on()
 
         if hard:
             from core.board.config.default_config import default_config
@@ -50,15 +49,15 @@ class TaskWatchDog(TaskBase):
             update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración
 
         time.sleep(1)
-        self.buzzer.off()
+        buzzer.off()
         main_reset()
 
     # Función para reiniciar la máquina
     def reset_machine(self):
         print("Reiniciando...")
-        self.buzzer.on()
+        buzzer.on()
         time.sleep(1)
-        self.buzzer.off()
+        buzzer.off()
         display.reset()
         update_config("general", "mode", PAGE_MAIN)
         main_reset()
@@ -112,4 +111,5 @@ class TaskWatchDog(TaskBase):
             elif self.pressed:
                 self.reset_to_factory(True)
 
+            self.wdt.feed()
             await asyncio.sleep(10000)
