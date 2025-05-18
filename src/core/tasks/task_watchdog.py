@@ -95,14 +95,6 @@ class TaskWatchDog(TaskBase):
             callback=self.event_ota_update,
         )
 
-        # Crear un temporizador Display
-        self.timer_display = Timer(1)
-        self.timer_display.init(
-            period=500,
-            mode=Timer.PERIODIC,
-            callback=lambda _: display.read_event(),
-        )
-
         # Esperar indefinidamente
         while True:
             if self.pressed and not is_timed_out(self.start_time, 10000):

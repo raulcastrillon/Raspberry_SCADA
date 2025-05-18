@@ -6,7 +6,6 @@ functools
 
 # Módulos desde GitHub con diferentes formatos
 # Formato: github:usuario/repositorio[@rama][:ruta/al/archivo_o_carpeta]
-github:brainelectronics/micropython-nextion@develop:nextion
 github:josverl/micropython-stubs@main:mip/typing.py
 github:belyalov/tinydns@master:tinydns
 github:inmcm/micropyGPS@master:micropyGPS.py
@@ -17,7 +16,7 @@ github:robert-hh/ads1x15
 
 # Módulos locales para congelar (carpetas o archivos individuales)
 # Formato: freeze:ruta/al/archivo_o_carpeta
-# freeze:src/boot.py
-# freeze:src/main.py
-# freeze:src/core
-# freeze:src/shields
+freeze:src/boot.py
+freeze:src/main.py
+freeze:src/core
+freeze:src/shields

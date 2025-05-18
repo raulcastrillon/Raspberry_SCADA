@@ -18,7 +18,7 @@ class Command:
         line = b""
         timeout_ms = timeout_sec * 1000
         start = time.ticks_ms()
-        while is_timed_out(start, timeout_ms):
+        while not is_timed_out(start, timeout_ms):
             if self.uart.any():
                 line += self.uart.read()
         return line
@@ -50,7 +50,7 @@ class Command:
         if isinstance(expected, bytes):
             expected = expected.decode("utf-8")
 
-        while is_timed_out(start, timeout_ms):
+        while not is_timed_out(start, timeout_ms):
             try:
                 if self.uart.any():
                     line += self.uart.read()

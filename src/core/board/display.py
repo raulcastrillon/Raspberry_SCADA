@@ -1,4 +1,4 @@
-from .pin_out import display_uart, display_reset_pin
+from .pin_out import display_uart, display_reset_pin, display_timer
 from core.drivers import Nextion
 
 # botones
@@ -26,6 +26,7 @@ class _Display(Nextion):
             uart=display_uart,
             baudrate=baudrate,
             reset_pin=display_reset_pin,
+            display_timer=display_timer,
         )
 
     def wifi_status(self, rssi):

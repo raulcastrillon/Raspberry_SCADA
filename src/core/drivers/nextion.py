@@ -1,6 +1,6 @@
 import time
 import io
-from machine import Pin
+from machine import Pin, Timer
 from core.libs import Command
 
 
@@ -22,17 +22,32 @@ class Nextion(Command):
         uart,
         baudrate,
         reset_pin,
+        display_timer,
     ):
         super().__init__(uart)
         self.baudrate = baudrate
         self.reset_pin = Pin(reset_pin, Pin.OUT)
         self.reset()
+        display_timer = display_timer
+        self.start_timer()
 
     def reset(self):
         self.reset_pin.value(0)
         time.sleep(0.5)
         self.reset_pin.value(1)
         time.sleep(1)
+
+    def start_timer(self):
+        self.display_timer.init(
+            period=500,
+            mode=Timer.PERIODIC,
+            callback=self.read_event,
+        )
+        print("✅ Timer iniciado")
+
+    def stop_timer(self):
+        self.display_timer.deinit()
+        print("🛑 Timer detenido")
 
     def _text_to_ascii(self, text):
         return bytes([ord(char) for char in text])
@@ -62,6 +77,7 @@ class Nextion(Command):
 
     async def send_firmware(self, file: io.BufferedReader, file_size):
         self.upgrading = True
+        self.stop_timer()
         baudrate = 115200
         self._write_raw("baud=115200")
         self._write_raw(b"\xff\xff\xff")
@@ -79,6 +95,7 @@ class Nextion(Command):
             return
 
         time.sleep(0.5)
+        self.start_timer()
 
         while True:
             chunk = file.read(4096)

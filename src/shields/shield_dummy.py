@@ -30,6 +30,7 @@ class ShieldDummy(Main):
                     max_samples=100,
                     io_samples=5,
                     type=IoType.AI_PHYSICAL,
+                    save_config=False
                 ),
             )
 

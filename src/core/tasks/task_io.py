@@ -101,7 +101,6 @@ class IoTask(TaskBase):
                 if self.is_resume_requested():
                     self.acknowledge_resume()
 
-                display.read_event()
                 await self.read_io()
                 if display.current_page == PAGE_MAIN:
                     self.update_display()

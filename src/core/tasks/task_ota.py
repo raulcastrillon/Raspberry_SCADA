@@ -62,34 +62,37 @@ class OtaTask(TaskBase):
             print("Error updating firmware:", e)
 
     async def ota_display(self):
-        url = self.ota_config.get("url")
-        sha_display = self.ota_config.get("sha_display")
+        try:
+            url = self.ota_config.get("url")
+            sha_display = self.ota_config.get("sha_display")
 
-        url_display = None
-        length = None
+            url_display = None
+            length = None
 
-        print("Checking for display firmware update...")
-        with ota.update.open_url(f"{url}/ota.json") as file:
-            from json import load
+            print("Checking for display firmware update...")
+            with ota.update.open_url(f"{url}/ota.json") as file:
+                from json import load
 
-            data: dict = load(file)
-            for tft in data["tft_files"]:
-                if self.display_num_vars in tft["name"] and tft["sha"] != sha_display:
-                    url_display = f"{url}/{self.display_num_vars}_variables.tft"
-                    length = tft["length"]
-                    sha_display = tft["sha"]
-                    break
+                data: dict = load(file)
+                for tft in data["tft_files"]:
+                    if self.display_num_vars in tft["name"] and tft["sha"] != sha_display:
+                        url_display = f"{url}/{self.display_num_vars}_variables.tft"
+                        length = tft["length"]
+                        sha_display = tft["sha"]
+                        break
 
-        if url_display is None:
-            print("No hay actualizaciones para el display")
-            return
+            if url_display is None:
+                print("No hay actualizaciones para el display")
+                return
 
-        print("Updating display firmware...")
-        with ota.update.open_url(url_display) as file:
-            await display.send_firmware(file, length)
-        update_config("ota", "sha_display", sha_display)
-        print("Display firmware updated")
-        ota.status.ota_reboot()
+            print("Updating display firmware...")
+            with ota.update.open_url(url_display) as file:
+                await display.send_firmware(file, length)
+            update_config("ota", "sha_display", sha_display)
+            print("Display firmware updated")
+            ota.status.ota_reboot()
+        except Exception as e:
+            print("Error updating display firmware:", e)
 
     async def run(self):
         while True:
