@@ -89,9 +89,8 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       >
         <option value="4">4 Variables</option>
         <option value="6">6 Variables</option>
-        <option value="8">8 Variables</option>
-        <option value="10">10 Variables</option>
-        <option value="6">20 Variables</option>
+        <option value="13">13 Variables</option>
+        <option value="20">20 Variables</option>
       </TextField>
       <TextField
         label="Device Name"
