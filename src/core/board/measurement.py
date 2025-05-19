@@ -83,6 +83,7 @@ class Measurement:
             "max_input": max_input,
             "min_scale": min_scale,
             "max_scale": max_scale,
+            "show": True,
             "params": params,
         }
         if save_config:

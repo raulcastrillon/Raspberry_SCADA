@@ -9,7 +9,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
     if (type === "checkbox") {
       value = checked;
     }
-    if (type === "number") {
+    if (type === "number" || name === "display_num_vars") {
       value = parseFloat(value);
     }
     setFormData({ ...formData, [name]: value });
@@ -26,7 +26,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       >
         <option value="shield_1">I/O Analog</option>
         <option value="shield_2">Temperature</option>
-        <option value="shield_3">Industrial</option>
+        <option value="shield_3">Modbus</option>
       </TextField>
       {formData.model == "shield_3" && (
         <>
@@ -70,7 +70,6 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       </TextField>
       <TextField
         label="Reporting period (Sec)"
-        type="number"
         min="1"
         max="1000"
         step="1"
@@ -79,13 +78,12 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         onChange={handleChange}
       />
       <TextField
-        label="Time zone"
+        type="number"
+        label="Display"
         select
         name="display_num_vars"
         value={formData.display_num_vars}
-        onChange={(event) =>
-          handleChange({ target: { ...event, value: parseInt(e.value) } })
-        }
+        onChange={handleChange}
       >
         <option value="4">4 Variables</option>
         <option value="6">6 Variables</option>

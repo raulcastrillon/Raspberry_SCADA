@@ -85,7 +85,7 @@ async def get_config(request):
     )
 
     data = {
-        "display_num_vars": int(config_txt["general"].get("display_num_vars", 2)),
+        "display_num_vars": int(config_txt["general"].get("display_num_vars", 6)),
         "ssid": config_txt["wifi"].get("ssid", ""),
         "password": config_txt["wifi"].get("password", ""),
         "dns": config_txt["general"].get("dns", ""),
@@ -180,7 +180,6 @@ async def post_config(request):
     config_txt["general"]["reporting_period"] = data["reporting_period"]
     config_txt["general"]["modbus_slave"] = data["modbus_slave"]
     config_txt["general"]["modbus_id"] = data["modbus_id"]
-    config_txt["general"]["modbus_registers"] = data["modbus_registers"]
     config_txt["general"]["bluetooth"] = data["bluetooth"]
     config_txt["general"]["bluetooth_serials"] = data["bluetooth_serials"]
 

@@ -39,4 +39,3 @@ class DigitalInput:
             return self.pin.value()
 
         return not self.pin.value() if invert and not is_counter else self.pin.value()
-

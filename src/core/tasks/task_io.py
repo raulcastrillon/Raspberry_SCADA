@@ -1,6 +1,6 @@
 import asyncio
 
-from core.libs.utils import to_int
+from core.libs.utils import to_bool, to_int
 from .task_base import TaskBase
 from core.drivers import MODBUS
 from core.libs import get_local_time
@@ -81,8 +81,9 @@ class IoTask(TaskBase):
             else:
                 value = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
 
-            self.values[f"lbl_{position}"] = label
-            self.values[f"value_{position}"] = value
+            if to_bool(measure.get_config("show"), True):
+                self.values[f"lbl_{position}"] = label
+                self.values[f"value_{position}"] = value
 
     async def run(self, is_modbus_slave: bool = False):
         print("Starting IO task, configurando shield")

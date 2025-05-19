@@ -56,6 +56,7 @@ config =  {
         "device_name": "MyDevice",
         "api_key": "abcdef123456",
         "records": [],
+        "display_num_vars": 6,
     }
 
 # Define a model for POST request body
@@ -97,6 +98,7 @@ def create_item(data: dict):
         "device_name": {"type": str, "min": 4, "max": 50},
         "api_key": {"type": str, "min": 10, "max": 50},
         "bluetooth": {"type": bool},
+        "display_num_vars": {"type": int, "min": 4, "max": 20},
         "records": {"type": list, "min": 0, "max": 120},
     }
 

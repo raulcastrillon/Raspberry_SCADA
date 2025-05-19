@@ -128,6 +128,11 @@ export default function Config({
             handleInputChange(index, "position", parseInt(e.target.value))
           }
         />
+        <CheckboxField
+          label="Show"
+          checked={records[index].show}
+          onChange={(e) => handleInputChange(index, "show", e.target.checked)}
+        />
         <Label>Alarm</Label>
         <TextField
           type="number"
