@@ -10,6 +10,7 @@
 
 
 import functools
+from core.board.config import load_records
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
 from core.board import Main, Measurement, IoType, Slot, load_config
 from core.board.pin_out import (
@@ -31,9 +32,9 @@ class Shield1(Main):
         """
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
-        config_txt = load_config()
+        records: dict = load_records()
 
-        is_level = any(k.startswith(f"record_{Slot.LEVEL}") for k in config_txt)
+        is_level = any(k.startswith(f"record_{Slot.LEVEL}") for k in records)
 
         # Load the configuration Analog
         if is_level:
@@ -107,6 +108,7 @@ class Shield1(Main):
                     type=IoType.DI_LOGIC_STATUS,
                     slot=Slot.IO_DIGITAL,
                     channel=channel,
+                    max_samples=1,
                 ),
             )
 

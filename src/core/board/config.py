@@ -1,4 +1,6 @@
-__cache__ = None
+import os
+
+__cache__ = {}
 
 CONFIG = "config.txt"
 
@@ -8,10 +10,39 @@ def get_root_path():
     return "/"
 
 
-def write_config(config):
+def load_records():
+    record_x = "record_"
+    paths = [f for f in os.listdir() if f.startswith(record_x)]
+
+    records = {}
+    for path in paths:
+        print(path)
+        records[path] = load_config(path)
+
+    return records
+
+
+def save_records(records: dict):
+    for path, record in records.items():
+        write_config(record, path=path, cache=False)
+
+
+def delete_all_records():
+    record_x = "record_"
+    paths = [f for f in os.listdir() if f.startswith(record_x)]
+
+    for path in paths:
+        try:
+            os.remove(path)
+            print(f"Deleted: {path}")
+        except Exception as e:
+            print(f"Error deleting {path}: {e}")
+
+
+def write_config(config: dict, path="config.txt", cache=True):
     global __cache__
     try:
-        with open(f"{get_root_path()}{CONFIG}", "w") as f:
+        with open(f"{get_root_path()}{path}", "w") as f:
             for f_section, values in config.items():
                 # Escribir el nombre de la sección
                 f.write(f"[{f_section}]\n")
@@ -19,23 +50,23 @@ def write_config(config):
                     # Escribir cada clave=valor
                     f.write(f"{f_key} = {f_value}\n")
                 f.write("\n")  # Línea en blanco entre secciones
-
-        __cache__ = config
+        if cache:
+            __cache__[path] = config
     except Exception as e:
         print("Error guardando la configuración:", e)
 
 
 # Leer archivo de configuración con secciones
-def load_config(from_cache=True):
+def load_config(path="config.txt", from_cache=True):
     global __cache__
     config = {}
     current_section = None
 
-    if from_cache and __cache__:
-        return __cache__
+    if from_cache and __cache__.get(path):
+        return __cache__[path]
 
     try:
-        with open(f"{get_root_path()}{CONFIG}", "r") as f:
+        with open(f"{get_root_path()}{path}", "r") as f:
             for line in f:
                 line = line.strip()
                 # Ignorar líneas vacías o comentarios
@@ -67,20 +98,23 @@ def load_config(from_cache=True):
                         config[current_section][key] = value
                 else:
                     raise ValueError(f"Formato inválido en línea: {line}")
-        __cache__ = config
+
+        __cache__[path] = config
         return config
     except Exception as e:
         print("Error leyendo el archivo de configuración:", e)
-        from .default_config import default_config
+        if path == "config.txt":
+            from .default_config import default_config
 
-        print("Defaults values")
-        write_config(default_config)
-        __cache__ = default_config
-        return default_config
+            print("Defaults values")
+            write_config(default_config)
+            __cache__ = default_config
+            return default_config
+        return {}
 
 
 # Función para guardar o actualizar una configuración en un archivo .txt
-def update_config(section, key=None, value=None):
+def update_config(section, key=None, value=None, path="config.txt", cache=True):
     config = load_config()
 
     # Actualizar o añadir la clave-valor
@@ -102,7 +136,7 @@ def update_config(section, key=None, value=None):
     else:
         config[section][key] = str(value)
 
-    write_config(config)
+    write_config(config, path, cache)
 
 
 def print_config():

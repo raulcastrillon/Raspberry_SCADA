@@ -3,7 +3,7 @@ from typing import Callable
 
 from core.libs.rtc import is_timed_out
 
-from .config import load_config, update_config
+from .config import load_config, write_config
 from core.libs import to_float
 
 
@@ -86,8 +86,8 @@ class Measurement:
             "params": params,
         }
         if save_config:
-            config_txt = load_config()
-            record = config_txt.get(f"record_{slot}_{channel}")
+            record_txt = load_config(f"record_{slot}_{channel}.txt")
+            record = record_txt.get("record")
 
             if record is None:
                 self.save_config(slot, channel, self._config)
@@ -99,7 +99,7 @@ class Measurement:
                 self.save_config(slot, channel, self._config)
 
     def save_config(self, slot, channel, config):
-        update_config(f"record_{slot}_{channel}", config)
+        write_config({"record": config}, f"record_{slot}_{channel}.txt")
 
     def set_config(self, key, value):
         self._config[key] = value

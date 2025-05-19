@@ -1,5 +1,6 @@
 import asyncio
 import time
+from core.board.config import delete_all_records
 from core.libs.rtc import is_timed_out
 from machine import Pin, Timer, reset as main_reset
 import ota.rollback
@@ -43,7 +44,8 @@ class TaskWatchDog(TaskBase):
 
             print("Restaurando parámetros de fábrica...")
             update_config(default_config)
-            time.sleep(2)
+            delete_all_records()
+            time.sleep(4)
             display.reset()
         else:
             update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración

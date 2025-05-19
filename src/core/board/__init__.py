@@ -1,5 +1,5 @@
 from .main import Main, ShieldType
-from .config import get_root_path, write_config, load_config, update_config
+from .config import get_root_path, write_config, load_config, update_config, load_records, save_records, delete_all_records
 from .default_config import default_config
 from .measurement import IoType, AlarmStatus, Slot, Measurement
 from .network import network_manager
@@ -23,6 +23,9 @@ __all__ = [
     "load_config",
     "update_config",
     "default_config",
+    "load_records",
+    "save_records",
+    "delete_all_records",
     "display",
     "PAGE_NETWORK",
     "PAGE_MAIN",

@@ -13,6 +13,7 @@
 #######################################################################################
 
 import functools
+from core.board.config import load_records
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
 from core.board import Main, Measurement, IoType, Slot, load_config
 from core.board.pin_out import (
@@ -33,18 +34,17 @@ class Shield3(Main):
     async def config_async(self):
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
-        config_txt = load_config()
+        records: dict = load_records()
+        r_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
 
-        records = len([k for k in config_txt if k.startswith(f"record_{Slot.MODBUS}")])
-
-        if records > 0:
+        if r_count > 0:
             modbus = modbus = MODBUS(
                 uart=modem_modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=modbus_detect_pin,
             )
 
-            for channel in range(0, records):
+            for channel in range(0, r_count):
                 self.add_measurement(
                     Measurement(
                         get_read_value=modbus.read_async,

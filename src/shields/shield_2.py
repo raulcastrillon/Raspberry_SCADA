@@ -99,6 +99,8 @@ class Shield2(Main):
                     Measurement(
                         get_read_value=temp.read_async,
                         **temp_config,
+                        max_value=400,
+                        min_value=-225,
                         slot=Slot.PT_100,
                         channel=channel,
                     )
@@ -123,6 +125,7 @@ class Shield2(Main):
                 label="DI",
                 slot=Slot.IO_DIGITAL,
                 channel=0,
+                max_samples=1,
                 type=IoType.DI_LOGIC_STATUS,
             )
         )

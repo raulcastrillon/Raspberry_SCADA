@@ -3,9 +3,17 @@ import json
 import random
 import network
 
-
 from core.libs import HttpServer, validate_dict
-from core.board import display, PAGE_NETWORK, update_config, get_root_path, load_config
+from core.board import (
+    display,
+    PAGE_NETWORK,
+    update_config,
+    get_root_path,
+    load_config,
+    load_records,
+    save_records,
+    delete_all_records,
+)
 from core.board.pin_out import mac
 
 networks = list()
@@ -62,17 +70,22 @@ async def get_config(request):
         await server.send_response({"detail": "Invalid credentials"}, 401)
         return
 
-    records = []
-    for key in sorted(config_txt):
-        if key.startswith("record_"):
-            records.append(config_txt[key])
+    records = load_records()
 
-    records = sorted(
-        records,
-        key=lambda x: int(x.get("position") or x.get("default_position") or records.index(x)),
+    position_records = []
+    for index, key in enumerate(records):
+        record = records[key]["record"]
+        position = record.get("position", record.get("default_position", index))
+        record["position"] = position
+        position_records.append(record)
+
+    position_records = sorted(
+        position_records,
+        key=lambda x: int(x["position"]),
     )
 
     data = {
+        "display_num_vars": int(config_txt["general"].get("display_num_vars", 2)),
         "ssid": config_txt["wifi"].get("ssid", ""),
         "password": config_txt["wifi"].get("password", ""),
         "dns": config_txt["general"].get("dns", ""),
@@ -94,7 +107,7 @@ async def get_config(request):
         "mac": mac,
         "local_ip": config_txt["general"].get("local_ip", ""),
         "mask": config_txt["general"].get("mask", ""),
-        "records": records,
+        "records": position_records,
     }
     return data
 
@@ -108,6 +121,7 @@ async def post_config(request):
 
     data = json.loads(request["body"])
     schema = {
+        "display_num_vars": {"type": int, "min": 1, "max": 20},
         "ssid": {"type": str, "min": 0, "max": 20},
         "password": {"type": str, "min": 0, "max": 50},
         "dhcp": {"type": bool},
@@ -115,7 +129,6 @@ async def post_config(request):
         "apn_user": {"type": str, "min": 0, "max": 50},
         "apn_password": {"type": str, "min": 0, "max": 50},
         "model": {"type": str, "min": 4, "max": 30},
-        "addr_modbus": {"type": int, "min": 0, "max": 120},
         "time_zone": {"type": str, "min": 0, "max": 50},
         "reporting_period": {"type": int, "min": 1, "max": 120},
         "device_name": {"type": str, "min": 0, "max": 50},
@@ -144,6 +157,7 @@ async def post_config(request):
         return {"detail": info}, 400
 
     # keys y valores seguros
+
     config_txt["wifi"]["ssid"] = data["ssid"]
     config_txt["wifi"]["password"] = data["password"]
 
@@ -159,6 +173,7 @@ async def post_config(request):
     config_txt["general"]["gateway"] = data["gateway"]
     config_txt["general"]["dns"] = data["dns"]
 
+    config_txt["general"]["display_num_vars"] = data["display_num_vars"]
     config_txt["general"]["time_zone"] = data["time_zone"]
     config_txt["general"]["device_name"] = data["device_name"]
     config_txt["general"]["api_key"] = data["api_key"]
@@ -171,13 +186,13 @@ async def post_config(request):
 
     if config_txt["general"]["model"] == data["model"]:
         if "records" in data:
+            records = {}
             for record in data["records"]:
-                config_txt[f"record_{record['slot']}_{record['channel']}"] = record
+                records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+            save_records(records)
     else:
         config_txt["general"]["model"] = data["model"]
-        for key in sorted(config_txt):
-            if key.startswith("record_"):
-                del config_txt[key]
+        delete_all_records()
 
     update_config(config_txt)
     return {"success": True}

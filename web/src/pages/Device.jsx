@@ -49,8 +49,8 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       )}
       <TextField
         label="Time zone"
-        name="time_zone"
         select
+        name="time_zone"
         value={formData.time_zone}
         onChange={handleChange}
       >
@@ -78,6 +78,21 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         value={formData.reporting_period}
         onChange={handleChange}
       />
+      <TextField
+        label="Time zone"
+        select
+        name="display_num_vars"
+        value={formData.display_num_vars}
+        onChange={(event) =>
+          handleChange({ target: { ...event, value: parseInt(e.value) } })
+        }
+      >
+        <option value="4">4 Variables</option>
+        <option value="6">6 Variables</option>
+        <option value="8">8 Variables</option>
+        <option value="10">10 Variables</option>
+        <option value="6">20 Variables</option>
+      </TextField>
       <TextField
         label="Device Name"
         name="device_name"

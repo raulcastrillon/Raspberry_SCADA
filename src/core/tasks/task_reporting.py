@@ -41,6 +41,7 @@ class TaskReporting(TaskBase):
         print("send: ", data)
         success = publish(data)
         if success:
+            print("Data sent successfully")
             self.last_reporting_time_ms = time.ticks_ms()
 
     def check_periodic_data(self):
