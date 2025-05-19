@@ -87,7 +87,7 @@ class Shield3(Main):
                 )
 
         # SHT30
-        sht30 = SHT30(i2c=i2c_2)
+        sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
             self.add_measurement(
                 Measurement(
