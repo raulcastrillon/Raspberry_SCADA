@@ -95,7 +95,6 @@ class Nextion(Command):
             return
 
         time.sleep(0.5)
-        self.start_timer()
 
         while True:
             chunk = file.read(4096)
@@ -107,6 +106,7 @@ class Nextion(Command):
                 print("Error in chunk: ", res)
                 break
 
+        self.start_timer()
         self.upgrading = False
 
     def label(self, label, value):
