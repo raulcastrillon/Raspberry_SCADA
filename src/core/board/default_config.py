@@ -56,8 +56,8 @@ default_config = {
         "uuid_api": "/api/uuid",
     },
     "rest": {
-        "feed_url": "https://box.fracttal.com/iot/advantech/io_log",
-        "config_url": "https://box.fracttal.com/iot/advantech/io_log",
+        "feed_url": "https://box.fracttal.com/iot/sense/io_log",
+        "queue_url": "https://box.fracttal.com/iot/sense/queue",
     },
     "wifi": {
         "ssid": "",

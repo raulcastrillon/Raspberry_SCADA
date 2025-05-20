@@ -3,6 +3,7 @@ import asyncio
 
 class TaskBase:
     def __init__(self, name, description):
+        super().__init__()
         self.name = name
         self.description = description
         self.__suspend_event = asyncio.Event()

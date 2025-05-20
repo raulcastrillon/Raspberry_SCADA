@@ -131,7 +131,7 @@ async def post_config(request):
         "apn_password": {"type": str, "min": 0, "max": 50},
         "model": {"type": str, "min": 4, "max": 30},
         "time_zone": {"type": str, "min": 0, "max": 50},
-        "reporting_period": {"type": int, "min": 1, "max": 120},
+        "reporting_period": {"type": int, "min": 1, "max": 172800},
         "device_name": {"type": str, "min": 0, "max": 50},
         "api_key": {"type": str, "min": 0, "max": 50},
         "bluetooth": {"type": bool},
@@ -151,6 +151,8 @@ async def post_config(request):
         schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
+
+    data["reporting_period"] = int(data["reporting_period"])
 
     # Validar datos
     is_valid, info = validate_dict(data, schema)

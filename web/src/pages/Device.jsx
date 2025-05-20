@@ -83,6 +83,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         min="1"
         max="1000"
         step="1"
+        type="number"
         name="reporting_period"
         value={formData.reporting_period}
         onChange={handleChange}
