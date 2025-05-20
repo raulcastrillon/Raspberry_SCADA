@@ -10,7 +10,7 @@ def update_display():
         network_manager.get_mac(),
         network_manager.get_ip(),
         network_manager.get_ssid(),
-        os_name.split(" ")[1],
+        os_name.machine.split(" ")[1],
         network_manager.get_rssi(),
     )
 
