@@ -166,6 +166,13 @@ export default function Config({
           </>
         ) : (
           <>
+            <CheckboxField
+              label="4-20 mA"
+              checked={records[index].func_4_20ma}
+              onChange={(e) =>
+                handleInputChange(index, "func_4_20ma", e.target.checked)
+              }
+            />
             <TextField
               type="number"
               label="Alarm High"

@@ -1,5 +1,6 @@
 import asyncio
 
+from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
 from .task_base import TaskBase
 from core.drivers import MODBUS
@@ -91,10 +92,14 @@ class IoTask(TaskBase):
         display.on_page(PAGE_MAIN, self.update_display)
 
         if is_modbus_slave:
+            config_txt = load_config()
+            modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
+
             self.modbus = MODBUS(
                 uart=modem_modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=modbus_detect_pin,
+                baudrate=modbus_baudrate,
             )
 
         while True:

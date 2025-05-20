@@ -1,14 +1,16 @@
 import asyncio
+import os
 
 from core.board import network_manager, PAGE_NETWORK, display
 
 
 def update_display():
+    os_name = os.uname()
     display.page_network(
         network_manager.get_mac(),
         network_manager.get_ip(),
         network_manager.get_ssid(),
-        "1.0",
+        os_name.split(" ")[1],
         network_manager.get_rssi(),
     )
 

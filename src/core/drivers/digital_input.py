@@ -6,6 +6,10 @@ from core.libs import params_to_array
 
 
 class DigitalInput:
+    # Atributos de clase para el Timer y las instancias de contadores
+    _timer = None
+    _counter_instances = []
+
     def __init__(self, num_pin, is_counter=False, max_files=5, save_interval_ms=10000):
         self.num_pin = num_pin
         self.is_counter = is_counter
@@ -16,12 +20,27 @@ class DigitalInput:
         self._ensure_folder()
         self.saved_count = self._load_counter()
         self.last_saved_count = self.saved_count
-        self.timer = None
         if is_counter:
             self.pin = PCNT(num_pin)
-            self._start_timer()
+            self._register_counter_instance()
         else:
             self.pin = Pin(num_pin, Pin.IN)
+
+    def _register_counter_instance(self):
+        if self not in DigitalInput._counter_instances:
+            DigitalInput._counter_instances.append(self)
+        if DigitalInput._timer is None:
+            DigitalInput._timer = Timer(3)
+            DigitalInput._timer.init(
+                period=self.save_interval_ms,
+                mode=Timer.PERIODIC,
+                callback=DigitalInput._save_all_counters,
+            )
+
+    @classmethod
+    def _save_all_counters(cls, t=None):
+        for instance in cls._counter_instances:
+            instance._save_counter()
 
     def _ensure_folder(self):
         try:
@@ -64,27 +83,20 @@ class DigitalInput:
         except Exception as e:
             print("Error al guardar:", e)
 
-    def _start_timer(self):
-        if self.timer is None:
-            self.timer = Timer(3)
-        self.timer.init(
-            period=self.save_interval_ms,
-            mode=Timer.PERIODIC,
-            callback=self._save_counter,
-        )
-
-    def get_total(self):
-        return self.saved_count + self.read_fn()
-
     def stop(self):
-        self.timer.deinit()
+        # Elimina la instancia de la lista y detiene el Timer si no quedan contadores
+        if self in DigitalInput._counter_instances:
+            DigitalInput._counter_instances.remove(self)
+        if not DigitalInput._counter_instances and DigitalInput._timer:
+            DigitalInput._timer.deinit()
+            DigitalInput._timer = None
 
     def set_work_pin(self, is_counter, invert=0):
         if is_counter:
             if not self.is_counter:
                 self.is_counter = True
                 self.pin = PCNT(self.num_pin)
-                self._start_timer()
+                self._register_counter_instance()
             return
 
         if self.is_counter:
@@ -94,6 +106,9 @@ class DigitalInput:
 
     def read_fn(self):
         return self.pin.value()
+
+    def get_total(self):
+        return self.saved_count + self.read_fn()
 
     async def read_async(self, config={}):
         parameters = params_to_array(

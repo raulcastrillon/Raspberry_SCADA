@@ -34,6 +34,9 @@ class Shield3(Main):
     async def config_async(self):
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
+        config_txt = load_config()
+        modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
+
         records: dict = load_records()
         r_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
 
@@ -42,6 +45,7 @@ class Shield3(Main):
                 uart=modem_modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=modbus_detect_pin,
+                baudrate=modbus_baudrate,
             )
 
             for channel in range(0, r_count):

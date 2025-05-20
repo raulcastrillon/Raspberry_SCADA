@@ -94,8 +94,8 @@ async def get_config(request):
         "apn_user": config_txt["lte_ppp"].get("user", ""),
         "apn_password": config_txt["lte_ppp"].get("password", ""),
         "model": config_txt["general"].get("model", "rh_temp"),
-        "modbus_registers": int(config_txt["general"].get("modbus_registers", 1)),
         "modbus_slave": bool(config_txt["general"].get("modbus_slave", False)),
+        "modbus_baudrate": int(config_txt["general"].get("modbus_baudrate", 9600)),
         "modbus_id": int(config_txt["general"].get("modbus_id", 1)),
         "bluetooth": bool(config_txt["general"].get("bluetooth", False)),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
@@ -120,6 +120,7 @@ async def post_config(request):
         return {"detail": "Invalid credentials"}, 400
 
     data = json.loads(request["body"])
+
     schema = {
         "display_num_vars": {"type": int, "min": 1, "max": 20},
         "ssid": {"type": str, "min": 0, "max": 20},
@@ -135,6 +136,7 @@ async def post_config(request):
         "api_key": {"type": str, "min": 0, "max": 50},
         "bluetooth": {"type": bool},
         "modbus_slave": {"type": bool},
+        "modbus_baudrate": {"type": int, "min": 0, "max": 115200},
         "records": {"type": list, "min": 1, "max": 120},
     }
 
@@ -180,6 +182,7 @@ async def post_config(request):
     config_txt["general"]["reporting_period"] = data["reporting_period"]
     config_txt["general"]["modbus_slave"] = data["modbus_slave"]
     config_txt["general"]["modbus_id"] = data["modbus_id"]
+    config_txt["general"]["modbus_baudrate"] = data["modbus_baudrate"]
     config_txt["general"]["bluetooth"] = data["bluetooth"]
     config_txt["general"]["bluetooth_serials"] = data["bluetooth_serials"]
 

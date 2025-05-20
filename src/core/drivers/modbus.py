@@ -7,6 +7,7 @@ from umodbus.modbus import Modbus
 from .i2c_uart import I2CUart
 from core.libs import params_to_array
 
+
 class ModbusRTUMaster(Serial):
     def __init__(
         self,
@@ -53,13 +54,17 @@ class MODBUS:
         i2c,
         i2c_detect_pin,
         slave_addr=None,
+        baudrate=9600,
     ):
         is_i2c = Pin(i2c_detect_pin, Pin.IN)
         if is_i2c.value():
             uart = I2CUart(
                 i2c=i2c,
                 addr=72,
+                baudrate=baudrate,
             )
+        else:
+            uart.init(baudrate=baudrate)
 
         if slave_addr:
             self.modbus = ModbusRTUSlave(uart=uart, slave_addr=slave_addr)

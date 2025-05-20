@@ -2,6 +2,7 @@ import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 import CheckboxField from "@components/CheckboxField";
+import Label from "@components/Label";
 
 export default function Device({ formData, setFormData, onSaveForm }) {
   const handleChange = (event) => {
@@ -30,6 +31,14 @@ export default function Device({ formData, setFormData, onSaveForm }) {
       </TextField>
       {formData.model == "shield_3" && (
         <>
+          <Label>Modbus Config</Label>
+          <TextField
+            label="Baudrate"
+            type="number"
+            name="modbus_baudrate"
+            value={formData.modbus_baudrate}
+            onChange={handleChange}
+          />
           <CheckboxField
             label="Modbus Slave"
             checked={formData.modbus_slave}
@@ -47,6 +56,7 @@ export default function Device({ formData, setFormData, onSaveForm }) {
           )}
         </>
       )}
+      <Label>General</Label>
       <TextField
         label="Time zone"
         select
