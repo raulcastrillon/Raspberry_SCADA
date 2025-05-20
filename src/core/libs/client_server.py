@@ -28,7 +28,13 @@ class ClientServer:
                 "Authorization": f"Basic {self.auth_basic()}",
             }
 
-            response = await request("POST", self.feed_url, data=json.dumps(data), headers=headers)
+            response = await request(
+                "POST",
+                self.feed_url,
+                data=json.dumps(data),
+                headers=headers,
+                timeout=20,
+            )
 
             if response.status != 200:
                 print("Error sending data to server")
@@ -46,7 +52,12 @@ class ClientServer:
                 "Authorization": f"Basic {self.auth_basic()}",
             }
 
-            response = await request("GET", self.queue_url, headers=headers)
+            response = await request(
+                "GET",
+                self.queue_url,
+                headers=headers,
+                timeout=10,
+            )
 
             if response.status != 200:
                 return
@@ -59,13 +70,16 @@ class ClientServer:
                 await request(
                     "POST",
                     self.queue_url,
-                    data=json.dumps({
-                        "id": msg["id_job_queue"],
-                        "success": result["success"],
-                        "log": result["log"],
-                        "error": result["error"],
-                    }),
+                    data=json.dumps(
+                        {
+                            "id": msg["id_job_queue"],
+                            "success": result["success"],
+                            "log": result["log"],
+                            "error": result["error"],
+                        }
+                    ),
                     headers=headers,
+                    timeout=10,
                 )
         except Exception as e:
             print("Error en la solicitud:", e)

@@ -1,12 +1,13 @@
+import json
 import time
 import ntptime
-import requests
+from .arequest import request
 from machine import RTC
 
 utc_offset = 0
 
 
-def update_ntp_time():
+async def update_ntp_time():
     global utc_offset
 
     try:
@@ -216,9 +217,9 @@ def update_ntp_time():
             "Europe/Zurich": 1,
         }
         # Obtener ubicación mediante una API (como IP-API o Google Geolocation)
-        response = requests.get("http://ip-api.com/json")
-        data = response.json()
-        response.close()
+        response = await request("GET", "http://ip-api.com/json", timeout=5)
+        raw = await response.read()
+        data = json.loads(raw)
         # Obtener zona horaria
         timezone = data.get("timezone", None)
         utc_offset = timezone_offsets.get(timezone, 0)

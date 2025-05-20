@@ -136,7 +136,7 @@ class _NetworkManager:
                 if self.ethernet.isconnected():
                     print("Ethernet conectado")
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    await update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al Ethernet")
@@ -159,7 +159,7 @@ class _NetworkManager:
                 if self.wifi.isconnected():
                     print("WiFi conectado")
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    await update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al WiFi")
@@ -181,7 +181,7 @@ class _NetworkManager:
                 if self.ppp.isconnected():
                     print("PPP conectado")
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    await update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al PPP")

@@ -25,6 +25,9 @@ class ChunkedClientResponse(ClientResponse):
     async def read(self, sz=4 * 1024 * 1024):
         if self.chunk_size == 0:
             line = await self.content.readline()
+            if line is None:
+                # Unexpected end of stream
+                return b""
             # print("chunk line:", l)
             line = line.split(b";", 1)[0]
             self.chunk_size = int(line, 16)
@@ -45,7 +48,7 @@ class ChunkedClientResponse(ClientResponse):
         return "<ChunkedClientResponse %d %s>" % (self.status, self.headers)
 
 
-async def request_raw(method, url, data=None, headers=None):
+async def request_raw(method, url, data=None, headers=None, timeout=None):
     try:
         proto, dummy, host, path = url.split("/", 3)
     except ValueError:
@@ -62,12 +65,18 @@ async def request_raw(method, url, data=None, headers=None):
     if proto not in ("http:", "https:"):
         raise ValueError("Unsupported protocol: " + proto)
 
-    if is_https:
-        if ssl is None:
-            raise RuntimeError("ssl module required for HTTPS")
-        reader, writer = await asyncio.open_connection(host, port, ssl=True)
+    async def open_conn():
+        if is_https:
+            if ssl is None:
+                raise RuntimeError("ssl module required for HTTPS")
+            return await asyncio.open_connection(host, port, ssl=True)
+        else:
+            return await asyncio.open_connection(host, port)
+
+    if timeout is not None:
+        reader, writer = await asyncio.wait_for(open_conn(), timeout)
     else:
-        reader, writer = await asyncio.open_connection(host, port)
+        reader, writer = await open_conn()
     # Use protocol 1.0, because 1.1 always allows to use chunked
     # transfer-encoding But explicitly set Connection: close, even
     # though this should be default for 1.0, because some servers
@@ -85,16 +94,21 @@ async def request_raw(method, url, data=None, headers=None):
             data = data.encode("latin-1")
         query += "Content-Length: %d\r\n" % len(data)
     query += "\r\n"
-    await writer.awrite(query.encode("latin-1"))
-    if data is not None:
-        await writer.awrite(data)
+    if timeout is not None:
+        await asyncio.wait_for(writer.awrite(query.encode("latin-1")), timeout)
+        if data is not None:
+            await asyncio.wait_for(writer.awrite(data), timeout)
+    else:
+        await writer.awrite(query.encode("latin-1"))
+        if data is not None:
+            await writer.awrite(data)
     return reader
 
 
-async def request(method, url, data=None, headers=None):
+async def request(method, url, data=None, headers=None, timeout=None):
     redir_cnt = 0
     while redir_cnt < 2:
-        reader = await request_raw(method, url, data, headers)
+        reader = await request_raw(method, url, data, headers, timeout=timeout)
         headers_list = []
         sline = await reader.readline()
         sline = sline.split(None, 2)
