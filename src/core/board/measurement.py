@@ -139,7 +139,7 @@ class Measurement:
             return True
         return False
 
-    def _handle_alarm_callback(self):
+    async def _handle_alarm_callback(self):
         if self._on_alarm_callback is None:
             return
 
@@ -147,9 +147,9 @@ class Measurement:
             self._last_callback_time_ms, Measurement.THRESHOLD_TIMEOUT
         ):
             self._last_callback_time_ms = time.ticks_ms()
-            self._on_alarm_callback(event=self._on_alarm)
+            await self._on_alarm_callback(event=self._on_alarm)
 
-    def _handle_alarm(self, value):
+    async def _handle_alarm(self, value):
         alarmh = to_float(self._config.get("alarmh"))
         alarml = to_float(self._config.get("alarml"))
         alarmt_sec = to_float(self._config.get("alarmt"))
@@ -165,7 +165,7 @@ class Measurement:
             if is_timed_out(self._last_alarmh_time_ms, alarmt_ms):
                 self._last_alarmh_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
-                self._handle_alarm_callback()
+                await self._handle_alarm_callback()
             return
 
         elif alarml is not None and value < alarml:
@@ -176,7 +176,7 @@ class Measurement:
             if is_timed_out(self._last_alarml_time_ms, alarmt_ms):
                 self._last_alarml_time_ms = time.ticks_ms()
                 self._on_alarm = AlarmStatus.OUT_OF_RANGE
-                self._handle_alarm_callback()
+                await self._handle_alarm_callback()
             return
 
         # If the value is within the alarm range, reset the alarm
@@ -219,7 +219,7 @@ class Measurement:
             if self._handle_value_range(value) is None:
                 return
 
-            self._handle_alarm(value)
+            await self._handle_alarm(value)
 
             if self.type != IoType.DI_LOGIC_STATUS:
                 if len(self._value_samples) >= self._max_samples:

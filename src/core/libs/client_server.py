@@ -1,6 +1,7 @@
 import binascii
-import requests
+import json
 from core.board import load_config
+from .arequest import request
 
 
 class ClientServer:
@@ -20,19 +21,18 @@ class ClientServer:
         credentials = "{}:{}".format(self.user, self.api_key)
         return binascii.b2a_base64(credentials.encode()).strip().decode()
 
-    def publish(self, data):
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Basic {self.auth_basic()}",
-        }
-
+    async def publish(self, data):
         try:
-            response = requests.post(self.feed_url, json=data, headers=headers)
+            headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Basic {self.auth_basic()}",
+            }
 
-            if response.status_code != 200:
+            response = await request("POST", self.feed_url, data=json.dumps(data), headers=headers)
+
+            if response.status != 200:
                 print("Error sending data to server")
-                print("Status code:", response.status_code)
-                print("Response:", response.text)
+                print("Status code:", response.status)
                 return False
 
             return True
@@ -40,30 +40,31 @@ class ClientServer:
             print("Error sending data to server:", e)
             return False
 
-    def polling(self):
-        headers = {
-            "Authorization": f"Basic {self.auth_basic()}",
-        }
-
+    async def polling(self):
         try:
-            response = requests.get(self.queue_url, headers=headers)
+            headers = {
+                "Authorization": f"Basic {self.auth_basic()}",
+            }
 
-            if response.status_code != 200:
-                response.close()
+            response = await request("GET", self.queue_url, headers=headers)
+
+            if response.status != 200:
                 return
 
-            msg = response.json()
+            data = await response.read()
+            msg = json.loads(data)
             result = self.on_message(msg)
             if result:
                 print("Message processed successfully")
-                response = requests.post(
+                await request(
+                    "POST",
                     self.queue_url,
-                    json={
+                    data=json.dumps({
                         "id": msg["id_job_queue"],
                         "success": result["success"],
                         "log": result["log"],
                         "error": result["error"],
-                    },
+                    }),
                     headers=headers,
                 )
         except Exception as e:

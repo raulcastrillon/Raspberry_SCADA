@@ -1,5 +1,4 @@
 import asyncio
-import functools
 import os
 import time
 
@@ -40,7 +39,7 @@ class TaskReporting(TaskBase):
 
         return {"success": True, "error": None, "log": {}}
 
-    def send_data(self, average=False, event=128):
+    async def send_data(self, average=False, event=128):
         chip_id = machine.unique_id()
         os_name = os.uname()
         data = {
@@ -51,20 +50,23 @@ class TaskReporting(TaskBase):
             "Record": self.shield.get_records(average),
         }
         print("send: ", data)
-        success = self.client_server.publish(data)
+        success = await self.client_server.publish(data)
         if success:
             print("Data sent successfully")
             self.last_reporting_time_ms = time.ticks_ms()
 
-    def check_periodic_data(self):
+    async def check_periodic_data(self):
         if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
-            self.send_data(average=True)
+            await self.send_data(average=True)
+
+    def clear_reporting_time(self):
+        self.last_reporting_time_ms = 0
 
     async def run(self):
         self.shield.on_alarm(self.send_data)
         display.on_button(
             BTN_SEND_DATA,
-            functools.partial(self.send_data, average=True),
+            self.clear_reporting_time,
         )
 
         while True:
@@ -73,7 +75,7 @@ class TaskReporting(TaskBase):
             if self.is_resume_requested():
                 self.acknowledge_resume()
 
-            self.check_periodic_data()
+            await self.check_periodic_data()
             await asyncio.sleep(1)
-            self.client_server.polling()
+            await self.client_server.polling()
             await asyncio.sleep(1)
