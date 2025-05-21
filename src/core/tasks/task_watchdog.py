@@ -1,12 +1,12 @@
 import asyncio
 import time
+import ota.rollback
+from machine import Pin, Timer, reset as main_reset
+
+from .task_base import TaskBase
 from core.board.config import delete_all_records
 from core.libs.rtc import is_timed_out
-from machine import Pin, Timer, reset as main_reset
-import ota.rollback
-
 from core.board import update_config
-from .task_base import TaskBase
 from core.board import (
     display,
     PAGE_EVENT_CONFIG,
@@ -67,6 +67,10 @@ class TaskWatchDog(TaskBase):
     async def run(self, mode, on_start_update=None):
         # Configuración del botón
         ota.rollback.cancel()  # Cancela rollback
+
+        buzzer.on()
+        time.sleep(0.2)
+        buzzer.off()
 
         if on_start_update is None:
             print("No se ha definido una función de actualización")

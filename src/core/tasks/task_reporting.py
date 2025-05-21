@@ -5,39 +5,51 @@ import machine
 
 from .task_base import TaskBase
 from core.libs.rtc import is_timed_out
-from core.board import Main, display, load_config, update_config
+from core.board import Main, display, load_config
 from core.libs import get_utc_json
 from core.libs.utils import to_int
 from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import ClientServer
 from core.board.pin_out import mac
+from core.board.config import flat_config_update, get_flat_config
 
 
 class TaskReporting(TaskBase):
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
         self.shield = shield
-        self.shield.on_alarm(self.send_data)
+        self.shield.on_alarm(self.on_publish)
         self.client_server = ClientServer(self.on_message)
 
         config_txt = load_config()
         general = config_txt.get("general", {})
         self.reporting_period_ms = to_int(general.get("reporting_period"), 3600) * 1000
         self.last_reporting_time_ms = self.reporting_period_ms * -1
+        self._on_start_update_process = None  # Callback para actualizar el firmware
 
     def on_message(self, message):
         if message.get("PE") == 129:
-            config_txt = load_config()
-            if "general" in message:
-                new_general = message["general"]
-                config_txt["general"].update(new_general)
-                self.reporting_period_ms = to_int(config_txt["general"].get("reporting_period"), 3600) * 1000
-                update_config(config_txt)
-                print("Configuration updated")
+            valid, info = flat_config_update(message["config"])
+            print("Configuration updated")
+            return {"success": valid, "error": not valid, "log": {"info": info}}
 
-        return {"success": True, "error": None, "log": {}}
+        if message.get("PE") == 130:
+            return {"success": True, "error": None, "log": get_flat_config()}
 
-    async def send_data(self, average=False, event=128):
+        if message.get("PE") == 131:
+            self.manual_send_data()
+            return {"success": True, "error": None, "log": {"info": "Manual reporting time cleared"}}
+
+        if message.get("PE") == 132:
+            if self._on_start_update_process:
+                self._on_start_update_process()
+                return {"success": True, "error": None, "log": {"info": "OTA Update started"}}
+            else:
+                return {"success": False, "error": True, "log": {"info": "OTA Process can't be started"}}
+
+        return {"success": False, "error": True, "log": {"info": "Invalid command", "PE": message.get("PE")}}
+
+    async def on_publish(self, average=False, event=128):
         chip_id = machine.unique_id()
         os_name = os.uname()
         data = {
@@ -55,14 +67,21 @@ class TaskReporting(TaskBase):
 
     async def check_periodic_data(self):
         if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
-            await self.send_data(average=True)
+            await self.on_publish(average=True)
 
     def manual_send_data(self):
         print("Manual reporting time cleared")
         self.last_reporting_time_ms = self.reporting_period_ms * -1
 
-    async def run(self):
-        self.shield.on_alarm(self.send_data)
+    async def run(self, on_start_update=None):
+        if on_start_update is None:
+            print("No se ha definido una función de actualización")
+            self._on_start_update_process = lambda: None
+        else:
+            print("Se ha definido una función de actualización")
+            self._on_start_update_process = on_start_update
+
+        self.shield.on_alarm(self.on_publish)
         display.on_button(
             BTN_SEND_DATA,
             self.manual_send_data,

@@ -86,7 +86,7 @@ async def main():
         )
 
         task_list.append(internet_connection())
-        task_list.append(reporting_worker.run())
+        task_list.append(reporting_worker.run(on_start_update=on_update_event))
         task_list.append(ota_worker.run())
 
     await asyncio.gather(*task_list)
