@@ -55,6 +55,11 @@ async def user(request):
         return {"detail": "Invalid credentials"}, 400, None
 
 
+@server.get("/api/mac")
+async def get_mac(_):
+    return {"mac": mac}
+
+
 @server.get("/api/scan")
 async def wifi_scan(_):
     return networks
@@ -99,7 +104,7 @@ async def get_config(request):
         "modbus_id": int(config_txt["general"].get("modbus_id", 1)),
         "bluetooth": bool(config_txt["general"].get("bluetooth", False)),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
-        "time_zone": config_txt["general"].get("time_zone"),
+        "time_zone": config_txt["general"].get("time_zone", "UTC"),
         "reporting_period": int(config_txt["general"].get("reporting_period", 3600)),
         "device_name": config_txt["general"].get("device_name", ""),
         "api_key": config_txt["general"].get("api_key", ""),
@@ -281,5 +286,4 @@ async def start_access_point():
     await asyncio.sleep(1)
     access_point()
     display.on_page(PAGE_NETWORK, update_display)
-
     await server.start()

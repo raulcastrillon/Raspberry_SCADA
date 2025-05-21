@@ -82,6 +82,7 @@ export default function Config({
       onClose={onClose}
       actions={
         <>
+          <div style={{ flexGrow: 1 }} />
           <Button onClick={() => onSaveForm(records)} label="Aceptar" />
           <Button
             onClick={onClose}
@@ -166,13 +167,6 @@ export default function Config({
           </>
         ) : (
           <>
-            <CheckboxField
-              label="4-20 mA"
-              checked={records[index].func_4_20ma}
-              onChange={(e) =>
-                handleInputChange(index, "func_4_20ma", e.target.checked)
-              }
-            />
             <TextField
               type="number"
               label="Alarm High"
@@ -187,6 +181,13 @@ export default function Config({
               value={records[index].alarml}
               onChange={(e) =>
                 handleInputChange(index, "alarml", parseFloat(e.target.value))
+              }
+            />
+            <CheckboxField
+              label="Enable 4-20 mA"
+              checked={records[index].func_4_20ma}
+              onChange={(e) =>
+                handleInputChange(index, "func_4_20ma", e.target.checked)
               }
             />
             <Scaling

@@ -28,14 +28,12 @@ class _NetworkManager:
         print("Inicializando NetworkManager")
         try:
             self.ethernet = network.LAN(
-                {
-                    "phy_type": PHY_W5500,
-                    "spi": spi_2,
-                    "phy_addr": 1,
-                    "cs": w550_cs_pin,
-                    "reset": w550_reset_pin,
-                    "int": w550_int_pin,
-                }
+                phy_type=PHY_W5500,
+                spi=spi_2,
+                phy_addr=1,
+                cs=w550_cs_pin,
+                reset=w550_reset_pin,
+                int=w550_int_pin,
             )
         except Exception as e:
             print("Error inicializando Ethernet:", e)
@@ -51,13 +49,11 @@ class _NetworkManager:
             config_txt = load_config()
             lte = config_txt.get("lte_ppp")
             self.lte = QuectelEC25(
-                {
-                    "uart": modem_modbus_uart,
-                    "reset_pin": factory_modem_reset_pin,
-                    "apn": lte.get("apn", ""),
-                    "user": lte.get("user", ""),
-                    "password": lte.get("password", ""),
-                }
+                uart=modem_modbus_uart,
+                reset_pin=factory_modem_reset_pin,
+                apn=lte.get("apn", ""),
+                user=lte.get("user", ""),
+                password=lte.get("password", ""),
             )
             self.ppp = network.PPP(self.lte.uart)
         except Exception as e:

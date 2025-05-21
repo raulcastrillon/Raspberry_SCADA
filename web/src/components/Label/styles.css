@@ -5,3 +5,8 @@
   font-weight: 600;
   width: 300px;
 }
+
+.label .error_color{
+  color:red
+}
+

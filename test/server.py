@@ -35,34 +35,40 @@ def validate_dict(data, schema):
 
 app = FastAPI(debug=True)
 
-config =  {
-        "ssid": "MyWiFi",
-        "password": "password123",
-        "dhcp": True,
-        "local_ip": "192.168.1.100",
-        "mask": "255.255.255.0",
-        "dns": "8.8.8.8",
-        "gateway": "192.168.1.1",
-        "apn": "internet",
-        "apn_user": "user123",
-        "apn_password": "pass123",
-        "model": "rh_temp",
-        "modbus_registers": 1,
-        "addr_modbus": 1,
-        "bluetooth": True,
-        "bluetooth_serials": "",
-        "time_zone": "America/Bogota",
-        "reporting_period": 60,
-        "device_name": "MyDevice",
-        "api_key": "abcdef123456",
-        "records": [],
-        "display_num_vars": 6,
-    }
+config = {
+    "ssid": "MyWiFi",
+    "password": "password123",
+    "dhcp": True,
+    "local_ip": "192.168.1.100",
+    "mask": "255.255.255.0",
+    "dns": "8.8.8.8",
+    "gateway": "192.168.1.1",
+    "apn": "internet",
+    "apn_user": "user123",
+    "apn_password": "pass123",
+    "model": "rh_temp",
+    "modbus_registers": 1,
+    "addr_modbus": 1,
+    "bluetooth": True,
+    "bluetooth_serials": "",
+    "time_zone": "America/Bogota",
+    "reporting_period": 60,
+    "device_name": "MyDevice",
+    "api_key": "abcdef123456",
+    "records": [],
+    "display_num_vars": 6,
+}
+
 
 # Define a model for POST request body
 class User(BaseModel):
     user: str
     password: str = None
+
+
+# @app.get("/api/mac")
+# def user_password():
+#     return {"mac": "00:00:00:00:00:00"}
 
 
 @app.post("/api/user")

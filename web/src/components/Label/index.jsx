@@ -1,5 +1,9 @@
 import "./styles.css";
 
-export default function Label({children}) {
-  return <label class="label">{children}</label>;
+export default function Label({ children, ...props }) {
+  return (
+    <label class="label" {...props}>
+      {children}
+    </label>
+  );
 }

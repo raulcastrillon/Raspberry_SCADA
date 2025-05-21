@@ -27,6 +27,7 @@ export default function Internet({ formData, setFormData, onSaveForm }) {
     if (type === "number") {
       value = parseFloat(value);
     }
+
     setFormData({ ...formData, [name]: value });
   };
 

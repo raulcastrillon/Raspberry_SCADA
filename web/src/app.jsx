@@ -1,15 +1,41 @@
-import { useState } from "preact/hooks";
+import { useState, useEffect } from "preact/hooks";
 import TextField from "@components/TextField";
 import Stack from "@components/Stack";
 import Button from "@components/Button";
 import Loading from "@components/Loading";
 import Paper from "@components/Paper";
+import Label from "@components/Label";
 import "./app.css";
+
+const error_msg = "you’re connected to Fracttal?";
 
 export default function App() {
   const [AppLayout, setAppLayout] = useState(null);
+  const [mac, setMac] = useState(error_msg);
+  const [error, setError] = useState(true);
   const [formData, setFormData] = useState({ user: "", password: "" });
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
+
+  useEffect(() => {
+    const fetchMac = async () => {
+      try {
+        const response = await fetch("/api/mac");
+        const data = await response.json();
+        if (!response.ok) {
+          setMac(error_msg);
+          setError(true);
+          return;
+        }
+        if (data && data.mac) {
+          setMac(`Connected: ${data.mac}`);
+          setError(false);
+        }
+      } catch (error) {
+        setMac(error_msg);
+      }
+    };
+    fetchMac();
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -36,7 +62,7 @@ export default function App() {
       const mod = await import("@pages/Admin");
       setAppLayout(() => mod.default || mod); // Actualizar directamente con el valor importado
     } catch (error) {
-      alert(`Error: ${error.message}`);
+      setMac(error_msg);
     }
     setIsLoading(false); // Desactivar loading
   };
@@ -47,6 +73,7 @@ export default function App() {
     <Paper>
       <Stack>
         <img src="logo.webp" />
+
         <TextField
           label="User"
           name="user"
@@ -60,9 +87,13 @@ export default function App() {
           value={formData.password}
           onChange={handleChange}
         />
+
         <Button onClick={handleSubmit} label="Aceptar" />
         {isLoading && <Loading />}
       </Stack>
+      <Label style={{ fontSize: 10, color: error ? "red" : "green" }}>
+        {mac}
+      </Label>
     </Paper>
   );
 }

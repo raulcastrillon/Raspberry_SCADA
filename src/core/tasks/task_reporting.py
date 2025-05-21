@@ -56,7 +56,6 @@ class TaskReporting(TaskBase):
             self.last_reporting_time_ms = time.ticks_ms()
 
     async def check_periodic_data(self):
-        print("Checking periodic data")
         if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
             await self.send_data(average=True)
 

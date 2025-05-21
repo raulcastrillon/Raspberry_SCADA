@@ -10,7 +10,11 @@ export default function Device({ formData, setFormData, onSaveForm }) {
     if (type === "checkbox") {
       value = checked;
     }
-    if (type === "number" || name === "display_num_vars") {
+    if (
+      type === "number" ||
+      name === "display_num_vars" ||
+      name === "modbus_baudrate"
+    ) {
       value = parseFloat(value);
     }
     setFormData({ ...formData, [name]: value });
@@ -34,11 +38,17 @@ export default function Device({ formData, setFormData, onSaveForm }) {
           <Label>Modbus Config</Label>
           <TextField
             label="Baudrate"
-            type="number"
             name="modbus_baudrate"
+            select
             value={formData.modbus_baudrate}
             onChange={handleChange}
-          />
+          >
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200">115200</option>
+          </TextField>
           <CheckboxField
             label="Modbus Slave"
             checked={formData.modbus_slave}
