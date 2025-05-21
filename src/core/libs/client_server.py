@@ -1,7 +1,8 @@
 import binascii
 import json
-from core.board import load_config
+
 from .arequest import request
+from core.board import load_config
 
 
 class ClientServer:
@@ -49,6 +50,7 @@ class ClientServer:
     async def polling(self):
         try:
             headers = {
+                "Content-Type": "application/json",
                 "Authorization": f"Basic {self.auth_basic()}",
             }
 
@@ -65,6 +67,8 @@ class ClientServer:
             data = await response.read()
             msg = json.loads(data)
             result = self.on_message(msg)
+            print("Message received:", msg)
+
             if result:
                 print("Message processed successfully")
                 await request(

@@ -1,5 +1,4 @@
 import struct
-
 from machine import Pin
 from umodbus.serial import Serial
 from umodbus.modbus import Modbus

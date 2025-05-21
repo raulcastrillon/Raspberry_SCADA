@@ -1,4 +1,5 @@
-import utime as time
+import time
+from micropython import const
 from core.libs.utils import raw_to_value_scale, to_float
 
 _REGISTER_MASK = const(0x03)

@@ -1,8 +1,7 @@
 import asyncio
-
+from .task_base import TaskBase
 from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
-from .task_base import TaskBase
 from core.drivers import MODBUS
 from core.libs import get_local_time
 from core.board import Main, IoType, PAGE_MAIN, display, network_manager

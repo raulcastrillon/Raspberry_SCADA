@@ -1,7 +1,6 @@
 import functools
 import time
 
-
 from .config import load_config
 from .measurement import IoType, Slot, Measurement
 from .pin_out import buzzer

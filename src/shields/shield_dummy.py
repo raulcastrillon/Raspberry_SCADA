@@ -8,7 +8,7 @@ class RandomSensor:
     def __init__(self):
         super().__init__()
 
-    async def read_async(self, config) -> None:
+    async def read_async(self, config: None) -> None:
         return 5 * random()
 
 
@@ -30,7 +30,7 @@ class ShieldDummy(Main):
                     max_samples=100,
                     io_samples=5,
                     type=IoType.AI_PHYSICAL,
-                    save_config=False
+                    save_config=False,
                 ),
             )
 

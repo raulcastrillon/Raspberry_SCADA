@@ -1,12 +1,10 @@
 import asyncio
 import os
 import time
-
-from core.libs.rtc import is_timed_out
 import machine
 
-
 from .task_base import TaskBase
+from core.libs.rtc import is_timed_out
 from core.board import Main, display, load_config, update_config
 from core.libs import get_utc_json
 from core.libs.utils import to_int

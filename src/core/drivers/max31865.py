@@ -1,8 +1,8 @@
-from micropython import const
-
 import machine
 import time
 import math
+
+from micropython import const
 
 _MAX31865_CONFIGURATION_REG = const(0x00)
 _MAX31865_RTD_MSB_REG = const(0x01)

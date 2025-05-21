@@ -1,8 +1,7 @@
-from machine import Pin
 import asyncio
 import onewire
 import ds18x20
-
+from machine import Pin
 
 class DS18X20:
     def __init__(self, data_pin, correction_coefficients=None):

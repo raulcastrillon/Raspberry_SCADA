@@ -1,11 +1,9 @@
 import time
 from typing import Callable
 
-from core.libs.rtc import is_timed_out
-
 from .config import load_config, write_config
 from core.libs import to_float
-
+from core.libs.rtc import is_timed_out
 
 class IoType:
     INVALID = 0

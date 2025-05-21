@@ -7,7 +7,8 @@ import Paper from "@components/Paper";
 import Label from "@components/Label";
 import "./app.css";
 
-const error_msg = "you’re connected to Fracttal?";
+const error_msg =
+  "🛜 Fracttal Sense device not detected yet. Please make sure your device is in Access Point mode.";
 
 export default function App() {
   const [AppLayout, setAppLayout] = useState(null);
@@ -32,9 +33,18 @@ export default function App() {
         }
       } catch (error) {
         setMac(error_msg);
+        setError(true);
+        console.log("Fetch:", error);
       }
     };
+
     fetchMac();
+    setInterval(() => fetchMac(), 5000);
+
+    window.addEventListener("offline", () => {
+      setMac(error_msg);
+      setError(true);
+    });
   }, []);
 
   const handleChange = (event) => {
@@ -91,7 +101,14 @@ export default function App() {
         <Button onClick={handleSubmit} label="Aceptar" />
         {isLoading && <Loading />}
       </Stack>
-      <Label style={{ fontSize: 10, color: error ? "red" : "green" }}>
+      <Label
+        style={{
+          fontSize: 10,
+          color: error ? "red" : "green",
+          textAlign: "center",
+          display: "block",
+        }}
+      >
         {mac}
       </Label>
     </Paper>

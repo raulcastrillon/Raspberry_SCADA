@@ -12,7 +12,7 @@
 import functools
 from core.board.config import load_records
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
-from core.board import Main, Measurement, IoType, Slot, load_config
+from core.board import Main, Measurement, IoType, Slot
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,

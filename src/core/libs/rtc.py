@@ -1,8 +1,9 @@
 import json
 import time
 import ntptime
-from .arequest import request
 from machine import RTC
+
+from .arequest import request
 
 utc_offset = 0
 
