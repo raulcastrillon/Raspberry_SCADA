@@ -33,7 +33,7 @@ class TaskReporting(TaskBase):
             config = message["config"]
             valid, info = flat_config_update(config)
             if config.get("reporting_period") is not None:
-                self.reporting_period_ms = to_int(config.get("reporting_period").get("reporting_period"), 3600) * 1000
+                self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
             return {"success": valid, "error": not valid, "log": {"info": info}}
 
         if message.get("PE") == 130:
