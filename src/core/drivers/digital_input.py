@@ -61,10 +61,10 @@ class DigitalInput:
         counter._ensure_folder()
 
         try:
-            start_with = f"counter_{counter.channel}_"
+            start_with = f"counter_{channel}_"
             paths = [f for f in os.listdir(counter.folder) if f.startswith(start_with)]
             for path in paths:
-                os.remove(path)
+                os.remove(f"{counter.folder}/{path}")
                 print(f"Deleted: {path}")
         except Exception as e:
             print(f"Error Editing {channel}: {e}")
