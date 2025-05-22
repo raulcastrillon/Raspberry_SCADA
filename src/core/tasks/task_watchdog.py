@@ -110,4 +110,4 @@ class TaskWatchDog(TaskBase):
                 self.reset_to_factory(True)
 
             wdt.feed()
-            await asyncio.sleep(10000)
+            await asyncio.sleep(60)

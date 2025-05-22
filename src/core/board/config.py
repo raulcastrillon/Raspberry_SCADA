@@ -1,6 +1,7 @@
 import os
 
 from core.libs import validate_dict
+from core.libs.utils import to_bool, to_int
 
 __cache__ = {}
 
@@ -174,19 +175,20 @@ def get_flat_config():
         "apn_user": config_txt["lte_ppp"].get("user", ""),
         "apn_password": config_txt["lte_ppp"].get("password", ""),
         "model": config_txt["general"].get("model", "rh_temp"),
-        "modbus_slave": bool(config_txt["general"].get("modbus_slave", False)),
-        "modbus_baudrate": int(config_txt["general"].get("modbus_baudrate", 9600)),
-        "modbus_id": int(config_txt["general"].get("modbus_id", 1)),
-        "bluetooth": bool(config_txt["general"].get("bluetooth", False)),
+        "modbus_slave": to_bool(config_txt["general"].get("modbus_slave"), False),
+        "modbus_baudrate": to_int(config_txt["general"].get("modbus_baudrate"), 9600),
+        "modbus_id": to_int(config_txt["general"].get("modbus_id"), 1),
+        "modbus_energy": to_bool(config_txt["general"].get("modbus_energy"), False),
+        "bluetooth": to_bool(config_txt["general"].get("bluetooth"), False),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
         "time_zone": config_txt["general"].get("time_zone", "UTC"),
-        "reporting_period": int(config_txt["general"].get("reporting_period", 3600)),
+        "reporting_period": to_int(config_txt["general"].get("reporting_period"), 3600),
         "device_name": config_txt["general"].get("device_name", ""),
         "api_key": config_txt["general"].get("api_key", ""),
-        "dhcp": bool(config_txt["general"].get("dhcp", True)),
+        "dhcp": to_bool(config_txt["general"].get("dhcp"), True),
         "local_ip": config_txt["general"].get("local_ip", ""),
         "mask": config_txt["general"].get("mask", ""),
-        "display_num_vars": int(config_txt["general"].get("display_num_vars", 6)),
+        "display_num_vars": to_int(config_txt["general"].get("display_num_vars"), 6),
         "records": position_records,
     }
     return data
@@ -214,19 +216,28 @@ def flat_config_update(data: dict):
         "records": {"type": list, "min": 1, "max": 120},
     }
 
-    if data["bluetooth"]:
-        schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+    if data.get("bluetooth") is not None:
+        if data.get("bluetooth"):
+            schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
+        else:
+            data["bluetooth_serials"] = ""
 
-    if data["modbus_slave"]:
-        schema["modbus_id"] = {"type": str, "min": 1, "max": 120}
+    if data.get("modbus_slave") is not None:
+        if data["modbus_slave"]:
+            schema["modbus_id"] = {"type": str, "min": 1, "max": 120}
+            data["modbus_energy"] = False
+        else:
+            schema["modbus_energy"] = {"type": bool}
+            data["modbus_id"] = ""
 
-    if not data["dhcp"]:
+    if data.get("modbus_slave") is not None and not data.get("modbus_slave"):
         schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
 
-    data["reporting_period"] = int(data["reporting_period"])
+    if data.get("reporting_period") is not None:
+        data["reporting_period"] = to_int(data.get("reporting_period"), 3600)
 
     # Validar datos
     is_valid, info = validate_dict(data, schema)
@@ -255,6 +266,7 @@ def flat_config_update(data: dict):
         "modbus_slave": ("general", "modbus_slave"),
         "modbus_id": ("general", "modbus_id"),
         "modbus_baudrate": ("general", "modbus_baudrate"),
+        "modbus_energy": ("general", "modbus_energy"),
         "bluetooth": ("general", "bluetooth"),
         "bluetooth_serials": ("general", "bluetooth_serials"),
     }

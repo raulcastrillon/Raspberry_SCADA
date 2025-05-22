@@ -55,12 +55,19 @@ export default function Device({ formData, setFormData, onSaveForm }) {
             name="modbus_slave"
             onChange={handleChange}
           />
-          {formData.modbus_slave && (
+          {formData.modbus_slave ? (
             <TextField
               label="Modbus ID"
               type="number"
               name="modbus_id"
               value={formData.modbus_id}
+              onChange={handleChange}
+            />
+          ) : (
+            <CheckboxField
+              label="Preload Energy+"
+              checked={formData.modbus_energy}
+              name="modbus_energy"
               onChange={handleChange}
             />
           )}

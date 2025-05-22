@@ -107,4 +107,4 @@ class OtaTask(TaskBase):
             if self.on_finish_update_process:
                 await self.on_finish_update_process()
 
-            print("OTA Update Task finished")
+            print("OTA process finished")

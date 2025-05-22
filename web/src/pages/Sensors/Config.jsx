@@ -143,63 +143,45 @@ export default function Config({
             handleInputChange(index, "alarmt", parseFloat(e.target.value))
           }
         />
+        <TextField
+          type="number"
+          label="Alarm High"
+          value={records[index].alarmh}
+          onChange={(e) =>
+            handleInputChange(index, "alarmh", parseFloat(e.target.value))
+          }
+        />
+        <TextField
+          type="number"
+          label="Alarm Low"
+          value={records[index].alarml}
+          onChange={(e) =>
+            handleInputChange(index, "alarml", parseFloat(e.target.value))
+          }
+        />
+        <Scaling
+          min_input={records[index].min_input}
+          max_input={records[index].max_input}
+          min_scale={records[index].min_scale}
+          max_scale={records[index].max_scale}
+          onChangeValue={(field, value) =>
+            handleInputChange(index, field, value)
+          }
+        />
         {parseInt(records[index].slot) === 1 ? (
-          <>
-            <Digital
-              index={index}
-              value={records[index].params}
-              onChange={(value) => handleInputChange(index, "params", value)}
-            />
-            <CheckboxField
-              label="Alarm High"
-              checked={records[index].alarmh === 1}
-              onChange={(e) =>
-                handleInputChange(index, "alarmh", e.target.checked ? 1 : 0)
-              }
-            />
-            <CheckboxField
-              label="Alarm Low"
-              checked={records[index].alarml === 1}
-              onChange={(e) =>
-                handleInputChange(index, "alarml", e.target.checked ? 1 : 0)
-              }
-            />
-          </>
+          <Digital
+            index={index}
+            value={records[index].params}
+            onChange={(value) => handleInputChange(index, "params", value)}
+          />
         ) : (
-          <>
-            <TextField
-              type="number"
-              label="Alarm High"
-              value={records[index].alarmh}
-              onChange={(e) =>
-                handleInputChange(index, "alarmh", parseFloat(e.target.value))
-              }
-            />
-            <TextField
-              type="number"
-              label="Alarm Low"
-              value={records[index].alarml}
-              onChange={(e) =>
-                handleInputChange(index, "alarml", parseFloat(e.target.value))
-              }
-            />
-            <CheckboxField
-              label="Enable 4-20 mA"
-              checked={records[index].func_4_20ma}
-              onChange={(e) =>
-                handleInputChange(index, "func_4_20ma", e.target.checked)
-              }
-            />
-            <Scaling
-              min_input={records[index].min_input}
-              max_input={records[index].max_input}
-              min_scale={records[index].min_scale}
-              max_scale={records[index].max_scale}
-              onChangeValue={(field, value) =>
-                handleInputChange(index, field, value)
-              }
-            />
-          </>
+          <CheckboxField
+            label="Enable 4-20 mA"
+            checked={records[index].func_4_20ma}
+            onChange={(e) =>
+              handleInputChange(index, "func_4_20ma", e.target.checked)
+            }
+          />
         )}
         {parseInt(records[index].slot) === 4 && (
           <Modbus

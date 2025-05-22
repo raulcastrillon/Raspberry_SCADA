@@ -20,8 +20,11 @@ export default function App() {
   useEffect(() => {
     const fetchMac = async () => {
       try {
-        const response = await fetch("/api/mac");
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 segundos
+        const response = await fetch("/api/mac", { signal: controller.signal });
         const data = await response.json();
+        clearTimeout(timeoutId); // Limpiar el timeout si la respuesta llega a tiempo
         if (!response.ok) {
           setMac(error_msg);
           setError(true);

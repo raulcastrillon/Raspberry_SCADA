@@ -1,0 +1,15 @@
+MODBUS_REGISTERS = [
+    {"label": "V L1", "address": 0, "length": 2, "type": "float"},
+    {"name": "V L2", "address": 2, "length": 2, "type": "float"},
+    {"name": "V L3", "address": 4, "length": 2, "type": "float"},
+    {"name": "C L1", "address": 6, "length": 2, "type": "float"},
+    {"name": "C L2", "address": 8, "length": 2, "type": "float"},
+    {"name": "C L3", "address": 10, "length": 2, "type": "float"},
+    {"name": "Ctn", "address": 72, "length": 2, "type": "float"},
+    {"name": "AP", "address": 52, "length": 2, "type": "float"},
+    {"name": "RP", "address": 60, "length": 2, "type": "float"},
+    {"name": "AP", "address": 56, "length": 2, "type": "float"},
+    {"name": "IRE", "address": 76, "length": 2, "type": "float"},
+    {"name": "TAE", "address": 80, "length": 2, "type": "float"},
+    {"name": "PF", "address": 62, "length": 2, "type,": "float"},
+]
