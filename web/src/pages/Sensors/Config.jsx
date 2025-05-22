@@ -189,7 +189,6 @@ export default function Config({
             onChange={(value) => handleInputChange(index, "params", value)}
           />
         )}
-
         {parseInt(records[index].slot) === 6 && (
           <Level
             value={records[index].params}

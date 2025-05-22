@@ -142,14 +142,6 @@ def update_config(section, key=None, value=None, path="config.txt", cache=True):
     write_config(config, path, cache)
 
 
-def print_config():
-    try:
-        with open(f"{get_root_path()}{CONFIG}", "r") as f:
-            print(f.read())
-    except Exception as e:
-        print("Error reading config file:", e)
-
-
 def get_flat_config():
     config_txt = load_config()
     records = load_records()

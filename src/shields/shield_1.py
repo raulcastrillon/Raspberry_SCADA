@@ -100,7 +100,7 @@ class Shield1(Main):
                 io_pin_34,
             ]
         ):
-            pin = DigitalInput(num_pin)
+            pin = DigitalInput(channel, num_pin)
             self.add_measurement(
                 Measurement(
                     get_read_value=pin.read_async,

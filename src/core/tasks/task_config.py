@@ -1,6 +1,7 @@
 import asyncio
 import json
 import random
+from core.drivers import DigitalInput
 import network
 
 from core.board.config import get_flat_config, flat_config_update
@@ -49,8 +50,8 @@ async def user(request):
         update_config("general", "session", random_value)
         cookie = server.create_cookie("session", random_value)
         return {"status": "OK"}, 200, None, cookie
-    else:
-        return {"detail": "Invalid credentials"}, 400, None
+
+    return {"detail": "Invalid credentials"}, 400, None
 
 
 @server.get("/api/mac")
@@ -87,8 +88,22 @@ async def post_config(request):
 
     if not info[0]:
         return {"detail": info[1]}, 400
-    else:
-        return {"status": "OK"}, 200
+    return {"status": "OK"}, 200
+
+@server.post("/api/counter")
+async def set_counter(request):
+    config_txt = load_config()
+    session = request["cookies"].get("session", None)
+
+    if session is None or session != config_txt["general"].get("session"):
+        return {"detail": "Invalid credentials"}, 400
+
+    counter = json.loads(request["body"])
+    action = DigitalInput.delete_counter(counter["channel"], counter["value"])
+
+    if action[0]:
+        return {"status": action[1]}, 200
+    return {"detail": action[1]}, 400
 
 
 def scan_wifi():

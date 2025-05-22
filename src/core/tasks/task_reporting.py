@@ -1,6 +1,7 @@
 import asyncio
 import os
 import time
+from core.drivers import DigitalInput
 import machine
 
 from .task_base import TaskBase
@@ -29,8 +30,10 @@ class TaskReporting(TaskBase):
 
     def on_message(self, message):
         if message.get("PE") == 129:
-            valid, info = flat_config_update(message["config"])
-            print("Configuration updated")
+            config = message["config"]
+            valid, info = flat_config_update(config)
+            if config.get("reporting_period") is not None:
+                self.reporting_period_ms = to_int(config.get("reporting_period").get("reporting_period"), 3600) * 1000
             return {"success": valid, "error": not valid, "log": {"info": info}}
 
         if message.get("PE") == 130:
@@ -46,6 +49,11 @@ class TaskReporting(TaskBase):
                 return {"success": True, "error": None, "log": {"info": "OTA Update started"}}
             else:
                 return {"success": False, "error": True, "log": {"info": "OTA Process can't be started"}}
+
+        if message.get("PE") == 133:
+            counter = message.get("counter")
+            action = DigitalInput.delete_counter(counter["channel"], counter["value"])
+            return {"success": action[0], "error": not action[0], "log": {"info": action[1]}}
 
         return {"success": False, "error": True, "log": {"info": "Invalid command", "PE": message.get("PE")}}
 

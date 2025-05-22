@@ -12,6 +12,7 @@ export default function Sensors({
 }) {
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
+  const [Counter, setCounter] = useState(null);
   const [records, setRecords] = useState(() => {
     return [...(formData.records || [])].sort(
       (a, b) => a.position - b.position
@@ -55,6 +56,14 @@ export default function Sensors({
     onSaveForm({ ...formData, records: newRecords });
   };
 
+  const handleCounterConfig = async (index) => {
+    isLoading(true);
+    setIndex(() => index);
+    const mod = await import("@pages/Sensors/CounterConfig");
+    setCounter(() => mod.default || mod);
+    isLoading(false);
+  };
+
   return (
     <>
       <Label>Configuration</Label>
@@ -78,7 +87,7 @@ export default function Sensors({
         ]}
       >
         {records.map((record, r_index) => [
-          <div style={{ display: "flex", minWidth: 170, maxWidth: 170 }}>
+          <div style={{ display: "flex", minWidth: 210, maxWidth: 210 }}>
             <Button label="✏️" onClick={() => handleEditRecord(r_index)} />
             <Button
               label="X"
@@ -100,6 +109,15 @@ export default function Sensors({
               variant="secondary"
               disabled={r_index === records.length - 1}
             />
+            {parseInt(record.slot) === 1 &&
+              parseInt(record.params.split(",")[0] || 0) === 1 && (
+                <Button
+                  label="*"
+                  onClick={() => handleCounterConfig(r_index)}
+                  style={{ marginLeft: 4 }}
+                  variant="secondary"
+                />
+              )}
           </div>,
           SLOTS[parseInt(record.slot)],
           record.channel,
@@ -119,6 +137,13 @@ export default function Sensors({
           records={records}
           onSaveForm={onSaveFormWrapper}
           isLoading={(value) => isLoading(value)}
+        />
+      )}
+      {Counter && (
+        <Counter
+          isLoading={isLoading}
+          channel={records[index].channel}
+          onClose={() => setCounter(null)}
         />
       )}
     </>

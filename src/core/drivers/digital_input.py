@@ -10,11 +10,12 @@ class DigitalInput:
     _timer = None
     _counter_instances = []
 
-    def __init__(self, num_pin, is_counter=False, max_files=5, save_interval_ms=10000):
+    def __init__(self, channel, num_pin, is_counter=False, max_files=5, save_interval_ms=10000):
         self.num_pin = num_pin
         self.is_counter = is_counter
+        self.channel = channel
         self.folder = "logs"
-        self.base_name = f"counter_{num_pin}_"
+        self.base_name = f"counter_{channel}_"
         self.max_files = max_files
         self.save_interval_ms = save_interval_ms
         self._ensure_folder()
@@ -37,17 +38,45 @@ class DigitalInput:
                 callback=DigitalInput._save_all_counters,
             )
 
-    @classmethod
-    def _save_all_counters(cls, t=None):
-        for instance in cls._counter_instances:
-            instance._save_counter()
-
     def _ensure_folder(self):
         try:
             if self.folder not in os.listdir():
                 os.mkdir(self.folder)
         except Exception as e:
             print("Error creando carpeta:", e)
+
+    @classmethod
+    def delete_counter(cls, channel, value):
+        counter = None
+        for instance in DigitalInput._counter_instances:
+            if instance.channel == channel:
+                counter = instance
+                break
+
+        if counter is None:
+            print(f"Counter {channel} not found")
+            return False, "Counter not found"
+
+        counter.pin.clear()
+        counter._ensure_folder()
+
+        try:
+            start_with = f"counter_{counter.channel}_"
+            paths = [f for f in os.listdir(counter.folder) if f.startswith(start_with)]
+            for path in paths:
+                os.remove(path)
+                print(f"Deleted: {path}")
+        except Exception as e:
+            print(f"Error Editing {channel}: {e}")
+
+        with open(f"{counter.folder}/{start_with}0.json", "w") as f:
+            json.dump({"counter": value}, f)
+        return True, "Counter reset"
+
+    @classmethod
+    def _save_all_counters(cls, t=None):
+        for instance in cls._counter_instances:
+            instance._save_counter()
 
     def _get_file_names(self):
         return [f"{self.folder}/{self.base_name}{i}.json" for i in range(self.max_files)]
