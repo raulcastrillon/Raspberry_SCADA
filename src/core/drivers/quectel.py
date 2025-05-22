@@ -5,6 +5,7 @@ from core.libs import Command
 
 class QuectelEC25(Command):
     def __init__(self, uart, reset_pin, apn=None, user=None, password=None):
+        self.uart = uart
         self.reset_pin = reset_pin
         self.apn = apn
         self.user = user
@@ -90,6 +91,7 @@ class QuectelEC25(Command):
 
     async def power_on(self):
         self.reset_pin = Pin(self.reset_pin, Pin.OUT)
+        self.uart.init(baudrate=115200)
         self.reset_pin.value(1)
         await asyncio.sleep(0.2)
         self.reset_pin.value(0)

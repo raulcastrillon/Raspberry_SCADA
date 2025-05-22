@@ -6,7 +6,7 @@ from machine import Pin, Timer, reset as main_reset
 from .task_base import TaskBase
 from core.board.config import delete_all_records
 from core.libs.rtc import is_timed_out
-from core.board import update_config
+from core.board import update_config, write_config
 from core.board import (
     display,
     PAGE_EVENT_CONFIG,
@@ -43,7 +43,7 @@ class TaskWatchDog(TaskBase):
             from core.board.default_config import default_config
 
             print("Restaurando parámetros de fábrica...")
-            update_config(default_config)
+            write_config(default_config)
             delete_all_records()
             time.sleep(4)
             display.reset()
