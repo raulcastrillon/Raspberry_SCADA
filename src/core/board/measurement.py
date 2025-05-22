@@ -5,6 +5,7 @@ from .config import load_config, write_config
 from core.libs import to_float
 from core.libs.rtc import is_timed_out
 
+
 class IoType:
     INVALID = 0
     DI_LOGIC_STATUS = 1
@@ -233,11 +234,16 @@ class Measurement:
         self._on_alarm_callback = callback
 
     def get_record(self, average=False):
+        value = self._last_value
+
+        if average and self._config.get("default_type") != IoType.DI_LOGIC_STATUS:
+            value = self.median()
+
         return [
             int(self._config.get("slot")),
             int(self._config.get("channel")),
             int(self.type),
-            self.median() if average else self._last_value,
+            value,
         ]
 
     def get_config(self, key):
