@@ -234,9 +234,10 @@ class Measurement:
         self._on_alarm_callback = callback
 
     def get_record(self, average=False):
+        default_type = int(self._config.get("default_type"))
         value = self._last_value
 
-        if average and self._config.get("default_type") != IoType.DI_LOGIC_STATUS:
+        if average and default_type != IoType.DI_LOGIC_STATUS:
             value = self.median()
 
         return [
