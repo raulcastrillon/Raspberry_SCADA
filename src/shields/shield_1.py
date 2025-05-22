@@ -40,10 +40,17 @@ class Shield1(Main):
         if is_level:
             mb7072 = MB7072(i2c=i2c_1)
             for channel in [0, 1, 2]:
+                if channel == 0:
+                    label = "m"
+                elif channel == 1:
+                    label = "m³"
+                elif channel == 2:
+                    label = "%"
+
                 self.add_measurement(
                     Measurement(
                         get_read_value=functools.partial(mb7072.read_async, channel=channel),
-                        label="m",
+                        label=label,
                         slot=Slot.LEVEL,
                         channel=channel,
                         type=IoType.AI_PHYSICAL,
