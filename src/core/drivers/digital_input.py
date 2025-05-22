@@ -58,6 +58,7 @@ class DigitalInput:
             return False, "Counter not found"
 
         counter.pin.clear()
+        counter.saved_count = value
         counter._ensure_folder()
 
         try:
