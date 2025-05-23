@@ -154,6 +154,7 @@ def get_flat_config():
         records.append(record)
 
     records = sorted(
+        records,
         key=lambda x: int(x["position"]),
     )
 
