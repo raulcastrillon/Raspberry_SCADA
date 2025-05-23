@@ -74,16 +74,22 @@ class IoTask(TaskBase):
             if measure.get_value() is None:
                 continue
 
+            if not to_bool(measure.get_config("show"), True):
+                continue
+
             position = to_int(measure.get_config("position") or measure.get_config("default_position"))
             label = measure.get_config("label")
-            if measure.type == IoType.DI_LOGIC_STATUS:
+
+            if measure.type in {IoType.FFT_DATA}:
+                value = measure.get_value()
+                value = f"{value[0]:.2f}" if measure.type != IoType.INVALID else "---"
+            elif measure.type in {IoType.DI_LOGIC_STATUS, IoType.DI_COUNTER_VALUE}:
                 value = f"{int(measure.get_value())}" if measure.type != IoType.INVALID else "---"
             else:
                 value = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
 
-            if to_bool(measure.get_config("show"), True):
-                self.values[f"lbl_{position}"] = label
-                self.values[f"value_{position}"] = value
+            self.values[f"lbl_{position}"] = label
+            self.values[f"value_{position}"] = value
 
     async def run(self, is_modbus_slave: bool = False):
         print("Starting IO task, configurando shield")

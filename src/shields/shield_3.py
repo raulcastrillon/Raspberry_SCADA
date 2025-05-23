@@ -15,7 +15,7 @@
 import functools
 from core.board.config import load_records
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
-from core.board import Main, Measurement, IoType, Slot, load_config
+from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
     i2c_2,
@@ -53,7 +53,6 @@ class Shield3(Main):
                     Measurement(
                         get_read_value=modbus.read_async,
                         label=f"reg_{channel}",
-                        type=IoType.AI_PHYSICAL,
                         slot=Slot.MODBUS,
                         channel=channel,
                     ),
@@ -63,7 +62,6 @@ class Shield3(Main):
             "label": "°C",
             "max_value": 125,
             "min_value": -55,
-            "type": IoType.AI_PHYSICAL,
         }
 
         ds18x20_pins = [
@@ -86,7 +84,6 @@ class Shield3(Main):
                         min_value=4,
                         slot=Slot.IO_ANALOG,
                         channel=channel,
-                        type=IoType.AI_PHYSICAL,
                     ),
                 )
 
@@ -110,7 +107,6 @@ class Shield3(Main):
                     min_value=0,
                     slot=Slot.RH_TEMP,
                     channel=1,
-                    type=IoType.AI_PHYSICAL,
                 ),
             )
 

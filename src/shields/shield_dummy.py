@@ -1,7 +1,7 @@
 from random import random
 
 from core.board import Main
-from core.board import IoType, Measurement
+from core.board import Measurement
 
 
 class RandomSensor:
@@ -28,8 +28,6 @@ class ShieldDummy(Main):
                     max_value=5,
                     min_value=0,
                     max_samples=100,
-                    io_samples=5,
-                    type=IoType.AI_PHYSICAL,
                     save_config=False,
                 ),
             )

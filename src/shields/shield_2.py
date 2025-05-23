@@ -17,7 +17,7 @@
 
 import functools
 from machine import Pin
-from core.board import Main, Measurement, IoType, Slot
+from core.board import Main, Measurement, Slot
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput, MAX31865
 from core.board.pin_out import (
     i2c_1,
@@ -48,7 +48,6 @@ class Shield2(Main):
                         min_value=4,
                         slot=Slot.IO_ANALOG,
                         channel=channel,
-                        type=IoType.AI_PHYSICAL,
                     ),
                 )
 
@@ -56,7 +55,6 @@ class Shield2(Main):
             "label": "°C",
             "max_value": 125,
             "min_value": -55,
-            "type": IoType.AI_PHYSICAL,
         }
 
         # SHT30
@@ -78,7 +76,6 @@ class Shield2(Main):
                     min_value=0,
                     slot=Slot.RH_TEMP,
                     channel=1,
-                    type=IoType.AI_PHYSICAL,
                 )
             )
 
@@ -127,7 +124,6 @@ class Shield2(Main):
                 slot=Slot.IO_DIGITAL,
                 channel=0,
                 max_samples=1,
-                type=IoType.DI_LOGIC_STATUS,
             )
         )
 

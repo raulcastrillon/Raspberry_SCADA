@@ -3,7 +3,7 @@ import functools
 import time
 
 from .config import load_config
-from .measurement import IoType, Slot, Measurement
+from .measurement import Slot, Measurement
 from .pin_out import buzzer
 from core.drivers import WS300Reader, scan_for_device
 from core.libs.rtc import is_timed_out
@@ -81,7 +81,7 @@ class Main:
         if self.alarm and is_timed_out(self.last_buzz_time_ms, 20000):
             self.last_buzz_time_ms = time.ticks_ms()
             buzzer.on()
-            time.sleep(0.1)
+            await asyncio.sleep(0.1)
             buzzer.off()
 
         # Si no hay más mediciones, reiniciar el índice
@@ -124,7 +124,6 @@ class Main:
                 unit="Bty",
                 slot=Slot.BLUETOOTH,
                 channel=0,
-                type=IoType.AI_PHYSICAL,
                 params=str(serial),
             )
 
@@ -135,7 +134,6 @@ class Main:
                 min_value=-55,
                 slot=Slot.BLUETOOTH,
                 channel=1,
-                type=IoType.AI_PHYSICAL,
                 params=str(serial),
             )
 
@@ -144,7 +142,6 @@ class Main:
                 unit="x",
                 slot=Slot.BLUETOOTH,
                 channel=2,
-                type=IoType.AI_PHYSICAL,
                 params=str(serial),
             )
             self.add_measurement(
@@ -152,7 +149,6 @@ class Main:
                 unit="y",
                 slot=Slot.BLUETOOTH,
                 channel=3,
-                type=IoType.AI_PHYSICAL,
                 params=str(serial),
             )
             self.add_measurement(
@@ -160,7 +156,6 @@ class Main:
                 unit="z",
                 slot=Slot.BLUETOOTH,
                 channel=4,
-                type=IoType.AI_PHYSICAL,
                 params=str(serial),
             )
             self.wait_for_bluetooth = False

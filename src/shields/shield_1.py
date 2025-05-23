@@ -12,7 +12,7 @@
 import functools
 from core.board.config import load_records
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
-from core.board import Main, Measurement, IoType, Slot
+from core.board import Main, Measurement, Slot
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,
@@ -53,7 +53,6 @@ class Shield1(Main):
                         label=label,
                         slot=Slot.LEVEL,
                         channel=channel,
-                        type=IoType.AI_PHYSICAL,
                     )
                 )
         else:
@@ -64,11 +63,8 @@ class Shield1(Main):
                         Measurement(
                             get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                             label="ma",
-                            max_value=20,
-                            min_value=4,
                             slot=Slot.IO_ANALOG,
                             channel=channel,
-                            type=IoType.AI_PHYSICAL,
                         )
                     )
 
@@ -83,7 +79,6 @@ class Shield1(Main):
                     min_value=-55,
                     slot=Slot.RH_TEMP,
                     channel=0,
-                    type=IoType.AI_PHYSICAL,
                 ),
             )
             self.add_measurement(
@@ -94,7 +89,6 @@ class Shield1(Main):
                     min_value=0,
                     slot=Slot.RH_TEMP,
                     channel=1,
-                    type=IoType.AI_PHYSICAL,
                 ),
             )
 
@@ -113,7 +107,6 @@ class Shield1(Main):
                 Measurement(
                     get_read_value=io[channel].read_async,
                     label="DI",
-                    type=IoType.DI_LOGIC_STATUS,
                     slot=Slot.IO_DIGITAL,
                     channel=channel,
                     max_samples=1,

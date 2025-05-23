@@ -6,11 +6,17 @@ from core.libs import to_float
 from core.libs.rtc import is_timed_out
 
 
+# I/O-type-index
 class IoType:
     INVALID = 0
     DI_LOGIC_STATUS = 1
-    AI_PHYSICAL = 2
-    BUFFER = 3
+    DI_COUNTER_VALUE = 2
+    AI_PHYSICAL_VALUE = 19
+    AI_PHYSICAL_VALUE_F = 23
+    EXPANSION_BIT_DATA = 30
+    EXPANSION_WORD_DATA = 32
+    RFID_TAG_READ = 100
+    FFT_DATA = 120
 
 
 class AlarmStatus:
@@ -27,10 +33,11 @@ class Slot:
     PT_100 = 5
     LEVEL = 6
     BLUETOOTH = 7
+    RFID = 8
 
 
 class Measurement:
-    THRESHOLD_TIMEOUT = 360 * 1000  # 6 minutos
+    THRESHOLD_TIMEOUT_SEC = 360  # 6 minutos
 
     def __init__(
         self,
@@ -38,9 +45,7 @@ class Measurement:
         slot: int = 0,
         channel: int = 0,
         label: str = "",
-        type: IoType = IoType.AI_PHYSICAL,
         max_samples: int = 100,
-        io_samples: int = 10,
         max_value: float | None = None,
         min_value: float | None = None,
         alarmt: float = 0,
@@ -51,7 +56,7 @@ class Measurement:
         min_scale=0,
         max_scale=1,
         params="",
-        error_timeout_ms=5000,
+        error_timeout_ms=4000,
         index=None,
         save_config=True,
     ):
@@ -72,7 +77,6 @@ class Measurement:
             "slot": slot,
             "channel": channel,
             "label": label,
-            "default_type": type,
             "max_value": max_value,
             "min_value": min_value,
             "alarmt": alarmt,
@@ -88,15 +92,10 @@ class Measurement:
         if save_config:
             record_txt = load_config(f"record_{slot}_{channel}.txt")
             record = record_txt.get("record")
-
             if record is None:
                 self.save_config(slot, channel, self._config)
             else:
                 self._config.update(record)
-
-            if self._config.get("default_type") is None:
-                self._config["default_type"] = type
-                self.save_config(slot, channel, self._config)
 
     def save_config(self, slot, channel, config):
         write_config({"record": config}, f"record_{slot}_{channel}.txt")
@@ -109,22 +108,36 @@ class Measurement:
             self._config,
         )
 
-    def _is_on_range(self, value):
-        if self.type != IoType.AI_PHYSICAL:
-            return True
+    def get_valid_type(self):
+        slot = int(self._config.get("slot"))
+        params = self._config.get("params", "").split(",")
+        valid_type = IoType.AI_PHYSICAL_VALUE_F
 
+        if slot in {Slot.IO_DIGITAL}:
+            valid_type = IoType.DI_LOGIC_STATUS
+            is_counter = int(params[0]) == 1
+            if is_counter:
+                valid_type = IoType.DI_COUNTER_VALUE
+        elif slot == Slot.MODBUS:
+            valid_type = IoType.EXPANSION_WORD_DATA
+        elif slot == Slot.BLUETOOTH:
+            valid_type = IoType.FFT_DATA
+        elif slot == Slot.RFID:
+            valid_type = IoType.RFID_TAG_READ
+
+        return valid_type
+
+    def _is_valid_value(self, value):
         max_value = to_float(self._config.get("max_value"))
         min_value = to_float(self._config.get("min_value"))
 
-        return (
+        # Check if the value is within the range
+        if (
             value is not None
             and (max_value is None or value <= max_value)
             and (min_value is None or value >= min_value)
-        )
-
-    def _handle_value_range(self, value):
-        if self._is_on_range(value):
-            self.type = int(self._config.get("default_type"))
+        ):
+            self.type = self.get_valid_type()
             self._last_error_time_ms = time.ticks_ms()
             return value
 
@@ -143,7 +156,7 @@ class Measurement:
             return
 
         if self._last_callback_time_ms is None or is_timed_out(
-            self._last_callback_time_ms, Measurement.THRESHOLD_TIMEOUT
+            self._last_callback_time_ms, Measurement.THRESHOLD_TIMEOUT_SEC * 1000
         ):
             self._last_callback_time_ms = time.ticks_ms()
             await self._on_alarm_callback(event=self._on_alarm)
@@ -214,13 +227,13 @@ class Measurement:
     async def update(self):
         value = await self._get_read_value(config=self._config)
 
-        if self.type != IoType.BUFFER:
-            if self._handle_value_range(value) is None:
+        if self.type not in {IoType.RFID_TAG_READ, IoType.FFT_DATA}:
+            if self._is_valid_value(value) is None:
                 return
 
             await self._handle_alarm(value)
 
-            if self.type != IoType.DI_LOGIC_STATUS:
+            if self.type not in {IoType.DI_LOGIC_STATUS, IoType.DI_COUNTER_VALUE}:
                 if len(self._value_samples) >= self._max_samples:
                     self._value_samples.pop(0)
                 self._value_samples.append(value)
@@ -231,16 +244,21 @@ class Measurement:
         self._on_alarm_callback = callback
 
     def get_record(self, average=False):
-        default_type = int(self._config.get("default_type"))
+        type = self.type
         value = self._last_value
 
-        if average and default_type != IoType.DI_LOGIC_STATUS:
+        if average and self.type in {
+            IoType.AI_PHYSICAL_VALUE,
+            IoType.AI_PHYSICAL_VALUE_F,
+            IoType.EXPANSION_WORD_DATA,
+        }:
+            type = self.get_valid_type()
             value = self.median()
 
         return [
             int(self._config.get("slot")),
             int(self._config.get("channel")),
-            int(self.type),
+            type,
             value,
         ]
 
