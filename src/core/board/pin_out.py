@@ -28,9 +28,11 @@
 #      	- Pines como TXD0/RXD0 se usan por defecto para el UART por consola.              #
 #      	                                                                                  #
 ###########################################################################################
+import network
 from machine import WDT, UART, SPI, Pin, I2C, Timer
 from .config import load_config
-import network
+from core.drivers.tca9539 import TCA9539
+
 
 # Crear una interfaz de red Wi-Fi en modo STA (cliente)
 wlan = network.WLAN(network.STA_IF)
@@ -142,3 +144,9 @@ i2c_2 = I2C(
 
 wdt = WDT(timeout=1800 * 1000)  # 30 minutos
 display_timer = Timer(1)
+
+# detectar el TCA9539
+expander = TCA9539(i2c_1)
+
+if expander.detect():
+    print("TCA9539 conectado")

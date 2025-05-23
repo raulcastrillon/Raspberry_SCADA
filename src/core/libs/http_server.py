@@ -96,12 +96,39 @@ class HttpServer(object):
         await writer.drain()
 
     async def _recieve(self, reader, writer):
-        """Recieve data from client"""
-        request = await reader.read(4096)
-        if len(request) == 0:
+        """Recieve data from client, handling large requests"""
+        request_data = b""
+        while True:
+            chunk = await reader.read(4096)
+            if not chunk:
+                break
+            request_data += chunk
+            # Check if we have received all headers
+            if b"\r\n\r\n" in request_data:
+                headers, _, body = request_data.partition(b"\r\n\r\n")
+                # Look for Content-Length
+                header_lines = headers.decode("utf8").split("\r\n")
+                content_length = 0
+                for line in header_lines:
+                    if line.lower().startswith("content-length:"):
+                        try:
+                            content_length = int(line.split(":", 1)[1].strip())
+                        except Exception:
+                            content_length = 0
+                        break
+                # If Content-Length, read until we have the full body
+                total_body = body
+                while len(total_body) < content_length:
+                    more = await reader.read(4096)
+                    if not more:
+                        break
+                    total_body += more
+                request_data = headers + b"\r\n\r\n" + total_body
+                break
+        if len(request_data) == 0:
             await self._close(writer)
             return
-        await self._process_route(str(request, "utf8"), writer)
+        await self._process_route(str(request_data, "utf8"), writer)
 
     async def _process_route(self, request, writer):
         """Find route"""
