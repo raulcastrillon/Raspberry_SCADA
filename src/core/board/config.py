@@ -222,7 +222,7 @@ def flat_config_update(data: dict):
             schema["modbus_energy"] = {"type": bool}
             data["modbus_id"] = ""
 
-    if data.get("modbus_slave") is not None and not data.get("modbus_slave"):
+    if data.get("dhcp") is not None and not data.get("dhcp"):
         schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}

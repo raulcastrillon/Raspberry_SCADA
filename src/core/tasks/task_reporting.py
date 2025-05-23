@@ -29,10 +29,12 @@ class TaskReporting(TaskBase):
         self._on_start_update_process = None  # Callback para actualizar el firmware
 
     def on_message(self, message):
+        print("Received message (PE): ", message.get("PE"))
         if message.get("PE") == 129:
             config = message["config"]
             valid, info = flat_config_update(config)
             if config.get("reporting_period") is not None:
+                print("Updating reporting period: ", config.get("reporting_period"))
                 self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
             if config.get("time_zone") is not None:
                 update_ntp_time(config.get("time_zone"))

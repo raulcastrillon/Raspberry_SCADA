@@ -67,10 +67,8 @@ class ClientServer:
             data = await response.read()
             msg = json.loads(data)
             result = self.on_message(msg)
-            print("Message received:", msg)
 
             if result:
-                print("Message processed successfully")
                 await request(
                     "POST",
                     self.queue_url,
@@ -85,5 +83,6 @@ class ClientServer:
                     headers=headers,
                     timeout=10,
                 )
+                print("Queue response sent successfully")
         except Exception as e:
             print("Error en la solicitud:", e)
