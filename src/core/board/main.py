@@ -1,3 +1,4 @@
+import asyncio
 import functools
 import time
 
@@ -68,6 +69,7 @@ class Main:
 
         for measurement in self.measurements:
             await measurement.update()
+            await asyncio.sleep(0.1)
             if measurement.is_on_alarm():
                 alarm = True
 

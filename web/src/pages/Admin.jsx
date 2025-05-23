@@ -25,7 +25,6 @@ export default function Admin() {
   const onSaveForm = async (newData) => {
     try {
       setIsLoading(true);
-      console.log(newData);
       const response = await fetch("/api/config", {
         method: "POST",
         body: JSON.stringify(newData),
