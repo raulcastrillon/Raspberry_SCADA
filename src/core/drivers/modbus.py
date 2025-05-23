@@ -93,7 +93,7 @@ class MODBUS:
         type_data = str(parameters[4])  # String Tipo de dato "int" o "float"
         # byte order '>' big-endian, '<' little-endian, '>SWAP' big-endian swap, '<SWAP' little-endian swap
         byte_order = parameters[5]
-        signed = bool(parameters[6] == "1" or parameters[5] == 1)  # Booleano Si es signed o no
+        signed = bool(parameters[6] == "1" or parameters[6] == 1)  # Booleano Si es signed o no
 
         try:
             registers = 0

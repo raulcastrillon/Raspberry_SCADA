@@ -29,37 +29,73 @@ class TaskReporting(TaskBase):
         self._on_start_update_process = None  # Callback para actualizar el firmware
 
     def on_message(self, message):
-        print("Received message (PE): ", message.get("PE"))
-        if message.get("PE") == 129:
-            config = message["config"]
-            valid, info = flat_config_update(config)
-            if config.get("reporting_period") is not None:
-                print("Updating reporting period: ", config.get("reporting_period"))
-                self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
-            if config.get("time_zone") is not None:
-                update_ntp_time(config.get("time_zone"))
-            return {"success": valid, "error": not valid, "log": {"info": info}}
+        try:
+            print("Received message (PE): ", message.get("PE"))
+            if message.get("PE") == 129:
+                config = message["config"]
+                valid, info = flat_config_update(config)
+                if config.get("reporting_period") is not None:
+                    print("Updating reporting period: ", config.get("reporting_period"))
+                    self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
+                if config.get("time_zone") is not None:
+                    update_ntp_time(config.get("time_zone"))
+                return {
+                    "success": valid,
+                    "error": not valid,
+                    "log": {"info": info},
+                }
 
-        if message.get("PE") == 130:
-            return {"success": True, "error": None, "log": get_flat_config()}
+            if message.get("PE") == 130:
+                return {
+                    "success": True,
+                    "error": None,
+                    "log": get_flat_config(),
+                }
 
-        if message.get("PE") == 131:
-            self.manual_send_data()
-            return {"success": True, "error": None, "log": {"info": "Manual reporting time cleared"}}
+            if message.get("PE") == 131:
+                self.manual_send_data()
+                return {
+                    "success": True,
+                    "error": None,
+                    "log": {"info": "Manual reporting time cleared"},
+                }
 
-        if message.get("PE") == 132:
-            if self._on_start_update_process:
-                self._on_start_update_process()
-                return {"success": True, "error": None, "log": {"info": "OTA Update started"}}
-            else:
-                return {"success": False, "error": True, "log": {"info": "OTA Process can't be started"}}
+            if message.get("PE") == 132:
+                if self._on_start_update_process:
+                    self._on_start_update_process()
+                    return {
+                        "success": True,
+                        "error": None,
+                        "log": {"info": "OTA Update started"},
+                    }
+                else:
+                    return {
+                        "success": False,
+                        "error": True,
+                        "log": {"info": "OTA Process can't be started"},
+                    }
 
-        if message.get("PE") == 133:
-            counter = message.get("counter")
-            action = DigitalInput.delete_counter(counter["channel"], counter["value"])
-            return {"success": action[0], "error": not action[0], "log": {"info": action[1]}}
+            if message.get("PE") == 133:
+                counter = message.get("counter")
+                action = DigitalInput.delete_counter(counter["channel"], counter["value"])
+                return {
+                    "success": action[0],
+                    "error": not action[0],
+                    "log": {"info": action[1]},
+                }
 
-        return {"success": False, "error": True, "log": {"info": "Invalid command", "PE": message.get("PE")}}
+            return {
+                "success": False,
+                "error": True,
+                "log": {"info": "Invalid command", "PE": message.get("PE")},
+            }
+        except Exception as e:
+            print("Error in on_message: ", e)
+            return {
+                "success": False,
+                "error": True,
+                "log": {"info": "Error in on_message", "PE": message.get("PE")},
+            }
 
     async def on_publish(self, average=False, event=128):
         chip_id = machine.unique_id()
