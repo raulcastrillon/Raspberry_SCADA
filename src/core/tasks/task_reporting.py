@@ -35,7 +35,7 @@ class TaskReporting(TaskBase):
             if config.get("reporting_period") is not None:
                 self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
             if config.get("time_zone") is not None:
-                update_ntp_time()
+                update_ntp_time(config.get("time_zone"))
             return {"success": valid, "error": not valid, "log": {"info": info}}
 
         if message.get("PE") == 130:

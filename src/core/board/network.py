@@ -27,6 +27,7 @@ class _NetworkManager:
 
     def __init__(self):
         print("Inicializando NetworkManager")
+        config_txt = load_config()
         try:
             self.ethernet = network.LAN(
                 phy_type=PHY_W5500,
@@ -47,7 +48,6 @@ class _NetworkManager:
             self.wifi = None
 
         try:
-            config_txt = load_config()
             lte = config_txt.get("lte_ppp")
             self.lte = QuectelEC25(
                 uart=modem_modbus_uart,
@@ -62,9 +62,8 @@ class _NetworkManager:
             self.ppp = None
 
         self.current_interface = None
-
         general_config = config_txt.get("general")
-
+        self.time_zone = general_config.get("time_zone", "Europe/London")
         # Prioridad: Ethernet > WiFi > PPP
         self.priorities = general_config.get("network_priority", ["ethernet", "wifi", "ppp"])
 
@@ -139,7 +138,7 @@ class _NetworkManager:
                     await asyncio.sleep(1)
                     print("Ethernet conectado")
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    update_ntp_time(self.time_zone)
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al Ethernet")
@@ -163,7 +162,7 @@ class _NetworkManager:
                     await asyncio.sleep(1)
                     print("WiFi conectado")
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    update_ntp_time(self.time_zone)
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al WiFi")
@@ -181,12 +180,12 @@ class _NetworkManager:
             self.ppp.active(True)
             self.ppp.connect()
             print("PPP conectando")
-            for _ in range(20):
+            for _ in range(50):
                 if self.ppp.isconnected():
                     print("PPP conectado")
                     await asyncio.sleep(1)
                     # Sincronizar con el servidor NTP
-                    update_ntp_time()
+                    update_ntp_time(self.time_zone)
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al PPP")

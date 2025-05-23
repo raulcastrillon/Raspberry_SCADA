@@ -1,17 +1,14 @@
 import time
-from core.board.config import load_config
+
 import ntptime
 from machine import RTC
-
 utc_offset = 0
 
 
-def update_ntp_time():
+def update_ntp_time(time_zone):
     global utc_offset
 
     try:
-        config_txt = load_config()
-        time_zone = config_txt.get("general").get("time_zone", "Europe/London")
         # Mapeo básico de zonas horarias a UTC offsets
         timezone_offsets = {
             "Africa/Abidjan": 0,
