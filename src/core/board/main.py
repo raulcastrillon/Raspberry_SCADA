@@ -75,7 +75,6 @@ class Main:
         # Actualizar los valores de las mediciones de 4 en 4
         for index in range(self.last_index_scanned, max_index):
             await self.measurements[index].update()
-            await asyncio.sleep(0.1)
             if self.measurements[index].is_on_alarm():
                 self.alarm = True
 

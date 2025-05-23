@@ -82,6 +82,7 @@ class Shield2(Main):
                 )
             )
 
+        temps = {}
         for channel, pin in enumerate(
             [
                 scl_2_io_pin_4,
@@ -89,15 +90,15 @@ class Shield2(Main):
                 io_pin_26,
             ]
         ):
-            temp = MAX31865(
+            temps[channel] = MAX31865(
                 spi=spi_2,
                 cs=Pin(pin, Pin.OUT),
             )
             # If MAX31865 not detected, try DS18X20
-            if temp.detect():
+            if temps[channel].detect():
                 self.add_measurement(
                     Measurement(
-                        get_read_value=temp.read_async,
+                        get_read_value=temps[channel].read_async,
                         **temp_config,
                         max_value=400,
                         min_value=-225,
@@ -106,11 +107,11 @@ class Shield2(Main):
                     )
                 )
             else:
-                temp = DS18X20(pin)
-                if temp.detect():
+                temps[channel] = DS18X20(pin)
+                if temps[channel].detect():
                     self.add_measurement(
                         Measurement(
-                            get_read_value=temp.read_async,
+                            get_read_value=temps[channel].read_async,
                             **temp_config,
                             slot=Slot.TEMP,
                             channel=channel,

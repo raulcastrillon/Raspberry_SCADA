@@ -38,9 +38,9 @@ class Shield3(Main):
         modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
 
         records: dict = load_records()
-        r_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
+        regs_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
 
-        if r_count > 0:
+        if regs_count > 0:
             modbus = modbus = MODBUS(
                 uart=modem_modbus_uart,
                 i2c=i2c_1,
@@ -48,7 +48,7 @@ class Shield3(Main):
                 baudrate=modbus_baudrate,
             )
 
-            for channel in range(0, r_count):
+            for channel in range(0, regs_count):
                 self.add_measurement(
                     Measurement(
                         get_read_value=modbus.read_async,
@@ -114,12 +114,13 @@ class Shield3(Main):
                 ),
             )
 
+        temps = {}
         for channel, pin in enumerate(ds18x20_pins):
-            ds18x20 = DS18X20(pin)
-            if ds18x20.detect():
+            temps[channel] = DS18X20(pin)
+            if temps[channel].detect():
                 self.add_measurement(
                     Measurement(
-                        get_read_value=ds18x20.read_async,
+                        get_read_value=temps[channel].read_async,
                         **temp_config,
                         slot=Slot.TEMP,
                         channel=channel,
