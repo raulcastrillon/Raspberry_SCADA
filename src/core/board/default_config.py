@@ -12,6 +12,7 @@ default_config = {
         "api_key": "",
         "reporting_period": 3600,
         "display_num_vars": 6,
+        "time_zone": "Europe/London",
     },
     "ports": {
         "uart_num_1": 1,

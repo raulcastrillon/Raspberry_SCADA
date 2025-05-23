@@ -69,7 +69,12 @@ class _NetworkManager:
         self.priorities = general_config.get("network_priority", ["ethernet", "wifi", "ppp"])
 
     def get_ssid(self):
-        return self.ssid
+        if self.wifi and self.wifi.isconnected():
+            return self.ssid
+        elif self.ethernet and self.ethernet.isconnected():
+            return "Ethernet"
+        else:
+            return "Lte"
 
     def get_ip(self):
         if self.current_interface:
@@ -131,9 +136,10 @@ class _NetworkManager:
             print("Ethernet conectando")
             for _ in range(5):
                 if self.ethernet.isconnected():
+                    await asyncio.sleep(1)
                     print("Ethernet conectado")
                     # Sincronizar con el servidor NTP
-                    await update_ntp_time()
+                    update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al Ethernet")
@@ -154,9 +160,10 @@ class _NetworkManager:
             print("Wifi conectando")
             for _ in range(5):
                 if self.wifi.isconnected():
+                    await asyncio.sleep(1)
                     print("WiFi conectado")
                     # Sincronizar con el servidor NTP
-                    await update_ntp_time()
+                    update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al WiFi")
@@ -177,8 +184,9 @@ class _NetworkManager:
             for _ in range(20):
                 if self.ppp.isconnected():
                     print("PPP conectado")
+                    await asyncio.sleep(1)
                     # Sincronizar con el servidor NTP
-                    await update_ntp_time()
+                    update_ntp_time()
                     return True
                 await asyncio.sleep(1)
             print("No se pudo conectar al PPP")

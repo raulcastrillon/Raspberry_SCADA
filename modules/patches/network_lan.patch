@@ -1,0 +1,10 @@
+@@ -258,6 +258,9 @@
+             spi_host_device_t host = machine_hw_spi_get_host(args[ARG_spi].u_obj);
+             eth_w5500_config_t chip_config = ETH_W5500_DEFAULT_CONFIG(host, &devcfg);
+             chip_config.int_gpio_num = self->phy_int_pin;
++            if (self->phy_int_pin == -1) {
++                chip_config.poll_period_ms = 200;
++            }
+             mac = esp_eth_mac_new_w5500(&chip_config, &mac_config);
+             self->phy = esp_eth_phy_new_w5500(&phy_config);
+             break;

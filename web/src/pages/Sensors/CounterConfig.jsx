@@ -13,7 +13,7 @@ export default function CounterConfig({ channel, onClose }) {
     try {
       setIsLoading(true);
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
       const response = await fetch("/api/counter", {
         method: "POST",
         body: JSON.stringify({

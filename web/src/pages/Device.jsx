@@ -81,7 +81,6 @@ export default function Device({ formData, setFormData, onSaveForm }) {
         value={formData.time_zone}
         onChange={handleChange}
       >
-        <option value="UTC">UTC (Coordinated Universal Time)</option>
         <option value="America/New_York">Eastern Time (US & Canada)</option>
         <option value="America/Chicago">Central Time (US & Canada)</option>
         <option value="America/Denver">Mountain Time (US & Canada)</option>

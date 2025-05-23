@@ -1,17 +1,17 @@
-import json
 import time
+from core.board.config import load_config
 import ntptime
 from machine import RTC
-
-from .arequest import request
 
 utc_offset = 0
 
 
-async def update_ntp_time():
+def update_ntp_time():
     global utc_offset
 
     try:
+        config_txt = load_config()
+        time_zone = config_txt.get("general").get("time_zone", "Europe/London")
         # Mapeo básico de zonas horarias a UTC offsets
         timezone_offsets = {
             "Africa/Abidjan": 0,
@@ -217,14 +217,8 @@ async def update_ntp_time():
             "Europe/Zaporozhye": 2,
             "Europe/Zurich": 1,
         }
-        # Obtener ubicación mediante una API (como IP-API o Google Geolocation)
-        response = await request("GET", "http://ip-api.com/json", timeout=5)
-        raw = await response.read()
-        data = json.loads(raw)
-        # Obtener zona horaria
-        timezone = data.get("timezone", None)
-        utc_offset = timezone_offsets.get(timezone, 0)
-        print(f"Zona horaria: {timezone}, Desplazamiento UTC: {utc_offset} horas")
+        utc_offset = timezone_offsets.get(time_zone, 0)
+        print(f"Zona horaria: {time_zone}, Desplazamiento UTC: {utc_offset} horas")
         ntptime.settime()
     except Exception as e:
         print("Error actualizando hora NTP:", e)

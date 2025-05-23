@@ -113,7 +113,10 @@ spi_2 = SPI(
 
 w550_reset_pin = int(ports_config.get("reset_pin_0", 0))
 w550_cs_pin = int(ports_config.get("cs_pin_5", 5))
-w550_int_pin = int(ports_config.get("int_pin_35", 35))
+
+# descomentar para usar el pin de interrupcion
+# w550_int_pin = int(ports_config.get("int_pin_35", 35))
+w550_int_pin = None
 
 ##################    I2C (1)  ###########################
 # ADS1015 address 0x48 on  Shield #(1,2)                 #

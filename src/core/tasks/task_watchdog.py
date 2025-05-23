@@ -105,7 +105,7 @@ class TaskWatchDog(TaskBase):
         # Esperar indefinidamente
         while True:
             if self.pressed and not is_timed_out(self.start_time, 10000):
-                self.pressed = self.start_time.value()
+                self.pressed = self.start_time
             elif self.pressed:
                 self.reset_to_factory(True)
 

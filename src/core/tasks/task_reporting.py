@@ -5,7 +5,7 @@ from core.drivers import DigitalInput
 import machine
 
 from .task_base import TaskBase
-from core.libs.rtc import is_timed_out
+from core.libs.rtc import is_timed_out, update_ntp_time
 from core.board import Main, display, load_config
 from core.libs import get_utc_json
 from core.libs.utils import to_int
@@ -34,6 +34,8 @@ class TaskReporting(TaskBase):
             valid, info = flat_config_update(config)
             if config.get("reporting_period") is not None:
                 self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
+            if config.get("time_zone") is not None:
+                update_ntp_time()
             return {"success": valid, "error": not valid, "log": {"info": info}}
 
         if message.get("PE") == 130:
@@ -59,11 +61,11 @@ class TaskReporting(TaskBase):
 
     async def on_publish(self, average=False, event=128):
         chip_id = machine.unique_id()
-        os_name = os.uname()
+        name = os.uname().machine.replace(" with ESP32", "")
         data = {
             "PE": event,
             "MAC": mac,
-            "UID": f"{os_name.machine}/{chip_id.hex()}",
+            "UID": f"{name}/{chip_id.hex()}",
             "TIME": get_utc_json(),
             "Record": self.shield.get_records(average),
         }

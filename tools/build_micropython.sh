@@ -16,7 +16,7 @@ echo -e "${YELLOW}============================================${NC}"
 WORK_DIR=$(pwd)
 BUILD_DIR="${WORK_DIR}/../build"
 FIRMWARE_DIR="${BUILD_DIR}/firmware"
-C_MODULES_DIR="${WORK_DIR}/../src/cmodules" # Carpeta para módulos de usuario
+C_MODULES_DIR="${WORK_DIR}/../modules" # Carpeta para módulos de usuario
 CUSTOM_FREEZE_DIR="${BUILD_DIR}/modules" # Nueva carpeta para módulos congelados
 V_MPY="v1.25.0"
 
@@ -137,6 +137,9 @@ if [ ! -d "$BUILD_DIR/micropython" ]; then
     git checkout $V_MPY || { echo -e "${RED}Error al cambiar a la versión 1.25.0.${NC}"; exit 1; }
     git submodule update --init || { echo -e "${RED}Error al inicializar submódulos.${NC}"; exit 1; }
     
+    # Aplicar parches para W5500 network_lan
+    patch ports/esp32/network_lan.c < ../../modules/patches/network_lan.patch || { echo -e "${RED}Error al aplicar el parche para W5500.${NC}"; exit 1; }
+
     # Clonar el repositorio de ulab si no existe
     echo -e "\n${YELLOW}Clonando repositorio de ulab...${NC}"
     if [ ! -d "$C_MODULES_DIR/ulab" ]; then
@@ -157,6 +160,8 @@ else
         (cd $C_MODULES_DIR/ulab && git pull) || { echo -e "${YELLOW}Advertencia: No se pudo actualizar ulab.${NC}"; }
     fi
 fi
+
+
 
 # Compilar mpy-cross
 echo -e "\n${YELLOW}Compilando mpy-cross...${NC}"
@@ -208,11 +213,11 @@ set(MICROPY_PY_ULAB_NUMERICAL (1))
 set(MICROPY_PY_ULAB_POLY (1))
 
 # Incluir ulab en el build (agregar directorios a incluir)
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/ulab)
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/ulab)
 
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/pcnt)
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/pcnt)
 
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../src/cmodules/enc28j60)
+list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/enc28j60)
 
 list(APPEND MICROPY_DEF_BOARD
     MICROPY_HW_BOARD_NAME="FRACTTAL ${VERSION_ID}"
@@ -608,7 +613,7 @@ echo -e "\n${YELLOW}Compilando firmware con BLE, SpiRAM, OTA y ulab...${NC}"
 make BOARD=ESP32_GENERIC \
     BOARD_VARIANT=16MB \
     FROZEN_MANIFEST="$MANIFEST_FILE" \
-    USER_C_MODULES="../../../../../src/cmodules" \
+    USER_C_MODULES="../../../../../modules" \
     all || { echo -e "${RED}Error al compilar el firmware.${NC}"; exit 1; }
 
 # Verificar si la compilación fue exitosa

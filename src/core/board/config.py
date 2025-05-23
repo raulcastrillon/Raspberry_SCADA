@@ -173,7 +173,7 @@ def get_flat_config():
         "modbus_energy": to_bool(config_txt["general"].get("modbus_energy"), False),
         "bluetooth": to_bool(config_txt["general"].get("bluetooth"), False),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
-        "time_zone": config_txt["general"].get("time_zone", "UTC"),
+        "time_zone": config_txt["general"].get("time_zone", "Europe/London"),
         "reporting_period": to_int(config_txt["general"].get("reporting_period"), 3600),
         "device_name": config_txt["general"].get("device_name", ""),
         "api_key": config_txt["general"].get("api_key", ""),

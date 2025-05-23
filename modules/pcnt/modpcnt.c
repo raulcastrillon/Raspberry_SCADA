@@ -15,17 +15,32 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
 {
     mp_arg_check_num(n_args, n_kw, 1, MP_OBJ_FUN_ARGS_MAX, true);
 
-    int edge_gpio_num  = (n_args > 0) ? mp_obj_get_int(args[0]) : -1;
-    int level_gpio_num = (n_args > 1) ? mp_obj_get_int(args[1]) : -1;
-    int high           = (n_args > 2) ? mp_obj_get_int(args[2]) : 10000;
-    int low            = (n_args > 3) ? mp_obj_get_int(args[3]) : -10000;
-    uint16_t filter_ns    = (n_args > 4) ? mp_obj_get_int(args[4]) : 1000;
-    uint16_t edge_pos_act    = (n_args > 5) ? mp_obj_get_int(args[5]) : PCNT_CHANNEL_EDGE_ACTION_INCREASE;
-    uint16_t edge_neg_act    = (n_args > 6) ? mp_obj_get_int(args[6]) : PCNT_CHANNEL_EDGE_ACTION_HOLD;
-    uint16_t level_high_act    = (n_args > 7) ? mp_obj_get_int(args[7]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
-    uint16_t level_low_act    = (n_args > 8) ? mp_obj_get_int(args[8]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
-    uint32_t invert_edge_input  = (n_args > 9) ? mp_obj_get_int(args[9]) : 0;
-    uint32_t invert_level_input = (n_args > 10) ? mp_obj_get_int(args[10]) : 0;
+    enum
+    {
+        ARG_edge,
+        ARG_level,
+        ARG_high,
+        ARG_low,
+        ARG_filter_ns,
+        ARG_edge_pos_act,
+        ARG_edge_neg_act,
+        ARG_level_high_act,
+        ARG_level_low_act,
+        ARG_invert_edge_input,
+        ARG_invert_level_input
+    };
+
+    int edge_gpio_num = (n_args > 0) ? mp_obj_get_int(args[ARG_edge]) : -1;
+    int level_gpio_num = (n_args > 1) ? mp_obj_get_int(args[ARG_level]) : -1;
+    int high = (n_args > 2) ? mp_obj_get_int(args[ARG_high]) : 10000;
+    int low = (n_args > 3) ? mp_obj_get_int(args[ARG_low]) : -10000;
+    uint16_t filter_ns = (n_args > 4) ? mp_obj_get_int(args[ARG_filter_ns]) : 1000;
+    uint16_t edge_pos_act = (n_args > 5) ? mp_obj_get_int(args[ARG_edge_pos_act]) : PCNT_CHANNEL_EDGE_ACTION_INCREASE;
+    uint16_t edge_neg_act = (n_args > 6) ? mp_obj_get_int(args[ARG_edge_neg_act]) : PCNT_CHANNEL_EDGE_ACTION_HOLD;
+    uint16_t level_high_act = (n_args > 7) ? mp_obj_get_int(args[ARG_level_high_act]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
+    uint16_t level_low_act = (n_args > 8) ? mp_obj_get_int(args[ARG_level_low_act]) : PCNT_CHANNEL_LEVEL_ACTION_KEEP;
+    uint32_t invert_edge_input = (n_args > 9) ? mp_obj_get_int(args[ARG_invert_edge_input]) : 0;
+    uint32_t invert_level_input = (n_args > 10) ? mp_obj_get_int(args[ARG_invert_level_input]) : 0;
 
     pcnt_unit_config_t unit_config = {
         .high_limit = high,
@@ -50,8 +65,7 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
         .flags = {
             .invert_edge_input = invert_edge_input,
             .invert_level_input = invert_level_input,
-        }
-    };
+        }};
 
     pcnt_new_channel(self->pcnt_unit, &chan_pin_config, &self->pcnt_chan_pin);
     pcnt_channel_set_edge_action(self->pcnt_chan_pin, edge_pos_act, edge_neg_act);

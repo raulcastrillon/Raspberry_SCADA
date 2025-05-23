@@ -59,6 +59,7 @@ class DigitalInput:
 
         counter.pin.clear()
         counter.saved_count = value
+        counter.last_saved_count = value
         counter._ensure_folder()
 
         try:
