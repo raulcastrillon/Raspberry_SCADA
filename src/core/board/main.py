@@ -37,6 +37,8 @@ class Main:
         self.last_scan_time = 0
         self.timeout_ms = int(timeout_sec) * 1000
         self.last_buzz_time_ms = 0
+        self.last_index_scanned = 0
+        self.alarm = False
 
     def add_measurement(self, mesurement: Measurement):
         mesurement.set_config("default_position", len(self.measurements))
@@ -59,25 +61,36 @@ class Main:
         raise NotImplementedError
 
     async def read_async(self) -> list[Measurement]:
-        alarm = False
-
         if len(self.bluetooth_serials) > len(self.bluetooth_connected) and is_timed_out(
             self.last_scan_time, self.timeout_ms
         ):
             print("🔍 Buscando dispositivos Bluetooth...")
             await self.bluetooth_connect()
 
-        for measurement in self.measurements:
-            await measurement.update()
-            await asyncio.sleep(0.1)
-            if measurement.is_on_alarm():
-                alarm = True
+        max_index = self.last_index_scanned + 4
 
-        if alarm and is_timed_out(self.last_buzz_time_ms, 20000):
+        if max_index > len(self.measurements):
+            max_index = len(self.measurements)
+
+        # Actualizar los valores de las mediciones de 4 en 4
+        for index in range(self.last_index_scanned, max_index):
+            await self.measurements[index].update()
+            await asyncio.sleep(0.1)
+            if self.measurements[index].is_on_alarm():
+                self.alarm = True
+
+        if self.alarm and is_timed_out(self.last_buzz_time_ms, 20000):
             self.last_buzz_time_ms = time.ticks_ms()
             buzzer.on()
             time.sleep(0.1)
             buzzer.off()
+
+        # Si no hay más mediciones, reiniciar el índice
+        if max_index >= len(self.measurements):
+            self.last_index_scanned = 0
+            self.alarm = False
+        else:
+            self.last_index_scanned = max_index
 
         return self.measurements
 

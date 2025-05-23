@@ -4,12 +4,7 @@ import Label from "@components/Label";
 import Button from "@components/Button";
 import { SLOTS } from "./Config";
 
-export default function Sensors({
-  formData,
-  setFormData,
-  onSaveForm,
-  isLoading,
-}) {
+export default function Sensors({ formData, onSaveForm, isLoading }) {
   const [index, setIndex] = useState(null);
   const [Config, setConfig] = useState(null);
   const [Counter, setCounter] = useState(null);
@@ -31,15 +26,13 @@ export default function Sensors({
     const newRecords = [...records];
     newRecords.splice(index, 1);
     setRecords(newRecords);
-    setFormData((preview) => ({ ...preview, records: newRecords }));
-    onSaveForm({ ...formData, records: newRecords });
+    onSaveForm({ records: newRecords });
   };
 
-  const onSaveFormWrapper = (newRecords) => {
+  const onSaveRecord = (newRecords) => {
     setConfig(null);
     setRecords(newRecords);
-    setFormData((preview) => ({ ...preview, records: newRecords }));
-    onSaveForm({ ...formData, records: newRecords });
+    onSaveForm({ records: [newRecords[index]] });
   };
 
   const handleMoveDown = (fromIndex, toIndex) => {
@@ -53,7 +46,7 @@ export default function Sensors({
     // Reasignar la propiedad position a todos los items
     newRecords = newRecords.map((item, idx) => ({ ...item, position: idx }));
     setRecords(newRecords);
-    onSaveForm({ ...formData, records: newRecords });
+    onSaveForm({ records: newRecords });
   };
 
   const handleCounterConfig = async (index) => {
@@ -135,7 +128,7 @@ export default function Sensors({
           index={index}
           onClose={() => setConfig(null)}
           records={records}
-          onSaveForm={onSaveFormWrapper}
+          onSaveForm={onSaveRecord}
           isLoading={(value) => isLoading(value)}
         />
       )}

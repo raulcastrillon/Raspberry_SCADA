@@ -14,14 +14,14 @@ export default function App() {
   const [AppLayout, setAppLayout] = useState(null);
   const [mac, setMac] = useState(error_msg);
   const [error, setError] = useState(true);
-  const [formData, setFormData] = useState({ user: "", password: "" });
+  const [login, setLogin] = useState({ user: "", password: "" });
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
 
   useEffect(() => {
     const fetchMac = async () => {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 segundos
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 5 segundos
         const response = await fetch("/api/mac", { signal: controller.signal });
         const data = await response.json();
         clearTimeout(timeoutId); // Limpiar el timeout si la respuesta llega a tiempo
@@ -52,7 +52,7 @@ export default function App() {
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setFormData({ ...formData, [name]: value.trim() });
+    setLogin({ ...login, [name]: value.trim() });
   };
 
   const handleSubmit = async () => {
@@ -60,7 +60,7 @@ export default function App() {
     try {
       const response = await fetch("/api/user", {
         method: "POST",
-        body: JSON.stringify(formData),
+        body: JSON.stringify(login),
         headers: { "Content-type": "application/json; charset=UTF-8" },
       });
 
@@ -90,14 +90,14 @@ export default function App() {
         <TextField
           label="User"
           name="user"
-          value={formData.user}
+          value={login.user}
           onChange={handleChange}
         />
         <TextField
           label="Password"
           name="password"
           type="password"
-          value={formData.password}
+          value={login.password}
           onChange={handleChange}
         />
 

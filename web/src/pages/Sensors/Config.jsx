@@ -33,20 +33,22 @@ export default function Config({
       return oldRecords;
     }
     const newRecords = [...oldRecords];
+
     newRecords.push({
       type: 1,
       slot: 0,
       channel: newRecords.length,
       label: "",
       alarmt: 0,
-      alarmh: 0,
-      alarml: 0,
+      alarmh: null,
+      alarml: null,
       gain: 0,
       offset: 0,
       min_input: 0,
       max_input: 1,
       min_scale: 0,
       max_scale: 1,
+      position: newRecords.length,
       params: "",
     });
     return newRecords;
@@ -72,6 +74,9 @@ export default function Config({
         } else {
           newRecords[index].type = 2;
         }
+        newRecords[index]["channel"] =
+          newRecords.filter((item) => item.slot !== newRecords[index].type)
+            .length - 1;
       }
     }
     setRecords(newRecords);

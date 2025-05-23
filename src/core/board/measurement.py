@@ -224,11 +224,8 @@ class Measurement:
                 if len(self._value_samples) >= self._max_samples:
                     self._value_samples.pop(0)
                 self._value_samples.append(value)
-                self._last_value = self.arithmetic_mean()
-            else:
-                self._last_value = value
-        else:
-            self._last_value = value
+
+        self._last_value = value
 
     def on_alarm(self, callback):
         self._on_alarm_callback = callback

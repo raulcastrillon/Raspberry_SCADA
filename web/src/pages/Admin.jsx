@@ -6,23 +6,23 @@ import Internet from "@pages/Internet";
 export default function Admin() {
   const [Content, setContent] = useState(() => Internet);
   const [isLoading, setIsLoading] = useState(false); // Estado para manejar el loading
-  const [data, setData] = useState({});
+  const [formData, setFormData] = useState({});
 
   useEffect(() => {
     setIsLoading(true);
     fetch("/api/config")
       .then((response) => response.json())
       .then((response) => {
-        setData({
+        setFormData(() => ({
           view_password: false,
           dhcp: true,
           ...response,
-        });
+        }));
       })
       .finally(() => setIsLoading(false));
   }, []);
 
-  const onSaveForm = async (newData) => {
+  const onSaveForm = async (newData, index) => {
     try {
       setIsLoading(true);
       const response = await fetch("/api/config", {
@@ -37,13 +37,28 @@ export default function Admin() {
         setIsLoading(false);
         return;
       }
+      setFormData((prev) => {
+        if (newData.hasOwnProperty("records")) {
+          const [record] = newData.records;
+          const newRecords = [...prev.records];
+          if (index === undefined) {
+            newRecords.push(record);
+          }
+          if (index !== undefined) {
+            newRecords[index] = record;
+          }
+          return { ...prev, records: newRecords };
+        } else {
+          return { ...prev, ...newData };
+        }
+      });
     } catch (error) {
       alert(`Error: ${error}`);
     }
     setIsLoading(false);
   };
 
-  const onTabWifi = async (tab) => {
+  const onTabChange = async (tab) => {
     setIsLoading(true); // Activar loading
     setContent(() => null);
     let mod = null; // Reiniciar el módulo
@@ -64,12 +79,12 @@ export default function Admin() {
   };
 
   return (
-    <Tabs tabs={["Internet", "Device", "Sensors"]} onClick={onTabWifi}>
+    <Tabs tabs={["Internet", "Device", "Sensors"]} onClick={onTabChange}>
       {isLoading && <Loading />}
       {Content && (
         <Content
-          formData={data}
-          setFormData={setData}
+          formData={formData}
+          setFormData={setFormData}
           onSaveForm={onSaveForm}
           isLoading={(value) => setIsLoading(value)}
         />

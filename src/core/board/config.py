@@ -13,13 +13,13 @@ def get_root_path():
     return "/"
 
 
+# Función para cargar los registros de configuración sensores
 def load_records():
     record_x = "record_"
     paths = [f for f in os.listdir() if f.startswith(record_x)]
 
     records = {}
     for path in paths:
-        print(path)
         records[path] = load_config(path)
 
     return records
@@ -27,7 +27,7 @@ def load_records():
 
 def save_records(records: dict):
     for path, record in records.items():
-        write_config(record, path=path, cache=False)
+        write_config(record, path=path)
 
 
 def delete_all_records():
@@ -37,11 +37,12 @@ def delete_all_records():
     for path in paths:
         try:
             os.remove(path)
-            print(f"Deleted: {path}")
+            __cache__.pop(path, None)
         except Exception as e:
             print(f"Error deleting {path}: {e}")
 
 
+# Función para guardar o actualizar una configuración en un archivo .txt
 def write_config(config: dict, path="config.txt", cache=True):
     global __cache__
     try:
@@ -144,17 +145,15 @@ def update_config(section, key=None, value=None, path="config.txt", cache=True):
 
 def get_flat_config():
     config_txt = load_config()
-    records = load_records()
+    records_txt = load_records()
 
-    position_records = []
-    for index, key in enumerate(records):
-        record = records[key]["record"]
-        position = record.get("position", record.get("default_position", index))
-        record["position"] = position
-        position_records.append(record)
+    records = []
+    for name in records_txt:
+        record = records_txt[name]["record"]
+        record["position"] = record.get("position", record.get("default_position", len(records)))
+        records.append(record)
 
-    position_records = sorted(
-        position_records,
+    records = sorted(
         key=lambda x: int(x["position"]),
     )
 
@@ -181,7 +180,7 @@ def get_flat_config():
         "local_ip": config_txt["general"].get("local_ip", ""),
         "mask": config_txt["general"].get("mask", ""),
         "display_num_vars": to_int(config_txt["general"].get("display_num_vars"), 6),
-        "records": position_records,
+        "records": records,
     }
     return data
 
@@ -208,13 +207,13 @@ def flat_config_update(data: dict):
         "records": {"type": list, "min": 1, "max": 120},
     }
 
-    if data.get("bluetooth") is not None:
+    if data.get("bluetooth"):
         if data.get("bluetooth"):
             schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
         else:
             data["bluetooth_serials"] = ""
 
-    if data.get("modbus_slave") is not None:
+    if data.get("modbus_slave"):
         if data["modbus_slave"]:
             schema["modbus_id"] = {"type": str, "min": 1, "max": 120}
             data["modbus_energy"] = False
@@ -222,13 +221,13 @@ def flat_config_update(data: dict):
             schema["modbus_energy"] = {"type": bool}
             data["modbus_id"] = ""
 
-    if data.get("dhcp") is not None and not data.get("dhcp"):
+    if data.get("dhcp") and not data.get("dhcp"):
         schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["dns"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
 
-    if data.get("reporting_period") is not None:
+    if data.get("reporting_period"):
         data["reporting_period"] = to_int(data.get("reporting_period"), 3600)
 
     # Validar datos
@@ -269,15 +268,14 @@ def flat_config_update(data: dict):
             if section in config_txt:
                 config_txt[section][subkey] = value
 
-    if config_txt["general"]["model"] == data["model"]:
-        if "records" in data:
-            records = {}
-            for record in data["records"]:
-                records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
-            save_records(records)
-    else:
+    if data.get("model") and config_txt["general"]["model"] != data.get("model"):
         config_txt["general"]["model"] = data["model"]
         delete_all_records()
+    elif data.get("records"):
+        records = {}
+        for record in data["records"]:
+            records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+        save_records(records)
 
     update_config(config_txt)
     return True, "Configuración actualizada correctamente"

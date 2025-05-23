@@ -7,8 +7,10 @@ import re
 
 def validate_dict(data, schema):
     for key, rule in schema.items():
-        if key not in data:
+        if key not in data and rule.get("required", False):
             return False, f"Missing key '{key}'"
+        if key not in data:
+            continue
         value = data[key]
         expected_type = rule.get("type")
         if expected_type and not isinstance(value, expected_type):
@@ -33,7 +35,7 @@ def validate_dict(data, schema):
     return True, "Valid data"
 
 
-app = FastAPI(debug=True)
+server = FastAPI(debug=True)
 
 config = {
     "ssid": "MyWiFi",
@@ -46,16 +48,16 @@ config = {
     "apn": "internet",
     "apn_user": "user123",
     "apn_password": "pass123",
-    "model": "rh_temp",
+    "model": "shield_3",
     "modbus_registers": 1,
     "addr_modbus": 1,
-    "bluetooth": True,
+    "bluetooth": False,
     "bluetooth_serials": "",
     "time_zone": "America/Bogota",
     "reporting_period": 60,
     "device_name": "MyDevice",
     "api_key": "abcdef123456",
-    "records": [],
+    "records": {},
     "display_num_vars": 6,
 }
 
@@ -66,29 +68,40 @@ class User(BaseModel):
     password: str = None
 
 
-# @app.get("/api/mac")
-# def user_password():
-#     return {"mac": "00:00:00:00:00:00"}
+@server.get("/api/mac")
+async def get_mac():
+    return {"mac": "00:00:00:00"}
 
 
-@app.post("/api/user")
+@server.post("/api/user")
 def user_password(item: User):
     if item.user == "admin" and item.password == "admin":
         return {"status": "OK"}
     raise HTTPException(status_code=400, detail="Invalid credentials")
 
 
-@app.get("/api/scan")
+@server.get("/api/scan")
 def scan():
     return [{"ssid": "MyWiFi"}, {"ssid": "AnotherWiFi"}]
 
 
-@app.get("/api/config")
+@server.get("/api/config")
 def get_config():
-    return config
+    new_copy = config.copy()
+
+    records = []
+    for record in config["records"]:
+        print(config["records"][record])
+        records.append(config["records"][record]["record"])
+
+    # ordena por la key position
+    records.sort(key=lambda x: x["position"])
+    new_copy["records"] = records
+
+    return new_copy
 
 
-@app.post("/api/config")
+@server.post("/api/config")
 def create_item(data: dict):
     schema = {
         "ssid": {"type": str, "min": 4, "max": 20},
@@ -108,10 +121,10 @@ def create_item(data: dict):
         "records": {"type": list, "min": 0, "max": 120},
     }
 
-    if data["bluetooth"]:
+    if data.get("bluetooth") and data["bluetooth"]:
         schema["bluetooth_serials"] = {"type": str, "min": 4, "max": 120}
 
-    if not data["dhcp"]:
+    if data.get("dhcp") and not data["dhcp"]:
         schema["local_ip"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["mask"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
         schema["gateway"] = {"type": str, "regex": r"^(?:\d{1,3}\.){3}\d{1,3}$"}
@@ -120,6 +133,15 @@ def create_item(data: dict):
     valid, message = validate_dict(data, schema)
     if not valid:
         raise HTTPException(status_code=400, detail=message)
+
+    if data.get("model") and config["model"] != data.get("model"):
+        data["records"] = {}
+
+    elif "records" in data:
+        records = {}
+        for record in data["records"]:
+            records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+        data["records"] = records
 
     config.update(data)
     return {"status": "OK"}

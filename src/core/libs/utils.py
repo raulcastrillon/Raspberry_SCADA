@@ -3,8 +3,10 @@ import re
 
 def validate_dict(data, schema):
     for key, rule in schema.items():
-        if key not in data:
+        if key not in data and rule.get("required", False):
             return False, f"Missing key '{key}'"
+        if key not in data:
+            continue
         value = data[key]
         expected_type = rule.get("type")
         if expected_type and not isinstance(value, expected_type):
