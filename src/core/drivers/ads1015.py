@@ -1,6 +1,6 @@
 import time
 from micropython import const
-from core.libs.utils import raw_to_value_scale, to_float
+from core.libs.utils import raw_to_value_scale, to_bool, to_float
 
 _REGISTER_MASK = const(0x03)
 _REGISTER_CONVERT = const(0x00)
@@ -253,10 +253,19 @@ class ADS1015(ADS1115):
             max_input = to_float(config.get("max_input"), 1)
             min_scale = to_float(config.get("min_scale"), 0)
             max_scale = to_float(config.get("max_scale"), 1)
+            func_4_20ma = to_bool(config.get("func_4_20ma", False))
+            volts_or_current = self.read(channel1=channel)
 
-            volts = self.read(channel1=channel)
+            if func_4_20ma:
+                volts_or_current = volts_or_current / 150
 
-            return raw_to_value_scale(volts, min_input, max_input, min_scale, max_scale)
+            return raw_to_value_scale(
+                volts_or_current,
+                min_input,
+                max_input,
+                min_scale,
+                max_scale,
+            )
 
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")

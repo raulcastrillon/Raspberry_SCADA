@@ -70,14 +70,14 @@ class IoTask(TaskBase):
         if self.modbus:
             self.modbus_slave_send(measurements)
 
-        for measure in measurements:
+        for index, measure in enumerate(measurements):
             if measure.get_value() is None:
                 continue
 
             if not to_bool(measure.get_config("show"), True):
                 continue
 
-            position = to_int(measure.get_config("position") or measure.get_config("default_position"))
+            position = to_int(measure.get_config("position", measure.get_config("default_position", index)))
             label = measure.get_config("label")
 
             if measure.type in {IoType.FFT_DATA}:

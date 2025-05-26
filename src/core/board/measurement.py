@@ -1,6 +1,8 @@
 import time
 from typing import Callable
 
+from core.libs.utils import to_int
+
 from .config import load_config, write_config
 from core.libs import to_float
 from core.libs.rtc import is_timed_out
@@ -109,13 +111,13 @@ class Measurement:
         )
 
     def get_valid_type(self):
-        slot = int(self._config.get("slot"))
+        slot = to_int(self._config.get("slot"), 0)
         params = self._config.get("params", "").split(",")
         valid_type = IoType.AI_PHYSICAL_VALUE_F
 
         if slot in {Slot.IO_DIGITAL}:
             valid_type = IoType.DI_LOGIC_STATUS
-            is_counter = int(params[0]) == 1
+            is_counter = to_int(params[0], 0) == 1
             if is_counter:
                 valid_type = IoType.DI_COUNTER_VALUE
         elif slot == Slot.MODBUS:
@@ -237,7 +239,6 @@ class Measurement:
                 if len(self._value_samples) >= self._max_samples:
                     self._value_samples.pop(0)
                 self._value_samples.append(value)
-
         self._last_value = value
 
     def on_alarm(self, callback):
@@ -262,8 +263,8 @@ class Measurement:
             value,
         ]
 
-    def get_config(self, key):
-        return self._config.get(key)
+    def get_config(self, key, default=None):
+        return self._config.get(key, default)
 
     def get_value(self):
         return self._last_value

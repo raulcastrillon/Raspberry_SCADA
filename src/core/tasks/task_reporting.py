@@ -1,10 +1,10 @@
 import asyncio
 import os
 import time
-from core.drivers import DigitalInput
 import machine
 
 from .task_base import TaskBase
+from core.drivers import DigitalInput
 from core.libs.rtc import is_timed_out, update_ntp_time
 from core.board import Main, display, load_config
 from core.libs import get_utc_json

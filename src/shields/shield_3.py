@@ -13,7 +13,8 @@
 #######################################################################################
 
 import functools
-from core.board.config import load_records
+from .energy_const import MODBUS_REGISTERS
+from core.board.config import load_records, save_records
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
 from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
@@ -36,9 +37,29 @@ class Shield3(Main):
 
         config_txt = load_config()
         modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
+        modbus_energy = bool(config_txt["general"].get("modbus_energy", False))
 
         records: dict = load_records()
         regs_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
+
+        # Si no hay registros de modbus y se ha configurado modbus_energy, se crean los registros por defecto
+        if modbus_energy and regs_count == 0:
+            records = {}
+            for channel, reg in enumerate(MODBUS_REGISTERS):
+                records[f"record_{Slot.MODBUS}_{channel}.txt"] = {
+                    "record": {
+                        "label": reg["label"],
+                        "slot": Slot.MODBUS,
+                        "channel": channel,
+                        "params": (
+                            f"{reg['slave_addr']},4,{reg['starting_addr']},"
+                            f"{reg['register_qty']},{reg['type_data']},"
+                            f"{reg['byte_order']},{reg['signed']}"
+                        ),
+                    }
+                }
+            save_records(records)
+            regs_count = len(MODBUS_REGISTERS)
 
         if regs_count > 0:
             modbus = modbus = MODBUS(

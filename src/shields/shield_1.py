@@ -33,20 +33,12 @@ class Shield1(Main):
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
         records: dict = load_records()
-
         is_level = any(k.startswith(f"record_{Slot.LEVEL}") for k in records)
 
         # Load the configuration Analog
         if is_level:
             mb7072 = MB7072(i2c=i2c_1)
-            for channel in [0, 1, 2]:
-                if channel == 0:
-                    label = "m"
-                elif channel == 1:
-                    label = "m³"
-                elif channel == 2:
-                    label = "%"
-
+            for channel, label in enumerate(["m", "m³", "%"]):
                 self.add_measurement(
                     Measurement(
                         get_read_value=functools.partial(mb7072.read_async, channel=channel),

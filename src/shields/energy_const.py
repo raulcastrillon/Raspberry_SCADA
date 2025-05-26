@@ -112,7 +112,7 @@ MODBUS_REGISTERS = [
         "slave_addr": 1,
         "starting_addr": 62,
         "register_qty": 2,
-        "type_data,": "float",
+        "type_data": "float",
         "byte_order": ">",
         "signed": 1,
     },
