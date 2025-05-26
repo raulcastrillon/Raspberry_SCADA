@@ -161,8 +161,6 @@ def get_flat_config():
     data = {
         "ssid": config_txt["wifi"].get("ssid", ""),
         "password": config_txt["wifi"].get("password", ""),
-        "dns": config_txt["general"].get("dns", ""),
-        "gateway": config_txt["general"].get("gateway", ""),
         "apn": config_txt["lte_ppp"].get("apn", ""),
         "apn_user": config_txt["lte_ppp"].get("user", ""),
         "apn_password": config_txt["lte_ppp"].get("password", ""),
@@ -180,6 +178,8 @@ def get_flat_config():
         "dhcp": to_bool(config_txt["general"].get("dhcp"), True),
         "local_ip": config_txt["general"].get("local_ip", ""),
         "mask": config_txt["general"].get("mask", ""),
+        "dns": config_txt["general"].get("dns", ""),
+        "gateway": config_txt["general"].get("gateway", ""),
         "display_num_vars": to_int(config_txt["general"].get("display_num_vars"), 6),
         "records": records,
     }

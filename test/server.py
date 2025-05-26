@@ -85,6 +85,11 @@ def scan():
     return [{"ssid": "MyWiFi"}, {"ssid": "AnotherWiFi"}]
 
 
+@server.get("/api/restart")
+def restart():
+    return {"status": "OK"}
+
+
 @server.get("/api/config")
 def get_config():
     new_copy = config.copy()

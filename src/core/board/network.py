@@ -1,4 +1,5 @@
 import asyncio
+from core.libs.utils import to_bool
 import network
 from network import PHY_W5500
 
@@ -132,6 +133,21 @@ class _NetworkManager:
             self.ethernet.active(False)
             await asyncio.sleep(1)
             self.ethernet.active(True)
+
+            config_txt = load_config()
+            general = config_txt.get("general", {})
+            dhcp = to_bool(general.get("dhcp", True))
+
+            if not dhcp:
+                self.ethernet.ifconfig(
+                    (
+                        general.get("local_ip"),
+                        general.get("mask"),
+                        general.get("gateway"),
+                        general.get("dns"),
+                    )
+                )
+
             print("Ethernet conectando")
             for _ in range(5):
                 if self.ethernet.isconnected():
@@ -151,9 +167,24 @@ class _NetworkManager:
         try:
             config_txt = load_config()
             wifi_config = config_txt.get("wifi", {})
+
             self.wifi.active(False)
             await asyncio.sleep(1)
             self.wifi.active(True)
+
+            general = config_txt.get("general", {})
+            dhcp = to_bool(general.get("dhcp", True))
+
+            if not dhcp:
+                self.wifi.ifconfig(
+                    (
+                        general.get("local_ip"),
+                        general.get("mask"),
+                        general.get("gateway"),
+                        general.get("dns"),
+                    )
+                )
+
             self.ssid = wifi_config.get("ssid")
             self.wifi.connect(wifi_config.get("ssid"), wifi_config.get("password"))
             print("Wifi conectando")

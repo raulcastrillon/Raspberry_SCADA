@@ -1,9 +1,10 @@
 import asyncio
 import json
 import random
-from core.drivers import DigitalInput
 import network
+from machine import reset
 
+from core.drivers import DigitalInput
 from core.board.config import get_flat_config, flat_config_update
 from core.libs import HttpServer
 from core.board import (
@@ -64,6 +65,12 @@ async def wifi_scan(_):
     return networks
 
 
+@server.get("/api/restart")
+async def restart(_):
+    reset()
+    return {"status": "OK"}, 200
+
+
 @server.get("/api/config")
 async def get_config(request):
     config_txt = load_config()
@@ -89,6 +96,7 @@ async def post_config(request):
     if not info[0]:
         return {"detail": info[1]}, 400
     return {"status": "OK"}, 200
+
 
 @server.post("/api/counter")
 async def set_counter(request):

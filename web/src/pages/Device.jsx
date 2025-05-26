@@ -3,13 +3,22 @@ import Stack from "@components/Stack";
 import Button from "@components/Button";
 import CheckboxField from "@components/CheckboxField";
 import Label from "@components/Label";
+import { useState } from "react";
 
-export default function Device({ formData, setFormData, onSaveForm }) {
+export default function Device({
+  formData,
+  setFormData,
+  onSaveForm,
+  isLoading,
+}) {
+  const [reboot, setReboot] = useState(false);
+
   const handleChange = (event) => {
     let { name, value, checked, type } = event.target;
     if (type === "checkbox") {
       value = checked;
     }
+
     if (
       type === "number" ||
       name === "display_num_vars" ||
@@ -17,11 +26,38 @@ export default function Device({ formData, setFormData, onSaveForm }) {
     ) {
       value = parseFloat(value);
     }
+
+    if (name === "model" && formData.model !== value) {
+      setReboot(true);
+    }
     setFormData({ ...formData, [name]: value });
+  };
+
+  const onRestart = async () => {
+    isLoading(true);
+    await onSaveForm(formData);
+    isLoading(true);
+    await fetch("/api/restart");
+    setTimeout(() => {
+      isLoading(false);
+      setReboot(false);
+    }, 20000);
   };
 
   return (
     <Stack>
+      {reboot && (
+        <>
+          <Label style={{ color: "red" }}>
+            This change requires a restart.
+          </Label>
+          <Button
+            onClick={onRestart}
+            label="Save/Restart"
+            variant="secondary"
+          />
+        </>
+      )}
       <TextField
         label="Model Sense"
         name="model"
