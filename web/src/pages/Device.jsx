@@ -34,14 +34,14 @@ export default function Device({
   };
 
   const onRestart = async () => {
-    isLoading(true);
-    await onSaveForm(formData);
-    isLoading(true);
-    await fetch("/api/restart");
-    setTimeout(() => {
+    try {
+      isLoading(true);
+      await onSaveForm(formData);
       isLoading(false);
-      setReboot(false);
-    }, 20000);
+      await fetch("/api/restart");
+    } catch (e) {
+      console.log("Reset");
+    }
   };
 
   return (

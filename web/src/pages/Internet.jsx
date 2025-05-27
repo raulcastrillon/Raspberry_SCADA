@@ -34,20 +34,36 @@ export default function Internet({ formData, setFormData, onSaveForm }) {
   return (
     <Stack>
       <Label>WIFI</Label>
-      <TextField
-        label="SSID"
-        name="ssid"
-        select
-        value={formData.ssid}
+      <CheckboxField
+        label="Hidden Ssid"
+        name="hidden_ssid"
+        checked={formData.hidden_ssid}
         onChange={handleChange}
-        autocomplete="off"
-      >
-        {ssid.map((item) => (
-          <option key={item.ssid} value={item.ssid}>
-            {item.ssid}
-          </option>
-        ))}
-      </TextField>
+      />
+      {formData.hidden_ssid ? (
+        <TextField
+          label="SSID"
+          name="ssid"
+          value={formData.ssid}
+          onChange={handleChange}
+          autocomplete="off"
+        />
+      ) : (
+        <TextField
+          label="SSID"
+          name="ssid"
+          select
+          value={formData.ssid}
+          onChange={handleChange}
+          autocomplete="off"
+        >
+          {ssid.map((item) => (
+            <option key={item.ssid} value={item.ssid}>
+              {item.ssid}
+            </option>
+          ))}
+        </TextField>
+      )}
       <TextField
         label="Password"
         type={formData.view_password ? "text" : "password"}
@@ -56,6 +72,7 @@ export default function Internet({ formData, setFormData, onSaveForm }) {
         onChange={handleChange}
         autocomplete="off"
       />
+
       <CheckboxField
         label="View Password"
         name="view_password"

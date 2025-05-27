@@ -37,9 +37,19 @@ def delete_all_records():
     for path in paths:
         try:
             os.remove(path)
-            __cache__.pop(path, None)
+            if path in __cache__:
+                __cache__.pop(path, None)
         except Exception as e:
             print(f"Error deleting {path}: {e}")
+
+
+def delete_record(path: str):
+    try:
+        os.remove(path)
+        if path in __cache__:
+            __cache__.pop(path, None)
+    except Exception as e:
+        print(f"Error deleting {path}: {e}")
 
 
 # Función para guardar o actualizar una configuración en un archivo .txt
@@ -205,7 +215,7 @@ def flat_config_update(data: dict):
         "bluetooth": {"type": bool},
         "modbus_slave": {"type": bool},
         "modbus_baudrate": {"type": int, "min": 0, "max": 115200},
-        "records": {"type": list, "min": 1, "max": 120},
+        "records": {"type": list, "min": 0, "max": 120},
     }
 
     if data.get("bluetooth"):
@@ -273,10 +283,15 @@ def flat_config_update(data: dict):
         config_txt["general"]["model"] = data["model"]
         delete_all_records()
     elif data.get("records"):
-        records = {}
+        old_records = load_records()
+        new_records = {}
         for record in data["records"]:
-            records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
-        save_records(records)
+            new_records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+        old = set(old_records.keys())
+        new = set(new_records.keys())
+        for path in old - new:
+            delete_record(path)
+        save_records(new_records)
 
     update_config(config_txt)
     return True, "Configuración actualizada correctamente"
