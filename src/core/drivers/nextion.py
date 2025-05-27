@@ -36,6 +36,9 @@ class Nextion(Command):
         time.sleep(0.5)
         self.reset_pin.value(1)
         time.sleep(1)
+        # self.write("DRAKJHSUYDGBNCJHGJKSHBDN")
+        # self.write("connect")
+        # self.write(b"\xff\xffconnect")
 
     def start_timer(self):
         self.display_timer.init(
@@ -55,7 +58,10 @@ class Nextion(Command):
     def write(self, data):
         if self.upgrading:
             return
-        self._write_raw(self._text_to_ascii(data))
+        if not isinstance(data, bytes):
+            self._write_raw(self._text_to_ascii(data))
+        else:
+            self._write_raw(data)
         self._write_raw(b"\xff\xff\xff")
 
     def read_event(self, _):

@@ -44,8 +44,6 @@ class Shield2(Main):
                     Measurement(
                         get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                         label="ma",
-                        max_value=20,
-                        min_value=4,
                         slot=Slot.IO_ANALOG,
                         channel=channel,
                     ),

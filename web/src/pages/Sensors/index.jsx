@@ -74,8 +74,6 @@ export default function Sensors({ formData, onSaveForm, isLoading }) {
           "Time to Alarm (s)",
           "Alarm High",
           "Alarm Low",
-          "Gain",
-          "Offset",
           "Params",
         ]}
       >
@@ -118,8 +116,6 @@ export default function Sensors({ formData, onSaveForm, isLoading }) {
           record.alarmt,
           record.alarmh,
           record.alarml,
-          record.gain,
-          record.offset,
           record.params,
         ])}
       </Table>

@@ -11,19 +11,6 @@ export default function Scaling({
 }) {
   const [show, setShow] = useState(false);
 
-  useEffect(() => {
-    // calculate the mx + b for the scaling
-    // y = mx + b
-    // y = gain * x + offset
-    // x = (y - offset) / gain
-    // gain = (maxScale - minScale) / (maxInput - minInput)
-    // offset = minScale - gain * minInput
-    const gain = (max_scale - min_scale) / (max_input - min_input);
-    const offset = min_scale - gain * min_input;
-    onChangeValue("gain", gain);
-    onChangeValue("offset", offset);
-  }, [min_input, max_input, min_scale, max_scale]);
-
   return (
     <>
       <CheckboxField

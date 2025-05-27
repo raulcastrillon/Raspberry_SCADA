@@ -98,13 +98,11 @@ class Shield3(Main):
         if ads_i2c.detect():
             # otros pines usado por (i2c 2)
             ds18x20_pins = [io_pin_26]
-            for channel in range(0, 2):
+            for channel in range(0, 4):
                 self.add_measurement(
                     Measurement(
                         get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
                         label="ma",
-                        max_value=20,
-                        min_value=4,
                         slot=Slot.IO_ANALOG,
                         channel=channel,
                     ),
