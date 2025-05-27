@@ -45,7 +45,7 @@ class Shield1(Main):
                         label=label,
                         slot=Slot.LEVEL,
                         channel=channel,
-                    )
+                    ),
                 )
         else:
             ads_i2c = ADS1015(i2c=i2c_1)
@@ -57,7 +57,7 @@ class Shield1(Main):
                             label="ma",
                             slot=Slot.IO_ANALOG,
                             channel=channel,
-                        )
+                        ),
                     )
 
         # SHT30

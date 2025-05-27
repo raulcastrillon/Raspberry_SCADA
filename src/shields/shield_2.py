@@ -76,7 +76,7 @@ class Shield2(Main):
                     min_value=0,
                     slot=Slot.RH_TEMP,
                     channel=1,
-                )
+                ),
             )
 
         temps = {}
@@ -101,7 +101,7 @@ class Shield2(Main):
                         min_value=-225,
                         slot=Slot.PT_100,
                         channel=channel,
-                    )
+                    ),
                 )
             else:
                 temps[channel] = DS18X20(pin)
@@ -112,7 +112,7 @@ class Shield2(Main):
                             **temp_config,
                             slot=Slot.TEMP,
                             channel=channel,
-                        )
+                        ),
                     )
 
         # Digital Input
@@ -124,7 +124,7 @@ class Shield2(Main):
                 slot=Slot.IO_DIGITAL,
                 channel=0,
                 max_samples=1,
-            )
+            ),
         )
 
 

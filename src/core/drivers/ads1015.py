@@ -234,7 +234,8 @@ class ADS1015(ADS1115):
             devices = self.i2c.scan()
             if self.address in devices:
                 # Read a value from the first channel to check if the device is responding
-                volts = self.read()
+                raw = self.read()
+                volts = self.raw_to_v(raw)
                 if volts > -24 and volts < 24:
                     print(f"ADS1015 detected at address {self.address}")
                     return True
@@ -254,7 +255,8 @@ class ADS1015(ADS1115):
             min_scale = to_float(config.get("min_scale"), 0)
             max_scale = to_float(config.get("max_scale"), 1)
             func_4_20ma = to_bool(config.get("func_4_20ma", False))
-            volts_or_current = self.read(channel1=channel)
+            raw = self.read(channel1=channel)
+            volts_or_current = self.raw_to_v(raw)
 
             if func_4_20ma:
                 volts_or_current = volts_or_current / 150

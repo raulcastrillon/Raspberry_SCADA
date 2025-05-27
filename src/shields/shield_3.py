@@ -13,6 +13,8 @@
 #######################################################################################
 
 import functools
+
+from core.libs.utils import to_bool, to_int
 from .energy_const import MODBUS_REGISTERS
 from core.board.config import load_records, save_records
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
@@ -36,8 +38,8 @@ class Shield3(Main):
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
         config_txt = load_config()
-        modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
-        modbus_energy = bool(config_txt["general"].get("modbus_energy", False))
+        modbus_baudrate = to_int(config_txt["general"].get("modbus_baudrate"), 9600)
+        modbus_energy = to_bool(config_txt["general"].get("modbus_energy"), False)
 
         records: dict = load_records()
         regs_count = len([k for k in records if k.startswith(f"record_{Slot.MODBUS}")])
