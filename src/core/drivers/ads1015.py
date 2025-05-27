@@ -235,7 +235,7 @@ class ADS1015(ADS1115):
             if self.address in devices:
                 # Read a value from the first channel to check if the device is responding
                 volts = self.read()
-                if volts > -0.5 and volts < 5:
+                if volts > -24 and volts < 24:
                     print(f"ADS1015 detected at address {self.address}")
                     return True
             print("No se detectó el ADS1015")
