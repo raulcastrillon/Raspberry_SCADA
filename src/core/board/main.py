@@ -78,11 +78,12 @@ class Main:
             if self.measurements[index].is_on_alarm():
                 self.alarm = True
 
+        # Si hay una alarma, activar el zumbador
         if self.alarm and is_timed_out(self.last_buzz_time_ms, 20000):
-            self.last_buzz_time_ms = time.ticks_ms()
             buzzer.on()
             await asyncio.sleep(0.1)
             buzzer.off()
+            self.last_buzz_time_ms = time.ticks_ms()
 
         # Si no hay más mediciones, reiniciar el índice
         if max_index >= len(self.measurements):

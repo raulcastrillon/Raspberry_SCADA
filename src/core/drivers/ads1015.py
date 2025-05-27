@@ -259,7 +259,7 @@ class ADS1015(ADS1115):
             volts_or_current = self.raw_to_v(raw)
 
             if func_4_20ma:
-                volts_or_current = volts_or_current / 150
+                volts_or_current = (volts_or_current / 150) * 1000
 
             return raw_to_value_scale(
                 volts_or_current,
