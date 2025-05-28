@@ -58,10 +58,13 @@ def to_float(value, default=None):
 
 
 def raw_to_value_scale(value, min_input, max_input, min_scale, max_scale):
-    if value is None:
+    try:
+        if value is None:
+            return None
+        return ((value - min_input) / (max_input - min_input)) * (max_scale - min_scale) + min_scale
+    except (ValueError, TypeError):
+        print("Error converting raw value to scaled value")
         return None
-
-    return ((value - min_input) / (max_input - min_input)) * (max_scale - min_scale) + min_scale
 
 
 def params_to_array(raw_params, defaults):

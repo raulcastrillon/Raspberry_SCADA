@@ -110,6 +110,8 @@ class DigitalInput:
             with open(tempname, "w") as f:
                 json.dump({"counter": total}, f)
             os.rename(tempname, filename)
+            self.pin.clear()
+            self.saved_count = total
             self.last_saved_count = total
         except Exception as e:
             print("Error al guardar:", e)

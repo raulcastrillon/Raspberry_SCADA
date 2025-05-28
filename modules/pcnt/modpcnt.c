@@ -32,8 +32,8 @@ static mp_obj_t pcnt_make_new(const mp_obj_type_t *type, size_t n_args, size_t n
 
     int edge_gpio_num = (n_args > 0) ? mp_obj_get_int(args[ARG_edge]) : -1;
     int level_gpio_num = (n_args > 1) ? mp_obj_get_int(args[ARG_level]) : -1;
-    int high = (n_args > 2) ? mp_obj_get_int(args[ARG_high]) : 10000;
-    int low = (n_args > 3) ? mp_obj_get_int(args[ARG_low]) : -10000;
+    int high = (n_args > 2) ? mp_obj_get_int(args[ARG_high]) : 32767;
+    int low = (n_args > 3) ? mp_obj_get_int(args[ARG_low]) : -32768;
     uint16_t filter_ns = (n_args > 4) ? mp_obj_get_int(args[ARG_filter_ns]) : 1000;
     uint16_t edge_pos_act = (n_args > 5) ? mp_obj_get_int(args[ARG_edge_pos_act]) : PCNT_CHANNEL_EDGE_ACTION_INCREASE;
     uint16_t edge_neg_act = (n_args > 6) ? mp_obj_get_int(args[ARG_edge_neg_act]) : PCNT_CHANNEL_EDGE_ACTION_HOLD;
