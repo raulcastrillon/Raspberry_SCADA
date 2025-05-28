@@ -283,15 +283,13 @@ def flat_config_update(data: dict):
         config_txt["general"]["model"] = data["model"]
         delete_all_records()
     elif data.get("records"):
-        old_records = load_records()
         new_records = {}
         for record in data["records"]:
             new_records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
-        old = set(old_records.keys())
-        new = set(new_records.keys())
-        for path in old - new:
-            delete_record(path)
         save_records(new_records)
+
+    if data.get("record_delete"):  # Si se solicita eliminar registros
+        delete_record(f"record_{data.get('record_delete')}.txt")
 
     update_config(config_txt)
     return True, "Configuración actualizada correctamente"

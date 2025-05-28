@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-# uvicorn server:app --host 0.0.0.0 --reload
+# uvicorn server:server --host 0.0.0.0 --reload
 
 import re
 

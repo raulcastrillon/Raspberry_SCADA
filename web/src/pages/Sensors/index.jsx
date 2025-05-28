@@ -26,7 +26,9 @@ export default function Sensors({ formData, onSaveForm, isLoading }) {
     const newRecords = [...records];
     newRecords.splice(index, 1);
     setRecords(newRecords);
-    onSaveForm({ records: newRecords });
+    onSaveForm({
+      record_delete: `${records[index].slot}_${records[index].channel}`,
+    });
   };
 
   const onSaveRecord = (newRecords) => {

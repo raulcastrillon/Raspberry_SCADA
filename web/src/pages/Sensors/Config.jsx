@@ -35,8 +35,7 @@ export default function Config({
     const newRecords = [...oldRecords];
 
     newRecords.push({
-      type: 1,
-      slot: 0,
+      slot: 4,
       channel: newRecords.length,
       label: "",
       alarmt: 0,
@@ -108,6 +107,7 @@ export default function Config({
             handleInputChange(index, "slot", parseInt(e.target.value))
           }
           autocomplete="off"
+          disabled
         >
           {SLOTS.map((slot, index) => (
             <option value={index}>{slot}</option>
