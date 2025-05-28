@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from pcnt import PCNT
 from machine import Pin, Timer
 from core.libs import params_to_array
@@ -10,20 +11,34 @@ class DigitalInput:
     _timer = None
     _counter_instances = []
 
-    def __init__(self, channel, num_pin, is_counter=False, max_files=5, save_interval_ms=10000):
+    def __init__(
+        self,
+        channel,
+        num_pin,
+        is_counter=False,
+        is_rpm=False,
+        max_files=5,
+        save_interval_ms=10000,
+    ):
         self.num_pin = num_pin
         self.is_counter = is_counter
+        self.is_rpm = is_rpm
         self.channel = channel
         self.folder = "logs"
         self.base_name = f"counter_{channel}_"
         self.max_files = max_files
         self.save_interval_ms = save_interval_ms
-        self._ensure_folder()
-        self.saved_count = self._load_counter()
-        self.last_saved_count = self.saved_count
+        self.saved_count = 0
+        self.last_saved_count = 0
+        self.last_time_read = time.ticks_ms()
         if is_counter:
+            self._ensure_folder()
+            self.saved_count = self._load_counter()
+            self.last_saved_count = self.saved_count
             self.pin = PCNT(num_pin)
-            self._register_counter_instance()
+            self.pin.clear()
+            if not self.is_rpm:
+                self._register_counter_instance()
         else:
             self.pin = Pin(num_pin, Pin.IN)
 
@@ -97,7 +112,7 @@ class DigitalInput:
         return max_value if max_value >= 0 else 0
 
     def _save_counter(self, t=None):
-        current = self.read_fn()
+        current = self.pin.value()
         total = self.saved_count + current
 
         if self.last_saved_count == total:
@@ -124,12 +139,16 @@ class DigitalInput:
             DigitalInput._timer.deinit()
             DigitalInput._timer = None
 
-    def set_work_pin(self, is_counter, invert=0):
+    def set_work_pin(self, is_counter, invert=False, rpm=False):
         if is_counter:
             if not self.is_counter:
                 self.is_counter = True
+                self.is_rpm = bool(rpm)
+                self.last_time_read = time.ticks_ms()
                 self.pin = PCNT(self.num_pin)
-                self._register_counter_instance()
+                self.pin.clear()
+                if not self.is_rpm:
+                    self._register_counter_instance()
             return
 
         if self.is_counter:
@@ -137,24 +156,37 @@ class DigitalInput:
             self.is_counter = False
             self.pin = Pin(self.num_pin, Pin.IN)
 
-    def read_fn(self):
-        return self.pin.value()
+    def get_rpm(self):
+        current_time = time.ticks_ms()
+        time_diff = time.ticks_diff(current_time, self.last_time_read)
 
-    def get_total(self):
-        return self.saved_count + self.read_fn()
+        if time_diff > 1000:
+            value = self.pin.value()
+            self.last_time_read = current_time
+            self.pin.clear()
+            # Calcular RPM basado en el tiempo real transcurrido
+            # RPM = (pulsos / tiempo_en_segundos) * 60
+            rpm = (value / (time_diff / 1000.0)) * 60
+            return rpm
+
+    def get_counter(self):
+        return self.saved_count + self.pin.value()
 
     async def read_async(self, config={}):
         parameters = params_to_array(
             config.get("params", ""),
-            [0, 0],
+            [0, 0, 0],
         )
         is_counter = bool(parameters[0])
         invert = bool(parameters[1])
+        rpm = bool(parameters[2])
 
-        self.set_work_pin(is_counter, invert)
+        self.set_work_pin(is_counter, invert, rpm)
 
         if self.is_counter:
-            # If the pin is configured as a counter, return the count
-            return self.get_total()
+            if self.is_rpm:
+                return self.get_rpm()
+            else:
+                return self.get_counter()
 
         return not self.pin.value() if invert and not is_counter else self.pin.value()
