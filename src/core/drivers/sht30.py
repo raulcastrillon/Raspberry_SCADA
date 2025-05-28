@@ -1,3 +1,6 @@
+from core.libs import raw_to_value_scale, to_float
+
+
 class SHT30:
     def __init__(self, i2c, addr=68):
         super().__init__()
@@ -32,9 +35,22 @@ class SHT30:
 
     async def read_async(self, channel=0, config=None):
         try:
+            min_input = to_float(config.get("min_input"), 0)
+            max_input = to_float(config.get("max_input"), 1)
+            min_scale = to_float(config.get("min_scale"), 0)
+            max_scale = to_float(config.get("max_scale"), 1)
+
             # send measurement command
             data = self.read_temp_hum()
-            return data[channel]
+            value = data[channel]
+            value = raw_to_value_scale(
+                value,
+                min_input,
+                max_input,
+                min_scale,
+                max_scale,
+            )
+            return value
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
             return None

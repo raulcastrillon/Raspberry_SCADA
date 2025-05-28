@@ -1,3 +1,4 @@
+from core.libs import raw_to_value_scale, to_float
 import machine
 import time
 import math
@@ -70,7 +71,7 @@ class MAX31865:
         """
         try:
             temp = self.temperature
-            if temp > -200 and temp < 450:
+            if temp > -220 and temp < 450:
                 print("MAX31865 detected")
                 return True
             return False
@@ -149,7 +150,18 @@ class MAX31865:
     async def read_async(self, config=None):
         "reads the sensor and returns temperature in C"
         try:
-            return self.temperature
+            min_input = to_float(config.get("min_input"), 0)
+            max_input = to_float(config.get("max_input"), 1)
+            min_scale = to_float(config.get("min_scale"), 0)
+            max_scale = to_float(config.get("max_scale"), 1)
+
+            return raw_to_value_scale(
+                self.temperature,
+                min_input,
+                max_input,
+                min_scale,
+                max_scale,
+            )
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
             return None

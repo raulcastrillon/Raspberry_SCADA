@@ -1,7 +1,9 @@
 import asyncio
+from core.libs import raw_to_value_scale, to_float
 import onewire
 import ds18x20
 from machine import Pin
+
 
 class DS18X20:
     def __init__(self, data_pin, correction_coefficients=None):
@@ -50,9 +52,22 @@ class DS18X20:
             self.ds.convert_temp()
             # this delay is necessary for the conversion to take place
             await asyncio.sleep(0.75)
+
+            min_input = to_float(config.get("min_input"), 0)
+            max_input = to_float(config.get("max_input"), 1)
+            min_scale = to_float(config.get("min_scale"), 0)
+            max_scale = to_float(config.get("max_scale"), 1)
+
             if self.roms:
                 raw_temp = self.ds.read_temp(self.roms[0])
-                return self.apply_correction(raw_temp)
+                temp = self.apply_correction(raw_temp)
+                return raw_to_value_scale(
+                    temp,
+                    min_input,
+                    max_input,
+                    min_scale,
+                    max_scale,
+                )
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
             return None

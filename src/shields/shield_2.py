@@ -49,19 +49,15 @@ class Shield2(Main):
                     ),
                 )
 
-        temp_config = {
-            "label": "°C",
-            "max_value": 125,
-            "min_value": -55,
-        }
-
         # SHT30
         sht30 = SHT30(i2c=i2c_1)
         if sht30.detect():
             self.add_measurement(
                 Measurement(
                     get_read_value=functools.partial(sht30.read_async, channel=0),
-                    **temp_config,
+                    label="°C",
+                    max_value=150,
+                    min_value=-55,
                     slot=Slot.RH_TEMP,
                     channel=0,
                 ),
@@ -80,9 +76,9 @@ class Shield2(Main):
         temps = {}
         for channel, pin in enumerate(
             [
-                scl_2_io_pin_4,
-                sda_2_io_pin_25,
                 io_pin_26,
+                sda_2_io_pin_25,
+                scl_2_io_pin_4,
             ]
         ):
             temps[channel] = MAX31865(
@@ -94,9 +90,9 @@ class Shield2(Main):
                 self.add_measurement(
                     Measurement(
                         get_read_value=temps[channel].read_async,
-                        **temp_config,
-                        max_value=400,
-                        min_value=-225,
+                        label="°C",
+                        max_value=450,
+                        min_value=-220,
                         slot=Slot.PT_100,
                         channel=channel,
                     ),
@@ -107,7 +103,9 @@ class Shield2(Main):
                     self.add_measurement(
                         Measurement(
                             get_read_value=temps[channel].read_async,
-                            **temp_config,
+                            label="°C",
+                            max_value=150,
+                            min_value=-55,
                             slot=Slot.TEMP,
                             channel=channel,
                         ),

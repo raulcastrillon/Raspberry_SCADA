@@ -81,16 +81,10 @@ class Shield3(Main):
                     ),
                 )
 
-        temp_config = {
-            "label": "°C",
-            "max_value": 125,
-            "min_value": -55,
-        }
-
         ds18x20_pins = [
-            scl_2_io_pin_4,
-            sda_2_io_pin_25,
             io_pin_26,
+            sda_2_io_pin_25,
+            scl_2_io_pin_4,
         ]
 
         # Load the configuration Analog
@@ -114,7 +108,9 @@ class Shield3(Main):
             self.add_measurement(
                 Measurement(
                     get_read_value=functools.partial(sht30.read_async, channel=0),
-                    **temp_config,
+                    label="°C",
+                    max_value=150,
+                    min_value=-55,
                     slot=Slot.RH_TEMP,
                     channel=0,
                 ),
@@ -138,7 +134,9 @@ class Shield3(Main):
                 self.add_measurement(
                     Measurement(
                         get_read_value=temps[channel].read_async,
-                        **temp_config,
+                        label="°C",
+                        max_value=150,
+                        min_value=-55,
                         slot=Slot.TEMP,
                         channel=channel,
                     ),
