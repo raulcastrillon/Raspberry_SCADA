@@ -61,6 +61,12 @@ def raw_to_value_scale(value, min_input, max_input, min_scale, max_scale):
     try:
         if value is None:
             return None
+        if min_input is None or max_input is None:
+            print("Invalid min_input or max_input")
+            return value
+        if min_scale is None or max_scale is None:
+            print("Invalid min_scale or max_scale")
+            return value
         return ((value - min_input) / (max_input - min_input)) * (max_scale - min_scale) + min_scale
     except (ValueError, TypeError):
         print("Error converting raw value to scaled value")

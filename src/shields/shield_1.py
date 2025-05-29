@@ -88,10 +88,10 @@ class Shield1(Main):
         io = {}
         for channel, num_pin in enumerate(
             [
-                scl_2_io_pin_4,
-                sda_2_io_pin_25,
                 io_pin_26,
+                sda_2_io_pin_25,
                 io_pin_34,
+                scl_2_io_pin_4,
             ]
         ):
             io[channel] = DigitalInput(channel, num_pin)

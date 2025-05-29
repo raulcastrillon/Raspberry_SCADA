@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from .task_base import TaskBase
 from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
@@ -118,5 +119,6 @@ class IoTask(TaskBase):
                 if display.current_page == PAGE_MAIN:
                     self.update_display()
             except Exception as e:
+                sys.print_exception(e)
                 print("Error reading sensors:", e)
             await asyncio.sleep_ms(50)

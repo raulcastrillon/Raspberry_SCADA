@@ -164,34 +164,37 @@ class Measurement:
             await self._on_alarm_callback(event=self._on_alarm)
 
     async def _handle_alarm(self, value):
-        alarmh = to_float(self._config.get("alarmh"))
-        alarml = to_float(self._config.get("alarml"))
-        alarmt_sec = to_float(self._config.get("alarmt"))
+        try:
+            alarmh = to_float(self._config.get("alarmh"))
+            alarml = to_float(self._config.get("alarml"))
+            alarmt_sec = to_float(self._config.get("alarmt"), 0)
 
-        alarmt_ms = alarmt_sec * 1000
+            alarmt_ms = alarmt_sec * 1000
 
-        # Check if the value is within the alarm range
-        if alarmh is not None and value > alarmh:
-            if self._last_alarmh_time_ms is None:
-                self._last_alarmh_time_ms = time.ticks_ms()
-                self._last_alarml_time_ms = None
+            # Check if the value is within the alarm range
+            if alarmh is not None and value > alarmh:
+                if self._last_alarmh_time_ms is None:
+                    self._last_alarmh_time_ms = time.ticks_ms()
+                    self._last_alarml_time_ms = None
 
-            if is_timed_out(self._last_alarmh_time_ms, alarmt_ms):
-                self._last_alarmh_time_ms = time.ticks_ms()
-                self._on_alarm = AlarmStatus.OUT_OF_RANGE
-                await self._handle_alarm_callback()
-            return
+                if is_timed_out(self._last_alarmh_time_ms, alarmt_ms):
+                    self._last_alarmh_time_ms = time.ticks_ms()
+                    self._on_alarm = AlarmStatus.OUT_OF_RANGE
+                    await self._handle_alarm_callback()
+                return
 
-        elif alarml is not None and value < alarml:
-            if self._last_alarml_time_ms is None:
-                self._last_alarmh_time_ms = None
-                self._last_alarml_time_ms = time.ticks_ms()
+            elif alarml is not None and value < alarml:
+                if self._last_alarml_time_ms is None:
+                    self._last_alarmh_time_ms = None
+                    self._last_alarml_time_ms = time.ticks_ms()
 
-            if is_timed_out(self._last_alarml_time_ms, alarmt_ms):
-                self._last_alarml_time_ms = time.ticks_ms()
-                self._on_alarm = AlarmStatus.OUT_OF_RANGE
-                await self._handle_alarm_callback()
-            return
+                if is_timed_out(self._last_alarml_time_ms, alarmt_ms):
+                    self._last_alarml_time_ms = time.ticks_ms()
+                    self._on_alarm = AlarmStatus.OUT_OF_RANGE
+                    await self._handle_alarm_callback()
+                return
+        except Exception as e:
+            print("Error handling alarm:", e)
 
         # If the value is within the alarm range, reset the alarm
         self._last_alarmh_time_ms = None

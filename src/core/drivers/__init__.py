@@ -2,7 +2,6 @@ from .ds18x20 import DS18X20
 from .sht30 import SHT30
 from .digital_input import DigitalInput
 from .mb7072 import MB7072
-from .lp202 import LP202
 from .ads1015 import ADS1015
 from .modbus import MODBUS
 from .max31865 import MAX31865
@@ -16,7 +15,6 @@ __all__ = [
     "SHT30",
     "DigitalInput",
     "MB7072",
-    "LP202",
     "ADS1015",
     "MODBUS",
     "MAX31865",

@@ -19,7 +19,9 @@ class DigitalInput:
         is_rpm=False,
         max_files=5,
         save_interval_ms=10000,
+        timer_id=3,
     ):
+        self.timer_id = timer_id
         self.num_pin = num_pin
         self.is_counter = is_counter
         self.is_rpm = is_rpm
@@ -32,21 +34,42 @@ class DigitalInput:
         self.last_saved_count = 0
         self.last_time_read = time.ticks_ms()
         if is_counter:
-            self._ensure_folder()
-            self.saved_count = self._load_counter()
-            self.last_saved_count = self.saved_count
-            self.pin = PCNT(num_pin)
-            self.pin.clear()
-            if not self.is_rpm:
-                self._register_counter_instance()
+            self.config_as_counter()
         else:
-            self.pin = Pin(num_pin, Pin.IN)
+            self.config_as_digital_input()
 
-    def _register_counter_instance(self):
+    def toggle_work_pin(self, is_counter, invert=False, rpm=False):
+        if not self.is_counter and (is_counter or rpm):
+            self.is_counter = True
+            self.is_rpm = bool(rpm)
+            self.last_time_read = time.ticks_ms()
+            self.config_as_counter()
+            return
+
+        if self.is_counter and not (is_counter or rpm):
+            self.is_counter = False
+            self.is_rpm = False
+            self.config_as_digital_input()
+
+    def config_as_digital_input(self):
+        self.stop_timer()
+        self.pin = Pin(self.num_pin, Pin.IN)
+
+    def config_as_counter(self):
+        self._ensure_folder()
+        self.saved_count = self._load_counter()
+        self.last_saved_count = self.saved_count
+        self.pin = PCNT(self.num_pin)
+        self.pin.clear()
+        if not self.is_rpm:
+            self.last_time_read = time.ticks_ms()
+            self._register_start_timer()
+
+    def _register_start_timer(self):
         if self not in DigitalInput._counter_instances:
             DigitalInput._counter_instances.append(self)
         if DigitalInput._timer is None:
-            DigitalInput._timer = Timer(3)
+            DigitalInput._timer = Timer(self.timer_id)
             DigitalInput._timer.init(
                 period=self.save_interval_ms,
                 mode=Timer.PERIODIC,
@@ -131,30 +154,13 @@ class DigitalInput:
         except Exception as e:
             print("Error al guardar:", e)
 
-    def stop(self):
+    def stop_timer(self):
         # Elimina la instancia de la lista y detiene el Timer si no quedan contadores
         if self in DigitalInput._counter_instances:
             DigitalInput._counter_instances.remove(self)
         if not DigitalInput._counter_instances and DigitalInput._timer:
             DigitalInput._timer.deinit()
             DigitalInput._timer = None
-
-    def set_work_pin(self, is_counter, invert=False, rpm=False):
-        if is_counter:
-            if not self.is_counter:
-                self.is_counter = True
-                self.is_rpm = bool(rpm)
-                self.last_time_read = time.ticks_ms()
-                self.pin = PCNT(self.num_pin)
-                self.pin.clear()
-                if not self.is_rpm:
-                    self._register_counter_instance()
-            return
-
-        if self.is_counter:
-            self.stop()
-            self.is_counter = False
-            self.pin = Pin(self.num_pin, Pin.IN)
 
     def get_rpm(self):
         current_time = time.ticks_ms()
@@ -177,11 +183,11 @@ class DigitalInput:
             config.get("params", ""),
             [0, 0, 0],
         )
-        is_counter = bool(parameters[0])
-        invert = bool(parameters[1])
-        rpm = bool(parameters[2])
+        is_counter = bool(parameters[0] == "1")
+        invert = bool(parameters[1] == "1")
+        rpm = bool(parameters[2] == "1")
 
-        self.set_work_pin(is_counter, invert, rpm)
+        self.toggle_work_pin(is_counter, invert, rpm)
 
         if self.is_counter:
             if self.is_rpm:
