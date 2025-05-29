@@ -31,6 +31,9 @@ class TaskReporting(TaskBase):
     def on_message(self, message):
         try:
             print("Received message (PE): ", message.get("PE"))
+            if message.get("PE") == 0:
+                machine.reset()
+
             if message.get("PE") == 129:
                 config = message["config"]
                 valid, info = flat_config_update(config)
