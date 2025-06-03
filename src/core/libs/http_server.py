@@ -84,100 +84,128 @@ class HttpServer(object):
         self._static_path = static_path
 
     async def _close(self, writer):
-        writer.close()
-        await writer.wait_closed()
+        try:
+            writer.close()
+            await writer.wait_closed()
+        except Exception:
+            # Ignore connection errors during close
+            pass
 
     async def _send_raw(self, writer, data):
         """Send data to client"""
-        if isinstance(data, str):
-            writer.write(data.encode())
-        else:
-            writer.write(data)
-        await writer.drain()
+        try:
+            if isinstance(data, str):
+                writer.write(data.encode())
+            else:
+                writer.write(data)
+            await writer.drain()
+        except OSError as e:
+            # Client disconnected, ignore the error
+            print(f"Client disconnected: {e}")
+            raise
 
     async def _recieve(self, reader, writer):
         """Recieve data from client, handling large requests"""
-        request_data = b""
-        while True:
-            chunk = await reader.read(4096)
-            if not chunk:
-                break
-            request_data += chunk
-            # Check if we have received all headers
-            if b"\r\n\r\n" in request_data:
-                headers, _, body = request_data.partition(b"\r\n\r\n")
-                # Look for Content-Length
-                header_lines = headers.decode("utf8").split("\r\n")
-                content_length = 0
-                for line in header_lines:
-                    if line.lower().startswith("content-length:"):
-                        try:
-                            content_length = int(line.split(":", 1)[1].strip())
-                        except Exception:
-                            content_length = 0
-                        break
-                # If Content-Length, read until we have the full body
-                total_body = body
-                while len(total_body) < content_length:
-                    more = await reader.read(4096)
-                    if not more:
-                        break
-                    total_body += more
-                request_data = headers + b"\r\n\r\n" + total_body
-                break
-        if len(request_data) == 0:
+        try:
+            request_data = b""
+            while True:
+                chunk = await reader.read(4096)
+                if not chunk:
+                    break
+                request_data += chunk
+                # Check if we have received all headers
+                if b"\r\n\r\n" in request_data:
+                    headers, _, body = request_data.partition(b"\r\n\r\n")
+                    # Look for Content-Length
+                    header_lines = headers.decode("utf8").split("\r\n")
+                    content_length = 0
+                    for line in header_lines:
+                        if line.lower().startswith("content-length:"):
+                            try:
+                                content_length = int(line.split(":", 1)[1].strip())
+                            except Exception:
+                                content_length = 0
+                            break
+                    # If Content-Length, read until we have the full body
+                    total_body = body
+                    while len(total_body) < content_length:
+                        more = await reader.read(4096)
+                        if not more:
+                            break
+                        total_body += more
+                    request_data = headers + b"\r\n\r\n" + total_body
+                    break
+            if len(request_data) == 0:
+                await self._close(writer)
+                return
+            await self._process_route(str(request_data, "utf8"), writer)
+        except OSError as e:
+            # Client disconnected, close connection gracefully
+            print(f"Client disconnected during receive: {e}")
             await self._close(writer)
-            return
-        await self._process_route(str(request_data, "utf8"), writer)
 
     async def _process_route(self, request, writer):
         """Find route"""
+        try:
+            lines = request.split("\r\n")
+            if not lines or len(lines[0].strip()) == 0:
+                print("Request lines are empty")
+                await self._close(writer)
+                return
 
-        lines = request.split("\r\n")
-        if not lines or len(lines[0].strip()) == 0:
-            print("Request lines are empty")
+            headers, _, remaining = request.partition("\r\n\r\n")
+            header_lines = headers.split("\r\n")
+            method, path, _ = header_lines[0].split()
+
+            # Leer headers
+            cookies = {}
+            headers = {}
+            for line in header_lines[1:]:
+                k, v = line.split(":", 1)
+                headers[k.strip().lower()] = v.strip()
+                if k.strip().lower() == "cookie":
+                    for cookie in v.split("; "):
+                        name, value = cookie.strip().split("=", 1)
+                        cookies[name] = value
+
+            not_found = True
+            for route in self._routes:
+                if method == route["method"] and (path == route["path"] or re.search("^" + route["path"] + "$", path)):
+                    not_found = False
+                    result = await route["handler"](
+                        {
+                            "method": route["method"],
+                            "path": path,
+                            "headers": headers,
+                            "cookies": cookies,
+                            "body": remaining,
+                        }
+                    )
+                    if isinstance(result, tuple):
+                        data, status, content_type, extend_headers = (result + (None, None, None, None))[:4]
+                    else:
+                        data = result
+                        status = 200
+                        content_type = None
+                        extend_headers = None
+                    await self._send(writer, data, status, content_type, extend_headers)
+                    break
+
+            if not_found and self._static_path:
+                await self._send_file(writer, self._static_path + path)
+            elif not_found:
+                await self._send(writer, "Not Found", 404)
+        except OSError as e:
+            # Client disconnected, close connection gracefully
+            print(f"Client disconnected during route processing: {e}")
             await self._close(writer)
-            return
-
-        headers, _, remaining = request.partition("\r\n\r\n")
-        header_lines = headers.split("\r\n")
-        method, path, _ = header_lines[0].split()
-
-        # Leer headers
-        cookies = {}
-        headers = {}
-        for line in header_lines[1:]:
-            k, v = line.split(":", 1)
-            headers[k.strip().lower()] = v.strip()
-            if k.strip().lower() == "cookie":
-                for cookie in v.split("; "):
-                    name, value = cookie.strip().split("=", 1)
-                    cookies[name] = value
-
-        not_found = True
-        for route in self._routes:
-            if method == route["method"] and (path == route["path"] or re.search("^" + route["path"] + "$", path)):
-                not_found = False
-                result = await route["handler"](
-                    {
-                        "method": route["method"],
-                        "path": path,
-                        "headers": headers,
-                        "cookies": cookies,
-                        "body": remaining,
-                    }
-                )
-                if isinstance(result, tuple):
-                    data, status, content_type, extend_headers = (result + (None, None, None, None))[:4]
-                else:
-                    data = result
-                    status = 200
-                    content_type = None
-                    extend_headers = None
-                await self._send(writer, data, status, content_type, extend_headers)
-
-        if not_found and self._static_path:
-            await self._send_file(writer, self._static_path + path)
+        except Exception as e:
+            # Handle other errors
+            print(f"Error processing route: {e}")
+            try:
+                await self._send(writer, "Internal Server Error", 500)
+            except Exception:
+                await self._close(writer)
 
     def _path_info(self, path):
         try:

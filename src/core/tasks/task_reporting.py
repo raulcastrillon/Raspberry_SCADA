@@ -16,6 +16,8 @@ from core.board.config import flat_config_update, get_flat_config
 
 
 class TaskReporting(TaskBase):
+    HEATBEAT_TIME_MS = 360000  # 1 hour in milliseconds
+
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
         self.shield = shield
@@ -25,12 +27,16 @@ class TaskReporting(TaskBase):
         config_txt = load_config()
         general = config_txt.get("general", {})
         self.reporting_period_ms = to_int(general.get("reporting_period"), 3600) * 1000
-        self.last_reporting_time_ms = self.reporting_period_ms * -1
+        self.last_heartbeat_time_ms = time.ticks_ms()
+        self.last_reporting_time_ms = (
+            self.reporting_period_ms - 120000
+        ) * -1  # 2 minutes before the next reporting period
         self._on_start_update_process = None  # Callback para actualizar el firmware
 
     def on_message(self, message):
         try:
             print("Received message (PE): ", message.get("PE"))
+
             if message.get("PE") == 0:
                 machine.reset()
 
@@ -115,6 +121,8 @@ class TaskReporting(TaskBase):
         if success:
             print("Data sent successfully")
             self.last_reporting_time_ms = time.ticks_ms()
+        else:
+            print("Failed to send data")
 
     async def check_periodic_data(self):
         if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
@@ -146,5 +154,12 @@ class TaskReporting(TaskBase):
 
             await self.check_periodic_data()
             await asyncio.sleep(1)
-            await self.client_server.polling()
+
+            polling = await self.client_server.polling()
+            if polling:
+                self.last_heartbeat_time_ms = time.ticks_ms()
+
             await asyncio.sleep(1)
+            if is_timed_out(self.last_heartbeat_time_ms, self.HEATBEAT_TIME_MS):
+                print("Heartbeat timeout, resetting device")
+                machine.reset()

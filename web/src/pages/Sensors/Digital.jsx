@@ -20,7 +20,7 @@ export default function Digital({ value: valueInput, onChange }) {
       <CheckboxField
         label="Rpm Mode"
         checked={parseInt(value[2]) === 1}
-        onChange={(e) => setValue(1, e.target.checked ? 1 : 0)}
+        onChange={(e) => setValue(2, e.target.checked ? 1 : 0)}
       />
     </>
   );

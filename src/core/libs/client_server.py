@@ -61,8 +61,12 @@ class ClientServer:
                 timeout=10,
             )
 
+            if response.status == 204:
+                return True
+
             if response.status != 200:
-                return
+                print("Error fetching data from queue")
+                return False
 
             data = await response.read()
             msg = json.loads(data)
@@ -84,5 +88,7 @@ class ClientServer:
                     timeout=10,
                 )
                 print("Queue response sent successfully")
+            return True
         except Exception as e:
-            print("Error en la solicitud:", e)
+            print("Error en polling:", e)
+            return False
