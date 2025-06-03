@@ -19,10 +19,6 @@ class MB7072(ADS1015):
 
     async def read_async(self, channel=0, config={}):
         try:
-            min_input = to_float(config.get("min_input"), 0)
-            max_input = to_float(config.get("max_input"), 1)
-            min_scale = to_float(config.get("min_scale"), 0)
-            max_scale = to_float(config.get("max_scale"), 1)
 
             parameters = params_to_array(
                 config.get("params", ""),
@@ -34,13 +30,6 @@ class MB7072(ADS1015):
             area_tank = int(parameters[1])  # area
 
             distance = await super().read_async(channel=0, config=config)
-            distance = raw_to_value_scale(
-                distance,
-                min_input,
-                max_input,
-                min_scale,
-                max_scale,
-            )
             level = self.calculate_level(distance, area=area_tank, height=height_empty_tank)
             volume = level * area_tank if area_tank > 0 else 0
             percentage = self.calculate_percentage(level, height=height_empty_tank)
