@@ -27,7 +27,6 @@ from core.board.pin_out import (
     scl_2_io_pin_4,
     sda_2_io_pin_25,
     io_pin_26,
-    io_pin_34,
 )
 
 
@@ -128,13 +127,13 @@ class Shield3(Main):
                 ),
             )
 
-        temps = {}
+        temps_io = {}
         for channel, pin in enumerate(ds18x20_pins):
-            temps[channel] = DS18X20(pin)
-            if temps[channel].detect():
+            temps_io[channel] = DS18X20(pin)
+            if temps_io[channel].detect():
                 self.add_measurement(
                     Measurement(
-                        get_read_value=temps[channel].read_async,
+                        get_read_value=temps_io[channel].read_async,
                         label="°C",
                         max_value=150,
                         min_value=-55,
@@ -142,17 +141,18 @@ class Shield3(Main):
                         channel=channel,
                     ),
                 )
-
-        input = DigitalInput(0, io_pin_34)
-        self.add_measurement(
-            Measurement(
-                get_read_value=input.read_async,
-                label="DI",
-                slot=Slot.IO_DIGITAL,
-                channel=0,
-                max_samples=1,
-            ),
-        )
+            else:
+                # Digital Input
+                temps_io[channel] = DigitalInput(channel, pin)
+                self.add_measurement(
+                    Measurement(
+                        get_read_value=temps_io[channel].read_async,
+                        label="DI",
+                        slot=Slot.IO_DIGITAL,
+                        channel=channel,
+                        max_samples=1,
+                    ),
+                )
 
         return True
 

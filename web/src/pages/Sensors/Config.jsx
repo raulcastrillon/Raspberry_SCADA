@@ -41,8 +41,6 @@ export default function Config({
       alarmt: 0,
       alarmh: null,
       alarml: null,
-      gain: 0,
-      offset: 0,
       min_input: 0,
       max_input: 1,
       min_scale: 0,
@@ -107,7 +105,7 @@ export default function Config({
             handleInputChange(index, "slot", parseInt(e.target.value))
           }
           autocomplete="off"
-          disabled
+          disabled={oldRecords.length == records.length}
         >
           {SLOTS.map((slot, index) => (
             <option value={index}>{slot}</option>
