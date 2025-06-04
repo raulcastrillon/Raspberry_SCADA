@@ -17,7 +17,7 @@ import functools
 from core.libs.utils import to_bool, to_int
 from .energy_const import MODBUS_REGISTERS
 from core.board.config import load_records, save_records
-from core.drivers import ADS1015, DS18X20, SHT30, MODBUS
+from core.drivers import ADS1015, DS18X20, SHT30, MODBUS, DigitalInput
 from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
@@ -27,6 +27,7 @@ from core.board.pin_out import (
     scl_2_io_pin_4,
     sda_2_io_pin_25,
     io_pin_26,
+    io_pin_34,
 )
 
 
@@ -141,6 +142,17 @@ class Shield3(Main):
                         channel=channel,
                     ),
                 )
+
+        input = DigitalInput(0, io_pin_34)
+        self.add_measurement(
+            Measurement(
+                get_read_value=input.read_async,
+                label="DI",
+                slot=Slot.IO_DIGITAL,
+                channel=0,
+                max_samples=1,
+            ),
+        )
 
         return True
 

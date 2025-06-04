@@ -38,12 +38,12 @@ class DigitalInput:
         else:
             self.config_as_digital_input()
 
-    def toggle_work_pin(self, is_counter, invert=False, rpm=False):
+    def toggle_work_pin(self, is_counter, invert=False, rpm=False, filtro_ns=1000):
         if not self.is_counter and (is_counter or rpm):
             self.is_counter = True
             self.is_rpm = bool(rpm)
             self.last_time_read = time.ticks_ms()
-            self.config_as_counter()
+            self.config_as_counter(filtro_ns)
             return
 
         if self.is_counter and not (is_counter or rpm):
@@ -55,11 +55,11 @@ class DigitalInput:
         self.stop_timer()
         self.pin = Pin(self.num_pin, Pin.IN)
 
-    def config_as_counter(self):
+    def config_as_counter(self, filtro_ns=1000):
         self._ensure_folder()
         self.saved_count = self._load_counter()
         self.last_saved_count = self.saved_count
-        self.pin = PCNT(self.num_pin)
+        self.pin = PCNT(self.num_pin, filter_ns=filtro_ns)
         self.pin.clear()
         if not self.is_rpm:
             self.last_time_read = time.ticks_ms()
@@ -181,13 +181,14 @@ class DigitalInput:
     async def read_async(self, config={}):
         parameters = params_to_array(
             config.get("params", ""),
-            [0, 0, 0],
+            [0, 0, 0, 1000],
         )
         is_counter = bool(parameters[0] == "1")
         invert = bool(parameters[1] == "1")
         rpm = bool(parameters[2] == "1")
+        filtro_ns = int(parameters[3])
 
-        self.toggle_work_pin(is_counter, invert, rpm)
+        self.toggle_work_pin(is_counter, invert, rpm, filtro_ns)
 
         if self.is_counter:
             if self.is_rpm:

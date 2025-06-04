@@ -1,5 +1,5 @@
 from .ads1015 import ADS1015
-from core.libs import params_to_array, raw_to_value_scale, to_float
+from core.libs import params_to_array
 
 
 class MB7072(ADS1015):
