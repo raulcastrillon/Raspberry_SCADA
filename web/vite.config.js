@@ -24,7 +24,7 @@ export default defineConfig({
         comments: false, // elimina comentarios
       },
     },
-    outDir: "../src/www", // aquí defines el nuevo directorio
+    outDir: "../build/firmware/data/www", // aquí defines el nuevo directorio
     target: "esnext", // target esnext para usar las últimas características de JS
   },
   plugins: [

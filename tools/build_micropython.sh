@@ -624,6 +624,8 @@ fi
 
 NAME_BIN_EXT="$(date +"%Y%m%d")_${V_MPY}_${VERSION_ID}.bin"
 
+$WORK_DIR/tool-mkfatfs/mkfatfs -c "$FIRMWARE_DIR/data" -s 6225920 -t fatfs "$FIRMWARE_DIR/www_$NAME_BIN_EXT"
+
 # Copiar firmware al directorio de salida
 echo -e "\n${YELLOW}Copiando firmware a la carpeta de salida...${NC}"
 cp build-ESP32_GENERIC-16MB/micropython.bin "$FIRMWARE_DIR/ota_$NAME_BIN_EXT"

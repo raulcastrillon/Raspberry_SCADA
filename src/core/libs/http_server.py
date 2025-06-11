@@ -243,10 +243,10 @@ class HttpServer(object):
             headers = {}
 
             if self._path_info(path)["is_dir"]:
-                if path.endswith("/"):
-                    path += "index.html"
-                else:
-                    path += "/index.html"
+                path += "/index.html"
+
+            if path.endswith("/"):
+                path += "index.html"
 
             headers["Content-Type"] = self._guess_type(path)
 
@@ -258,6 +258,7 @@ class HttpServer(object):
             else:
                 info = self._path_info(path)
                 if not info["exist"]:
+                    print(f"File not found: {path}")
                     await self._send(writer, "Not Found", 404)
                     return
 
