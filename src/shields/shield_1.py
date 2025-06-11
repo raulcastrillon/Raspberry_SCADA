@@ -10,9 +10,9 @@
 
 
 import functools
-from core.board.config import load_records
+from core.board.config import to_bool
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
-from core.board import Main, Measurement, Slot
+from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
     scl_2_io_pin_4,
@@ -20,6 +20,7 @@ from core.board.pin_out import (
     io_pin_26,
     io_pin_34,
 )
+from core.libs.utils import to_float
 
 
 class Shield1(Main):
@@ -32,16 +33,24 @@ class Shield1(Main):
         """
         print(f"!! {self.__class__.__name__} !! setup sensors")
 
-        records: dict = load_records()
-        is_level = any(k.startswith(f"record_{Slot.LEVEL}") for k in records)
+        config_txt = load_config()
+        is_level = to_bool(config_txt["general"].get("is_level"), False)
 
         # Load the configuration Analog
         if is_level:
             mb7072 = MB7072(i2c=i2c_1)
+            height_empty_tank = to_float(config_txt["general"].get("level_height"), 0)
+            area_tank = to_float(config_txt["general"].get("level_area"), 0)
+
             for channel, label in enumerate(["m", "m³", "%"]):
                 self.add_measurement(
                     Measurement(
-                        get_read_value=functools.partial(mb7072.read_async, channel=channel),
+                        get_read_value=functools.partial(
+                            mb7072.read_async,
+                            channel=channel,
+                            height_empty_tank=height_empty_tank,
+                            area_tank=area_tank,
+                        ),
                         label=label,
                         slot=Slot.LEVEL,
                         channel=channel,

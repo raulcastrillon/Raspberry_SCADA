@@ -15,6 +15,7 @@ class DigitalInput:
         self,
         channel,
         num_pin,
+        pull_down=False,
         is_counter=False,
         is_rpm=False,
         max_files=5,
@@ -23,6 +24,7 @@ class DigitalInput:
     ):
         self.timer_id = timer_id
         self.num_pin = num_pin
+        self.pull_down = pull_down
         self.is_counter = is_counter
         self.is_rpm = is_rpm
         self.channel = channel
@@ -53,7 +55,7 @@ class DigitalInput:
 
     def config_as_digital_input(self):
         self.stop_timer()
-        self.pin = Pin(self.num_pin, Pin.IN)
+        self.pin = Pin(self.num_pin, Pin.IN, Pin.PULL_DOWN if self.pull_down else Pin.PULL_UP)
 
     def config_as_counter(self, filtro_ns=1000):
         self._ensure_folder()

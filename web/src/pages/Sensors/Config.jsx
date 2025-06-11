@@ -9,7 +9,6 @@ import Modbus from "./Modbus";
 import Digital from "./Digital";
 import Bluetooth from "./Bluetooth";
 import Scaling from "./Scaling";
-import Level from "./Level";
 
 export const SLOTS = [
   "I/O Analog",
@@ -18,7 +17,6 @@ export const SLOTS = [
   "Temperature/Humidity",
   "Modbus",
   "Pt 100",
-  "Level",
   "BlueTooth",
 ];
 
@@ -193,12 +191,6 @@ export default function Config({
           />
         )}
         {parseInt(records[index].slot) === 6 && (
-          <Level
-            value={records[index].params}
-            onChange={(value) => handleInputChange(index, "params", value)}
-          />
-        )}
-        {parseInt(records[index].slot) === 7 && (
           <Bluetooth
             value={records[index].params}
             onChange={(value) => handleInputChange(index, "params", value)}

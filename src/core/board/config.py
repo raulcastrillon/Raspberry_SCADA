@@ -179,6 +179,9 @@ def get_flat_config():
         "modbus_baudrate": to_int(config_txt["general"].get("modbus_baudrate"), 9600),
         "modbus_id": to_int(config_txt["general"].get("modbus_id"), 1),
         "modbus_energy": to_bool(config_txt["general"].get("modbus_energy"), False),
+        "is_level": to_bool(config_txt["general"].get("is_level"), False),
+        "level_height": to_int(config_txt["general"].get("level_height"), 0),
+        "level_area": to_int(config_txt["general"].get("level_area"), 0),
         "bluetooth": to_bool(config_txt["general"].get("bluetooth"), False),
         "bluetooth_serials": config_txt["general"].get("bluetooth_serials", ""),
         "time_zone": config_txt["general"].get("time_zone", "Europe/London"),
@@ -217,6 +220,14 @@ def flat_config_update(data: dict):
         "modbus_baudrate": {"type": int, "min": 0, "max": 115200},
         "records": {"type": list, "min": 0, "max": 120},
     }
+
+    if data.get("is_level"):
+        if data.get("is_level"):
+            schema["level_height"] = {"type": int, "min": 0, "max": 115200}
+            schema["level_area"] = {"type": int, "min": 0, "max": 115200}
+        else:
+            data["level_height"] = 0
+            data["level_area"] = 0
 
     if data.get("bluetooth"):
         if data.get("bluetooth"):
@@ -271,6 +282,9 @@ def flat_config_update(data: dict):
         "modbus_energy": ("general", "modbus_energy"),
         "bluetooth": ("general", "bluetooth"),
         "bluetooth_serials": ("general", "bluetooth_serials"),
+        "is_level": ("general", "is_level"),
+        "level_height": ("general", "level_height"),
+        "level_area": ("general", "level_area"),
     }
 
     for key, value in data.items():

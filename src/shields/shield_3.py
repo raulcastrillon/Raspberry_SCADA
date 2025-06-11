@@ -1,16 +1,16 @@
-############## Shield Three ###########################################################
-# Shield 3: Hardware MODBUS y sensors                                                 #
-#                                                                                     #
-# Detalle:                                                                            #
-#   * 1 MODBUS (UART/I2C compartido con modulo celular) (i2c 1) (uart2)               #
-#       ->* Dos jumper 1-2 habilita(modbus->Uart) , 2-3 habilita(modbus->i2c)         #
-#       ->* Input [34] a uno para identificar conversor                               #
-#   * 1 ADC externo de 2 canales (comunicación I2C) (i2c 2)                           #
-#   * 3 entradas de sensores 1-wire (Conectados a pines del ESP32)  [26, 25, 4]       #
-#   * 1 Sensor conectado por I2C (Humedad y temperatura u otro) (i2c 1)               #
-#                                                                                     #
-#  Nota: si tiene modulo soldado no puede ir jumper en 1-2                            #
-#######################################################################################
+############## Shield Three #################################################################
+# Shield 3: Hardware MODBUS y sensors                                                       #
+#                                                                                           #
+# Detalle:                                                                                  #
+#   * 1 MODBUS (UART/I2C compartido con modulo celular) (i2c 1) (uart2)                     #
+#       ->* Dos jumper 1-2 habilita(modbus->Uart) , 2-3 habilita(modbus->i2c)               #
+#       ->* Input [34] a uno para identificar conversor                                     #
+#   * 1 ADC externo de 2 canales (comunicación I2C) (i2c 2)                                 #
+#   * 3 entradas de sensores 1-wire (Conectados a pines del ESP32)  [26, 25, 4] or Inputs   #
+#   * 1 Sensor conectado por I2C (Humedad y temperatura u otro) (i2c 1)                     #
+#                                                                                           #
+#  Nota: si tiene modulo soldado no puede ir jumper en 1-2                                  #
+#############################################################################################
 
 import functools
 
@@ -81,7 +81,7 @@ class Shield3(Main):
                     ),
                 )
 
-        ds18x20_pins = [
+        io_pins = [
             io_pin_26,
             sda_2_io_pin_25,
             scl_2_io_pin_4,
@@ -91,7 +91,7 @@ class Shield3(Main):
         ads_i2c = ADS1015(i2c=i2c_2)
         if ads_i2c.detect():
             # otros pines usado por (i2c 2)
-            ds18x20_pins = [io_pin_26]
+            io_pins = [io_pin_26]
             for channel in range(0, 4):
                 self.add_measurement(
                     Measurement(
@@ -128,7 +128,7 @@ class Shield3(Main):
             )
 
         temps_io = {}
-        for channel, pin in enumerate(ds18x20_pins):
+        for channel, pin in enumerate(io_pins):
             temps_io[channel] = DS18X20(pin)
             if temps_io[channel].detect():
                 self.add_measurement(
@@ -143,7 +143,7 @@ class Shield3(Main):
                 )
             else:
                 # Digital Input
-                temps_io[channel] = DigitalInput(channel, pin)
+                temps_io[channel] = DigitalInput(channel, pin, pull_down=True)
                 self.add_measurement(
                     Measurement(
                         get_read_value=temps_io[channel].read_async,

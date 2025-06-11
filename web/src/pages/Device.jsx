@@ -69,6 +69,35 @@ export default function Device({
         <option value="shield_2">Temperature</option>
         <option value="shield_3">Modbus</option>
       </TextField>
+      {formData.model == "shield_1" && (
+        <>
+          <Label>Analog Config</Label>
+          <CheckboxField
+            label="Level"
+            checked={formData.is_level}
+            name="is_level"
+            onChange={handleChange}
+          />
+          {formData.is_level && (
+            <>
+              <TextField
+                type="text"
+                label="Height"
+                name="level_height"
+                value={formData.level_height}
+                onChange={handleChange}
+              />
+              <TextField
+                type="text"
+                label="Area"
+                name="level_area"
+                value={formData.level_area}
+                onChange={handleChange}
+              />
+            </>
+          )}
+        </>
+      )}
       {formData.model == "shield_3" && (
         <>
           <Label>Modbus Config</Label>

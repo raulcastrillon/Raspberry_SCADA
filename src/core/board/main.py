@@ -1,11 +1,8 @@
 import asyncio
-import functools
 import time
 
-from .config import load_config
-from .measurement import Slot, Measurement
+from .measurement import Measurement
 from .pin_out import buzzer
-from core.drivers import WS300Reader, scan_for_device
 from core.libs.rtc import is_timed_out
 
 
@@ -23,19 +20,8 @@ class Main:
 
     def __init__(self):
         self.measurements: list[Measurement] = []
-        self.wait_for_bluetooth = False
-        self.bluetooth_connected = {}
         self.spi = None
-        config_txt = load_config()
-        general = config_txt.get("general")
 
-        timeout_sec = general.get("timeout_scan", 30)
-        self.bluetooth_serials = []
-        if general["bluetooth"]:
-            self.bluetooth_serials = general["bluetooth_serials"].split(",")
-
-        self.last_scan_time = 0
-        self.timeout_ms = int(timeout_sec) * 1000
         self.last_buzz_time_ms = 0
         self.last_index_scanned = 0
         self.alarm = False
@@ -61,12 +47,6 @@ class Main:
         raise NotImplementedError
 
     async def read_async(self) -> list[Measurement]:
-        if len(self.bluetooth_serials) > len(self.bluetooth_connected) and is_timed_out(
-            self.last_scan_time, self.timeout_ms
-        ):
-            print("🔍 Buscando dispositivos Bluetooth...")
-            await self.bluetooth_connect()
-
         max_index = self.last_index_scanned + 4
 
         if max_index > len(self.measurements):
@@ -93,74 +73,3 @@ class Main:
             self.last_index_scanned = max_index
 
         return self.measurements
-
-    async def bluetooth_connect(self) -> dict:
-        try:
-            if self.wait_for_bluetooth:
-                print("🔄 Esperando conexión Bluetooth...")
-                return
-
-            self.wait_for_bluetooth = True
-            self.last_scan_time = time.ticks_ms()
-            # Buscar y conectar al dispositivo
-            device, serial = await scan_for_device(serials=self.bluetooth_serials)
-            if not device:
-                self.wait_for_bluetooth = False
-                return
-
-            if serial in self.bluetooth_connected:
-                print(f"✅ Dispositivo ya conectado: {serial}")
-                self.wait_for_bluetooth = False
-                return
-
-            ws300 = WS300Reader(device)
-            if not await ws300.connect():
-                self.wait_for_bluetooth = False
-                return
-
-            self.bluetooth_connected[serial] = True
-
-            self.add_measurement(
-                get_value=functools.partial(ws300.read_async, channel=0),
-                unit="Bty",
-                slot=Slot.BLUETOOTH,
-                channel=0,
-                params=str(serial),
-            )
-
-            self.add_measurement(
-                get_value=functools.partial(ws300.read_async, channel=1),
-                unit="°C",
-                max_value=125,
-                min_value=-55,
-                slot=Slot.BLUETOOTH,
-                channel=1,
-                params=str(serial),
-            )
-
-            self.add_measurement(
-                get_value=functools.partial(ws300.read_async, channel=2),
-                unit="x",
-                slot=Slot.BLUETOOTH,
-                channel=2,
-                params=str(serial),
-            )
-            self.add_measurement(
-                get_value=functools.partial(ws300.read_async, channel=3),
-                unit="y",
-                slot=Slot.BLUETOOTH,
-                channel=3,
-                params=str(serial),
-            )
-            self.add_measurement(
-                get_value=functools.partial(ws300.read_async, channel=4),
-                unit="z",
-                slot=Slot.BLUETOOTH,
-                channel=4,
-                params=str(serial),
-            )
-            self.wait_for_bluetooth = False
-
-        except Exception as e:
-            print(f"❌ Error general: {e}")
-            self.wait_for_bluetooth = False

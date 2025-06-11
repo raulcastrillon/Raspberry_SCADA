@@ -24,15 +24,19 @@ _DATA_SENSOR_UUIDS = {
 }
 
 
-async def scan_for_device(scan_time_ms=30000, device_type="300", serials=[]):
+async def find_vibration_sensor(scan_time_ms=30000, device_type=None, serials=[]):
     """Busca dispositivos BLE con el nombre especificado"""
     print(f"🔍 Escaneando dispositivos BLE ({scan_time_ms / 1000}s)...")
     try:
-        async with aioble.scan(scan_time_ms) as scanner:
+        async with aioble.scan(scan_time_ms, interval_us=30000, window_us=30000, active=True) as scanner:
             async for result in scanner:
-                if result.name() == f"CTC WS{device_type}":
+                services = list(result.services())
+                if _PARAM_UUID in services:
+                    if device_type is not None and result.name() != f"CTC WS{device_type}":
+                        continue
                     mfg = list(result.manufacturer())
                     if mfg:
+                        # Extraer el serial del Manufacturer Data
                         _, data = mfg[0]
                         serial_dec = str(struct.unpack("<I", data[0:4])[0])
                         if len(serials) == 0 or serial_dec in serials:
@@ -223,9 +227,16 @@ class WS300Reader:
             except asyncio.TimeoutError:
                 await asyncio.sleep(0.1)
 
+    async def process_notified(self):
+        for axis in "xyz":
+            try:
+                data = await self.chars[axis].notified(timeout_ms=200)
+                self.process_packet(axis, data)
+            except asyncio.TimeoutError:
+                await asyncio.sleep(0.1)
+
     async def read_async(self, channel=0, config=None):
         try:
-            await self.connect()
             await self.start_reading()
 
             if channel == 0:
@@ -233,13 +244,10 @@ class WS300Reader:
             elif channel == 1:
                 return self.temp
             elif channel == 2:
-                await self.read_axis_loop("x")
                 return self.parse_axis("x")
             elif channel == 3:
-                await self.read_axis_loop("y")
                 return self.parse_axis("y")
             elif channel == 4:
-                await self.read_axis_loop("z")
                 return self.parse_axis("z")
             else:
                 raise ValueError(f"Canal {channel} no válido. Debe ser 0, 1, 2 o 3.")

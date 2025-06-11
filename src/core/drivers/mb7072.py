@@ -1,5 +1,4 @@
 from .ads1015 import ADS1015
-from core.libs import params_to_array
 
 
 class MB7072(ADS1015):
@@ -17,18 +16,8 @@ class MB7072(ADS1015):
             return distance  # If altura and area are 0, level equals distance
         return max(0, min(height, height - distance))
 
-    async def read_async(self, channel=0, config={}):
+    async def read_async(self, channel=0, config={}, height_empty_tank=0, area_tank=0):
         try:
-
-            parameters = params_to_array(
-                config.get("params", ""),
-                [0, 0],
-            )
-
-            # Asignar parámetros con conversión si es necesario
-            height_empty_tank = int(parameters[0])  # altura
-            area_tank = int(parameters[1])  # area
-
             distance = await super().read_async(channel=0, config=config)
             level = self.calculate_level(distance, area=area_tank, height=height_empty_tank)
             volume = level * area_tank if area_tank > 0 else 0

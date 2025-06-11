@@ -6,7 +6,7 @@ from .ads1015 import ADS1015
 from .modbus import MODBUS
 from .max31865 import MAX31865
 from .i2c_uart import I2CUart
-from .ws_300 import WS300Reader, scan_for_device
+from .ws_300 import WS300Reader, find_vibration_sensor
 from .nextion import Nextion
 from .quectel import QuectelEC25
 
@@ -20,7 +20,7 @@ __all__ = [
     "MAX31865",
     "I2CUart",
     "WS300Reader",
-    "scan_for_device",
+    "find_vibration_sensor",
     "Nextion",
     "QuectelEC25"
 ]
