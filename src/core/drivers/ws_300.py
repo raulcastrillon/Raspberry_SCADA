@@ -4,6 +4,7 @@ import time
 import struct
 import bluetooth
 import aioble
+from core.libs.fft import compute_fft, plot_spectrum_ascii
 from core.libs.rtc import is_timed_out
 
 # UUIDs por el Excel
@@ -57,7 +58,7 @@ class WS300Reader:
         self.temp = None
         self.battery = None
         self.buffers = {"x": bytearray(32000), "y": bytearray(32000), "z": bytearray(32000)}
-        self.expected = {"x": 0, "y": 0, "z": 0}
+        self.page_expected = {"x": 0, "y": 0, "z": 0}
         self.done = {"x": False, "y": False, "z": False}
         self.chars = {}
         self.device_info = {}
@@ -78,35 +79,35 @@ class WS300Reader:
 
             await asyncio.sleep(0.1)
 
-            print("✅ Conectado al dispositivo")
+            print("✅ Connected to device")
+
+            await self.read_config()
             service_data = await self.conn.service(_DATA_UUID)
 
             self.chars = {}
             for axis, uuid in _DATA_SENSOR_UUIDS.items():
                 self.chars[axis] = await service_data.characteristic(uuid)
-
-            for axis in "xyz":
                 await self.chars[axis].subscribe(notify=True)
 
-            print("🔄 Suscrito a los datos del sensor")
-            await self.read_config()
+            print("🔄 Subscribed to sensor data")
+
         except Exception as e:
-            print(f"❌ Error durante la conexión: {e}")
+            print(f"❌ Error during connection: {e}")
         return self.conn
 
     async def disconnect(self):
-        # Desconectar del dispositivo Bluetooth
+        # Disconnect from the Bluetooth device
         try:
             if not self.conn:
-                print("❌ No hay conexión activa")
+                print("❌ No active connection")
                 return True
 
             await self.conn.disconnect()
             self.conn = None
-            print("❌ Desconectado del dispositivo")
+            print("❌ Disconnected from device")
             return True
         except Exception as e:
-            print(f"❌ Error durante la desconexión: {e}")
+            print(f"❌ Error during disconnection: {e}")
             return False
 
     async def write_config(
@@ -139,7 +140,7 @@ class WS300Reader:
         g_mode = data[5]
         freq_mode = data[6]
         coupling = data[7]
-        read_period = struct.unpack("<H", data[2:6])[0]
+        read_period = struct.unpack("<H", data[8:10])[0]
         num_samples = struct.unpack("<H", data[10:14])[0]
         calibrated_fs = struct.unpack("<H", data[14:16])[0]
         fmax = struct.unpack("<H", data[16:18])[0]
@@ -158,35 +159,22 @@ class WS300Reader:
         }
 
         print("🔢 Serial Number:", serial_number)
-        print("⏱️ Read Rate:", read_rate)
+        print("⏱️ Read Rate (h):", read_rate)
         print("📐 G Mode:", g_mode)
         print("📶 Freq Mode:", freq_mode)
         print("🔌 Coupling:", coupling)
-        print("⏲️ Read Period:", read_period)
+        print("⏲️ Read Period (ms):", read_period)
         print("🧪 Num Samples:", num_samples)
         print("⚖️ Calibrated FS:", calibrated_fs)
         print("🎯 Fmax:", fmax)
 
         self.device_info = config
 
-    def process_packet(self, axis, data):
-        page = struct.unpack("<H", data[0:2])[0]
-        payload = data[2:]
-        print(f"[{axis.upper()}] Página {page} - tamaño: {len(payload)}")
-
-        if page != self.expected[axis]:
-            print(f"[{axis.upper()}] Página fuera de orden. Esperada {self.expected[axis]}, recibida {page}")
-            return
-
-        self.buffers[axis].extend(payload)
-        self.expected[axis] += 1
-
-        # Verificar si hemos recibido todas las páginas
-        if self.device_info["num_pages"] == page:
-            num_samples = self.device_info["num_samples"]
-            self.buffers[axis] = self.buffers[axis][: num_samples * 2]
-            print(f"[{axis.upper()}] Última página detectada.")
-            self.done[axis] = True
+    def process_packet(self, axis, buffer):
+        self.buffers[axis].clear()
+        for data in buffer:
+            payload = data[2:]
+            self.buffers[axis].extend(payload)
 
     def q_to_float(self, q_val):
         # Convierte un valor Qm.n a float
@@ -207,37 +195,95 @@ class WS300Reader:
         count = len(raw) // 2
         return [self.q_to_float(sample) for sample in struct.unpack(f"<{count}h", raw)]
 
-    async def start_reading(self):
+    async def on_demand_reading(self):
         # Iniciar lectura
         if is_timed_out(self.last_read_rate, self.local_read_rate):
-            print("!! Take an on demand reading...!!")
+            print("!! Take an on demand reading... !!")
             self.last_read_rate = time.ticks_ms()
             service_status = await self.conn.service(_STATUS_UUID)
             que_char = await service_status.characteristic(_STATUS_QUE_UUID)
             await que_char.write(b"\x01")
 
-    async def read_axis_loop(self, axis):
-        self.done[axis] = False
-        self.expected[axis] = 0
-        while not self.done[axis]:
-            try:
-                await self.chars[f"{axis}_page"].write(struct.pack("<B", self.expected[axis]))
-                data = await self.chars[axis].notified(timeout_ms=800)
-                self.process_packet(axis, data)
-            except asyncio.TimeoutError:
-                await asyncio.sleep(0.1)
+    async def read_axis_loop(self, axes=["x", "y", "z"]):
+        for axis in axes:
+            print(f"🔄 Starting manual paging read of {axis} axis...")
 
-    async def process_notified(self):
-        for axis in "xyz":
+            self.done[axis] = False
+            self.page_expected[axis] = 0
+            num_pages = self.device_info["num_pages"]
+            buffer = []
+
+            while not self.done[axis]:
+                try:
+                    await self.chars[f"{axis}_page"].write(struct.pack("<B", self.page_expected[axis]))
+                    data = await self.chars[axis].notified(timeout_ms=1000)
+                    page = struct.unpack("<H", data[0:2])[0]
+                    if page != self.page_expected[axis]:
+                        print(f"⚠️ Page out of order. Expected {self.page_expected[axis]}, received {page}")
+                        continue
+                    print(f"📥 Received page: {page}")
+                    buffer.append(data)
+                    self.page_expected[axis] += 1
+                    if self.page_expected[axis] >= num_pages:
+                        self.done[axis] = True
+                except asyncio.TimeoutError:
+                    print(f"Timeout waiting for data from {axis}. Expected page: {self.page_expected[axis]}")
+                    self.done[axis] = True
+
+            if len(buffer) >= num_pages:
+                print(f"📦 Received {len(buffer)} packets from {axis} axis. Processing...")
+                self.process_packet(axis, buffer)
+                freq_bins, magnitude = compute_fft(self.parse_axis(axis), fs=self.device_info["calibrated_fs"])
+                plot_spectrum_ascii(freq_bins, magnitude, max_freq=400, num_lines=15, width=60)
+            else:
+                print(f"⚠️ Incomplete reading from {axis} axis, received {len(buffer)} packets.")
+
+    async def process_notified(self, axes=["x", "y", "z"]):
+        for axis in axes:
             try:
-                data = await self.chars[axis].notified(timeout_ms=200)
-                self.process_packet(axis, data)
+                print(f"⏱️ Waiting for notification of automatic transmission start for {axis} axis...")
+
+                read_period = int(self.device_info["read_period"]) * 3
+                data = await self.chars[f"{axis}_page"].notified(timeout_ms=read_period)
+                page = struct.unpack("<B", data)[0]
+                if page == 0:
+                    print(f"🔄 Reading transmission started for {axis} axis.")
+
+                    self.done[axis] = False
+                    self.page_expected[axis] = 0
+                    num_pages = self.device_info["num_pages"]
+                    buffer = []
+
+                    while not self.done[axis]:
+                        try:
+                            data = await self.chars[axis].notified(timeout_ms=800)
+                            page = struct.unpack("<H", data[0:2])[0]
+                            if page != self.page_expected[axis]:
+                                print(f"⚠️ Page out of order. Expected {self.page_expected[axis]}, received {page}")
+                                continue
+                            print(f"📥 Received page: {page}")
+                            buffer.append(data)
+                            self.page_expected[axis] += 1
+                            if self.page_expected[axis] >= num_pages:
+                                self.done[axis] = True
+                        except asyncio.TimeoutError:
+                            self.done[axis] = True
+
+                    if len(buffer) >= num_pages:
+                        print(f"📦 Received {len(buffer)} packets from {axis} axis. Processing...")
+                        self.process_packet(axis, buffer)
+                        freq_bins, magnitude = compute_fft(self.parse_axis(axis), fs=self.device_info["calibrated_fs"])
+                        plot_spectrum_ascii(freq_bins, magnitude, max_freq=400, num_lines=15, width=60)
+                    else:
+                        print(f"⚠️ Incomplete reading from {axis} axis, received {len(buffer)} packets.")
+
             except asyncio.TimeoutError:
-                await asyncio.sleep(0.1)
+                print(f"⚠️ Timeout waiting for data from {axis}. notified")
+                asyncio.sleep(1)
 
     async def read_async(self, channel=0, config=None):
         try:
-            await self.start_reading()
+            await self.on_demand_reading()
 
             if channel == 0:
                 return self.battery
@@ -250,7 +296,7 @@ class WS300Reader:
             elif channel == 4:
                 return self.parse_axis("z")
             else:
-                raise ValueError(f"Canal {channel} no válido. Debe ser 0, 1, 2 o 3.")
+                raise ValueError(f"Channel {channel} not valid. Must be 0, 1, 2, 3, or 4.")
         except Exception as e:
             print(f"Error reading channels {self.__class__.__name__}: {e} ")
             return None

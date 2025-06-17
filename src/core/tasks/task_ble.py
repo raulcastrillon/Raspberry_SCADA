@@ -1,5 +1,5 @@
 import functools
-from core.board import Main, Slot, load_config
+from core.board import Main, Slot
 from core.drivers import WS300Reader, find_vibration_sensor
 from core.tasks.task_base import TaskBase
 
