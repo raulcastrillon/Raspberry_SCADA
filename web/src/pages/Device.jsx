@@ -146,18 +146,34 @@ export default function Device({
         value={formData.time_zone}
         onChange={handleChange}
       >
-        <option value="America/New_York">Eastern Time (US & Canada)</option>
-        <option value="America/Chicago">Central Time (US & Canada)</option>
-        <option value="America/Denver">Mountain Time (US & Canada)</option>
-        <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
-        <option value="Europe/London">London (UK)</option>
-        <option value="Europe/Berlin">Berlin (Germany)</option>
-        <option value="Asia/Tokyo">Tokyo (Japan)</option>
-        <option value="Asia/Shanghai">Shanghai (China)</option>
-        <option value="Asia/Kolkata">India Standard Time</option>
-        <option value="America/Bogota">Bogotá (Colombia)</option>
+        <option value="Africa/Abidjan">Africa/Abidjan</option>
+        <option value="Africa/Accra">Africa/Accra</option>
+        <option value="Africa/Addis_Ababa">Africa/Addis_Ababa</option>
+        <option value="Africa/Algiers">Africa/Algiers</option>
+        <option value="America/Bogota">America/Bogota</option>
+        <option value="America/Caracas">America/Caracas</option>
+        <option value="America/Chicago">America/Chicago</option>
+        <option value="America/Guatemala">America/Guatemala</option>
+        <option value="America/Lima">America/Lima</option>
+        <option value="America/Mexico_City">America/Mexico_City</option>
+        <option value="America/New_York">America/New_York</option>
+        <option value="America/Santiago">America/Santiago</option>
         <option value="America/Sao_Paulo">São Paulo (Brazil)</option>
-        <option value="Australia/Sydney">Sydney (Australia)</option>
+        <option value="Asia/Calcutta">Asia/Calcutta</option>
+        <option value="Asia/Dubai">Asia/Dubai</option>
+        <option value="Asia/Hong_Kong">Asia/Hong_Kong</option>
+        <option value="Asia/Jakarta">Asia/Jakarta</option>
+        <option value="Asia/Kuala_Lumpur">Asia/Kuala_Lumpur</option>
+        <option value="Asia/Seoul">Asia/Seoul</option>
+        <option value="Asia/Shanghai">Asia/Shanghai</option>
+        <option value="Asia/Tokyo">Asia/Tokyo</option>
+        <option value="Asia/Yangon">Asia/Yangon</option>
+        <option value="Australia/Sydney">Australia/Sydney</option>
+        <option value="Europe/Berlin">Europe/Berlin</option>
+        <option value="Europe/Istanbul">Europe/Istanbul</option>
+        <option value="Europe/London">Europe/London</option>
+        <option value="Europe/Madrid">Europe/Madrid</option>
+        <option value="Pacific/Auckland">Pacific/Auckland</option>
       </TextField>
       <TextField
         label="Reporting period (Sec)"
