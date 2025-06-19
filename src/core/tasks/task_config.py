@@ -2,7 +2,7 @@ import asyncio
 import json
 import random
 import network
-from machine import reset
+import machine
 
 from core.drivers import DigitalInput
 from core.board.config import get_flat_config, flat_config_update
@@ -67,7 +67,11 @@ async def wifi_scan(_):
 
 @server.get("/api/restart")
 async def restart(_):
-    reset()
+    async def _delayed_reset():
+        await asyncio.sleep(1)
+        machine.reset()
+
+    asyncio.create_task(_delayed_reset())
     return {"status": "OK"}, 200
 
 

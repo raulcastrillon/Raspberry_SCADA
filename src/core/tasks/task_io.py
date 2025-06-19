@@ -1,11 +1,13 @@
 import asyncio
+import functools
 import sys
+
 from .task_base import TaskBase
 from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
-from core.drivers import MODBUS
+from core.drivers import MODBUS, WS300
 from core.libs import get_local_time
-from core.board import Main, IoType, PAGE_MAIN, display, network_manager
+from core.board import Main, IoType, PAGE_MAIN, Measurement, Slot, display, network_manager
 from core.board.pin_out import (
     i2c_1,
     modem_modbus_uart,
@@ -17,7 +19,7 @@ REPORTING_PERIOD = "reporting_period"
 
 
 class IoTask(TaskBase):
-    def __init__(self, shield: Main):
+    def __init__(self, shield: Main, bluetooth_serials: list[str] = None):
         super().__init__("io", "Read sensors and update display")
 
         if not shield:
@@ -28,6 +30,9 @@ class IoTask(TaskBase):
         self.shield = shield
         self.values = {}
         self.modbus = None
+        self.bluetooth_connected = []
+        self.bluetooth_serials = bluetooth_serials
+        self.ws300 = WS300()
 
     def update_display_hour():
         current_time = get_local_time()
@@ -78,7 +83,9 @@ class IoTask(TaskBase):
             if not to_bool(measure.get_config("show"), True):
                 continue
 
-            position = to_int(measure.get_config("position", measure.get_config("default_position", index)))
+            default_position = measure.get_config("default_position", index)
+            position = measure.get_config("position", default_position)
+            position = to_int(position)
             label = measure.get_config("label")
 
             if measure.type in {IoType.FFT_DATA}:
@@ -92,10 +99,42 @@ class IoTask(TaskBase):
             self.values[f"lbl_{position}"] = label
             self.values[f"value_{position}"] = value
 
+    def ble_scan_done(self, addr_type, addr, name):
+        if not addr_type:
+            print("❌ No se encontró el dispositivo WS300 ")
+            return
+        self.ws300.connect(addr_type, addr, self.ble_connection_ready, long_term=True)
+
+    def ble_connection_ready(self) -> dict:
+        try:
+            print("Configurando WS300...")
+
+            def print_data(label, data):
+                print(f"WS300 {label} -> data: {data}")
+
+            self.ws300.setup_for_battery_optimized_connection(print_data)
+
+            for channel, label in enumerate(["bty", "°C", "x", "y", "z"]):
+                self.shield.add_measurement(
+                    Measurement(
+                        get_read_value=functools.partial(self.ws300.read_async, channel=channel),
+                        label=label,
+                        slot=Slot.BLUETOOTH,
+                        channel=channel,
+                        params=str("ws300"),
+                        max_samples=1,
+                    ),
+                )
+
+        except Exception as e:
+            sys.print_exception(e)
+            print(f"❌ Error bluetooth: {e}")
+
     async def run(self, is_modbus_slave: bool = False):
         print("Starting IO task, configurando shield")
-        await self.shield.config_async()
         display.on_page(PAGE_MAIN, self.update_display)
+
+        await self.shield.config_async()
 
         if is_modbus_slave:
             config_txt = load_config()
@@ -114,6 +153,10 @@ class IoTask(TaskBase):
                     await self.acknowledge_suspend()
                 if self.is_resume_requested():
                     self.acknowledge_resume()
+
+                status = self.ws300.get_connection_status()
+                if not status["connected"]:
+                    self.ws300.scan(scan_callback=self.ble_scan_done)
 
                 await self.read_io()
                 if display.current_page == PAGE_MAIN:

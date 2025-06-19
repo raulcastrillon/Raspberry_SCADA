@@ -1,7 +1,7 @@
 import asyncio
 
 from core.board.config import to_bool
-from core.tasks import IoTask, TaskBle, TaskReporting, OtaTask, TaskWatchDog
+from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
 from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
 from core.board import display, ShieldType, PAGE_MAIN, load_config
 
@@ -9,7 +9,6 @@ from core.board import display, ShieldType, PAGE_MAIN, load_config
 reporting_worker: TaskReporting | None = None
 ota_worker: OtaTask | None = None
 io_worker: IoTask | None = None
-ble_worker: TaskBle | None = None
 
 
 def on_update_event():
@@ -61,8 +60,13 @@ async def main():
         config_model = ShieldType.ShieldDummy
         from shields import shield_dummy as shield
 
+    is_bluetooth = to_bool(general["bluetooth"], False)
+    bluetooth_serials = []
+    if is_bluetooth:
+        bluetooth_serials = general["bluetooth_serials"].split(",")
+
     task_list = []
-    io_worker = IoTask(shield)
+    io_worker = IoTask(shield, bluetooth_serials=bluetooth_serials)
     task_list.append(io_worker.run(is_modbus_slave))
 
     watch_dog = TaskWatchDog()
@@ -90,12 +94,5 @@ async def main():
         task_list.append(internet_connection())
         task_list.append(reporting_worker.run(on_start_update=on_update_event))
         task_list.append(ota_worker.run())
-
-        is_bluetooth = to_bool(general["bluetooth"], False)
-        if is_bluetooth:
-            print("Bluetooth enabled")
-            bluetooth_serials = general["bluetooth_serials"].split(",")
-            ble_worker = TaskBle(shield, bluetooth_serials)
-            task_list.append(ble_worker.run())
 
     await asyncio.gather(*task_list)

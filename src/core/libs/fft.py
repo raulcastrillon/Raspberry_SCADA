@@ -184,6 +184,73 @@ def find_closest_peak(target_freq, freqs, mags, threshold=0.05):
     return peak_freq, peak_mag
 
 
+def find_top_peaks(freq_bins, magnitude, num_peaks=20, exclude_dc=True, window_size=3):
+    """
+    Encuentra los N picos más altos en el espectro FFT
+
+    Args:
+        freq_bins: Array de frecuencias
+        magnitude: Array de magnitudes correspondientes
+        num_peaks: Número de picos a encontrar (default 20)
+        exclude_dc: Si excluir la componente DC (frecuencia 0) (default True)
+        window_size: Tamaño de ventana para eliminar alrededores del pico encontrado
+
+    Returns:
+        Lista de tuplas (frecuencia, magnitud) ordenadas por magnitud descendente
+    """
+    # Copiar magnitudes para poder modificarlas durante la búsqueda
+    mag_for_peaks = magnitude.copy()
+
+    # Ignorar la componente DC si se solicita
+    if exclude_dc:
+        mag_for_peaks[0] = 0
+
+    peaks = []
+
+    for i in range(num_peaks):
+        # Encontrar el índice del pico más alto restante
+        idx = np.argmax(mag_for_peaks)
+        freq = freq_bins[idx]
+        mag = mag_for_peaks[idx]
+
+        # Si la magnitud es cero, no hay más picos significativos
+        if mag == 0:
+            break
+
+        peaks.append((freq, mag))
+
+        # Eliminar el pico y sus alrededores para evitar seleccionar el mismo pico múltiples veces
+        start_idx = max(0, idx - window_size)
+        end_idx = min(len(mag_for_peaks), idx + window_size + 1)
+        mag_for_peaks[start_idx:end_idx] = 0
+
+    return peaks
+
+
+def print_top_peaks(freq_bins, magnitude, num_peaks=20, title=None):
+    """
+    Imprime los N picos más altos de forma formateada
+
+    Args:
+        freq_bins: Array de frecuencias
+        magnitude: Array de magnitudes correspondientes
+        num_peaks: Número de picos a mostrar (default 20)
+        title: Título personalizado para la tabla
+    """
+    peaks = find_top_peaks(freq_bins, magnitude, num_peaks)
+
+    if title is None:
+        title = f"{len(peaks)} picos más altos"
+
+    print(f"\n{title}")
+    print("-" * (len(title) + 4))
+    print("Rank | Frecuencia (Hz) | Magnitud")
+    print("-" * 35)
+
+    for i, (freq, mag) in enumerate(peaks, 1):
+        print(f"{i:4d} | {freq:11.2f} | {mag:8.3f}")
+
+
 def simulate_and_plot():
     # FFT
     samples = 6400
@@ -197,26 +264,5 @@ def simulate_and_plot():
     # === Mostrar visualización ASCII del espectro
     plot_spectrum_ascii(freq_bins, magnitude, max_freq=400, num_lines=15, width=60)
 
-    # # === Mostrar los 10 picos más altos (sin incluir DC)
-    print("\n10 picos más altos")
-    print("-----------------")
-    print("Frecuencia (Hz) | Magnitud")
-    print("-" * 30)
-
-    # # Ignorar la componente DC (frecuencia cero)
-    magnitude[0] = 0
-
-    # # Copiar magnitudes para poder modificarlas durante la búsqueda de picos
-    mag_for_peaks = magnitude.copy()
-
-    for i in range(10):
-        idx = np.argmax(mag_for_peaks)
-        freq = freq_bins[idx]
-        mag = mag_for_peaks[idx]
-        print(f"{freq:.2f} Hz | {mag:.3f}")
-
-        # Eliminar no solo el pico exacto sino también sus alrededores
-        window_size = 3  # Ajustar según sea necesario
-        start_idx = max(0, idx - window_size)
-        end_idx = min(len(mag_for_peaks), idx + window_size + 1)
-        mag_for_peaks[start_idx:end_idx] = 0
+    # === Mostrar los 20 picos más altos (sin incluir DC)
+    print_top_peaks(freq_bins, magnitude, num_peaks=20, title="20 picos más altos del espectro")

@@ -38,7 +38,17 @@ class TaskReporting(TaskBase):
             print("Received message (PE): ", message.get("PE"))
 
             if message.get("PE") == 0:
-                machine.reset()
+
+                async def _delayed_reset():
+                    await asyncio.sleep(1)
+                    machine.reset()
+
+                asyncio.create_task(_delayed_reset())
+                return {
+                    "success": True,
+                    "error": False,
+                    "log": {"info": "Device will reset in 1 second"},
+                }
 
             if message.get("PE") == 129:
                 config = message["config"]

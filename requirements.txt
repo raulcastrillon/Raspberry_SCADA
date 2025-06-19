@@ -1,7 +1,6 @@
 # Módulos estándar de micropython-lib
 requests
 logging
-#aioble
 functools
 
 # Módulos desde GitHub con diferentes formatos
@@ -16,7 +15,7 @@ github:jczic/MicroDNSSrv@master:microDNSSrv.py
 
 # Módulos locales para congelar (carpetas o archivos individuales)
 # Formato: freeze:ruta/al/archivo_o_carpeta
-# freeze:src/boot.py
-# freeze:src/main.py
-freeze:src/core
-freeze:src/shields
+#freeze:src/boot.py
+#freeze:src/main.py
+#freeze:src/core
+#freeze:src/shields
