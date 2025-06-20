@@ -33,9 +33,8 @@ class Slot:
     RH_TEMP = 3
     MODBUS = 4
     PT_100 = 5
-    LEVEL = 6
-    BLUETOOTH = 7
-    RFID = 8
+    BLUETOOTH = 6
+    RFID = 7
 
 
 class Measurement:

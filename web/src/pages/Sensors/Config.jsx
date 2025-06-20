@@ -17,7 +17,7 @@ export const SLOTS = [
   "Temperature/Humidity",
   "Modbus",
   "Pt 100",
-  "BlueTooth",
+  "Bluetooth",
 ];
 
 export default function Config({

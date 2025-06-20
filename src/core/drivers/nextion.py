@@ -141,8 +141,6 @@ class Nextion(Command):
         return data
 
     def process_event(self, data):
-        print(f"Event display: {data}")
-
         if self.EVENT_PAGE in data:
             self._handle_page_event(data.replace(f"{self.EVENT_PAGE}-", ""))
         elif self.EVENT_VERSION in data:
