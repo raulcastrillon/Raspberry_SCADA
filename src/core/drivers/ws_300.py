@@ -24,10 +24,10 @@ _IRQ_CONNECTION_UPDATE = const(19)
 
 # Connection parameter constants for battery life optimization
 _CONN_PARAM_UPDATE_DELAY_MS = const(5000)  # 5 seconds delay before parameter update
-_PREFERRED_CONN_INTERVAL_MIN = const(400)  # 500ms (400 * 1.25ms)
+_PREFERRED_CONN_INTERVAL_MIN = const(100)  # 200ms (400 * 1.25ms)
 _PREFERRED_CONN_INTERVAL_MAX = const(400)  # 500ms (400 * 1.25ms)
 _PREFERRED_SLAVE_LATENCY = const(3)  # 3 connection intervals
-_PREFERRED_SUPERVISION_TIMEOUT = const(600)  # 6 seconds (600 * 10ms)
+_PREFERRED_SUPERVISION_TIMEOUT = const(30000)  # 6 seconds (600 * 10ms)
 
 _ADV_TYPE_NAME = const(0x09)
 
@@ -71,6 +71,8 @@ def decode_name(payload):
 class WS300:
     def __init__(self):
         self._ble = bluetooth.BLE()
+        self._ble.active(False)
+        time.sleep(0.2)  # Allow BLE to reset properly
         self._ble.active(True)
         self._ble.irq(self._irq)
 
@@ -89,17 +91,7 @@ class WS300:
         # Cached values for vibration data
         self._vibration_data = {
             # Factory Default Configs
-            "config": {
-                "serial_number": None,
-                "read_rate": 1,  # 0 = No Auto, (X) Auto Acq every hour
-                "g_mode": 1,
-                "freq_mode": 400,
-                "coupling": 0,  # 0 = AC, 1 = DC
-                "read_period": 500,  # ms
-                "num_samples": 12800,
-                "calibrated_fs": 12800,
-                "fmax": 5000,
-            },
+            "config": None,
             "x": None,
             "x_buffer": bytearray(),
             "y": None,
@@ -330,6 +322,7 @@ class WS300:
 
         async def _delayed_param_update():
             # Wait for the 5-second window to complete GATT discovery and notifications
+            print("Scheduling connection parameter update for battery optimization...")
             elapsed = time.ticks_diff(time.ticks_ms(), self._conn_start_time)
             delay_remaining = _CONN_PARAM_UPDATE_DELAY_MS - elapsed
 
@@ -444,6 +437,7 @@ class WS300:
                     "calibrated_fs": struct.unpack("<H", data[14:16])[0],
                     "fmax": struct.unpack("<H", data[16:18])[0],
                 }
+                print(f"Ws300: {self._vibration_data['config']}")
                 if self._notify_callback:
                     self._notify_callback("config", self._vibration_data["config"])
             elif value_handle == self._data_x_page_handle:
@@ -526,12 +520,18 @@ class WS300:
             return False
         self._is_connecting = True
         print(f"Connecting to WS300 {'(long-term)' if long_term else '(short-term)'}...")
-        self._ble.gap_connect(self._addr_type, self._addr)
+        self._ble.gap_connect(
+            self._addr_type,
+            self._addr,
+            30000,  # scan_duration_ms
+            30000,  # min_conn_interval_us
+            800000,  # max_conn_interval_us
+        )
 
         async def timeout_handler():
             """Handle connection timeout."""
             await asyncio.sleep(10)  # Wait for 10 seconds before timing out
-            if self._is_connecting and not self.is_connected():
+            if not self.is_connected() and self._is_connecting:
                 print("Connection timed out. Disconnecting if connected...")
                 self.disconnect()
 
