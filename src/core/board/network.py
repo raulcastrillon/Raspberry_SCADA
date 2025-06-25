@@ -149,7 +149,7 @@ class _NetworkManager:
                 )
 
             print("Ethernet conectando")
-            for _ in range(5):
+            for _ in range(8):
                 if self.ethernet.isconnected():
                     await asyncio.sleep(1)
                     print("Ethernet conectado")
