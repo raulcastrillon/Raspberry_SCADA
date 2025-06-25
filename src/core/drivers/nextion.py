@@ -28,6 +28,7 @@ class Nextion(Command):
         self.baudrate = baudrate
         self.reset_pin = Pin(reset_pin, Pin.OUT)
         self.reset()
+        self.baudrate_detect()
         self.display_timer = display_timer
         self.start_timer()
 
@@ -36,9 +37,26 @@ class Nextion(Command):
         time.sleep(0.5)
         self.reset_pin.value(1)
         time.sleep(1)
-        # self.write("DRAKJHSUYDGBNCJHGJKSHBDN")
-        # self.write("connect")
-        # self.write(b"\xff\xffconnect")
+
+    def baudrate_detect(self):
+        print("Detecting baudrate for Nextion display...")
+        baudrates = [2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 250000, 256000]
+        for br in baudrates:
+            self.uart.init(baudrate=br)
+            self.uart.write(b"connect\xff\xff\xff")
+            print(f"Trying {br}")
+            time.sleep_ms(int(1000000 / br) + 30)
+
+            if self.uart.any():
+                data = self.uart.read()
+                if "comok" in data:
+                    self.baudrate = br
+                    print(f"✅ Display connected at {br} baud")
+                    break
+
+        self.write("DRAKJHSUYDGBNCJHGJKSHBDN")
+        self._flush()
+        return self.baudrate
 
     def start_timer(self):
         self.display_timer.init(
@@ -82,40 +100,47 @@ class Nextion(Command):
                 self.process_event(cleaned_data)
 
     async def send_firmware(self, file: io.BufferedReader, file_size):
-        self.upgrading = True
-        self.stop_timer()
-        baudrate = 115200
-        self._write_raw(f"baud={baudrate}")
-        self._write_raw(b"\xff\xff\xff")
-        time.sleep(0.1)
-        self.uart.init(baudrate=baudrate)
-        self._flush()
-        self._write_raw("")
-        self._write_raw(f"whmi-wri {file_size},{baudrate},0")
-        self._write_raw(b"\xff\xff\xff")
-        res = self._read_raw(timeout_sec=2)
+        try:
+            self.reset()
+            time.sleep(1)
+            self.upgrading = True
+            self.stop_timer()
+            self._flush()
+            self._write_raw(b"")
+            self._write_raw(b"baud=115200\xff\xff\xff")
+            time.sleep(1)
+            baudrate = self.baudrate_detect()
 
-        if res != b"\x05":
-            print("Error response Display: ", res)
-            self.start_timer()
-            self.upgrading = False
-            return False
-
-        time.sleep(0.5)
-
-        while True:
-            chunk = file.read(4096)
-            if not chunk:
-                break
-            self._write_raw(chunk)
+            self._flush()
+            self._write_raw(b"")
+            self._write_raw(f"whmi-wri {file_size},{baudrate},0")
+            self._write_raw(b"\xff\xff\xff")
             res = self._read_raw(timeout_sec=2)
-            if res != b"\x05":
-                print("Error in chunk: ", res)
-                break
 
-        self.start_timer()
-        self.upgrading = False
-        return True
+            if res != b"\x05":
+                raise Exception(f"Error start upload display: {res}")
+
+            time.sleep(0.5)
+
+            while True:
+                chunk = file.read(4096)
+                if not chunk:
+                    break
+                self._write_raw(chunk)
+                res = self._read_raw(timeout_sec=2)
+                if res != b"\x05":
+                    raise Exception(f"Error in chunk from display: {res}")
+
+            self.upgrading = False
+            self.start_timer()
+            return True
+
+        except Exception as e:
+            print(f"Error during firmware update: {e}")
+            self.reset()
+            self.upgrading = False
+            self.start_timer()
+            return False
 
     def label(self, label, value):
         self.write(f'{label}.txt="{value}"')

@@ -52,7 +52,7 @@ class Shield1(Main):
                             area_tank=area_tank,
                         ),
                         label=label,
-                        slot=Slot.LEVEL,
+                        slot=Slot.IO_ANALOG,
                         channel=channel,
                     ),
                 )
