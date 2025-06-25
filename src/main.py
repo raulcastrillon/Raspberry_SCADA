@@ -43,6 +43,7 @@ async def on_finish_update_process():
 
 
 async def main():
+    global io_worker
     config_txt = load_config()
     general = config_txt.get("general", {})
 
