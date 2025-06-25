@@ -20,6 +20,7 @@ class QuectelEC25(Command):
     ):
         commands = {
             # General commands
+            "syncbaud": {"string": "AT", "timeout": 3, "end": "OK"},
             "modeminfo": {"string": "ATI", "timeout": 3, "end": "OK"},
             "fwrevision": {"string": "AT+CGMR", "timeout": 3, "end": "OK"},
             "battery": {"string": "AT+CBC", "timeout": 3, "end": "OK"},
@@ -29,7 +30,6 @@ class QuectelEC25(Command):
             "checkreg": {"string": "AT+CREG?", "timeout": 3, "end": None},
             "closebear": {"string": "AT+SAPBR=0,1", "timeout": 3, "end": "OK"},
             # PPPoS commands
-            "syncbaud": {"string": "AT", "timeout": 3, "end": "OK"},
             "reset": {"string": "ATZ", "timeout": 3, "end": "OK"},
             "disconnect": {
                 "string": "ATH",
@@ -100,6 +100,15 @@ class QuectelEC25(Command):
     async def start_ppp(self):
         print("Starting PPP...")
         await self.power_on()
+
+        for _ in range(3):
+            response = await self.execute_at_command("syncbaud")
+            if response == "OK":
+                break
+
+        if response != "OK":
+            return None
+
         await self.execute_at_command("syncbaud")
         await self.execute_at_command("reset")
         await self.execute_at_command("echooff")
@@ -110,7 +119,7 @@ class QuectelEC25(Command):
         await self.execute_at_command("ppp_setapn", self.apn)
         await self.execute_at_command("ppp_connect")
 
-        return self.uart
+        return True
 
     async def stop_ppp(self):
         print("Stopping PPP...")

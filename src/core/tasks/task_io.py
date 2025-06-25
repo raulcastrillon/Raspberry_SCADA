@@ -30,7 +30,7 @@ class IoTask(TaskBase):
         self.values = {}
         self.modbus = None
         self.bluetooth_serials = bluetooth_serials
-        self.ws300 = WS300()
+        self.ws300 = None
 
     def update_display_hour():
         current_time = get_local_time()
@@ -102,6 +102,7 @@ class IoTask(TaskBase):
             )
 
         if len(self.bluetooth_serials) > 0:
+            self.ws300 = WS300()
             for serial in self.bluetooth_serials:
                 for channel, label in enumerate(["bty", "°C", "x", "y", "z"]):
                     self.shield.add_measurement(

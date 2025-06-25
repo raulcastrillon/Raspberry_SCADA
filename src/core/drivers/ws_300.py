@@ -24,10 +24,10 @@ _IRQ_CONNECTION_UPDATE = const(19)
 
 # Connection parameter constants for battery life optimization
 _CONN_PARAM_UPDATE_DELAY_MS = const(5000)  # 5 seconds delay before parameter update
-_PREFERRED_CONN_INTERVAL_MIN = const(100)  # 200ms (400 * 1.25ms)
-_PREFERRED_CONN_INTERVAL_MAX = const(400)  # 500ms (400 * 1.25ms)
-_PREFERRED_SLAVE_LATENCY = const(3)  # 3 connection intervals
-_PREFERRED_SUPERVISION_TIMEOUT = const(30000)  # 6 seconds (600 * 10ms)
+_CONN_INTERVAL_MIN_US = const(30000)  # 30ms (30 * 1000us)
+_CONN_INTERVAL_MAX_US = const(800000)  # 800ms (800 * 1000us)
+_SLAVE_LATENCY = const(3)  # 3 connection intervals
+_SUPERVISION_TIMEOUT = const(30000)  # 6 seconds (600 * 10ms)
 
 _ADV_TYPE_NAME = const(0x09)
 
@@ -344,9 +344,9 @@ class WS300:
         try:
             print("Requesting battery-optimized connection parameters...")
             print(
-                f"Interval: {_PREFERRED_CONN_INTERVAL_MIN * 1.25}ms, "
-                f"Latency: {_PREFERRED_SLAVE_LATENCY}, "
-                f"Timeout: {_PREFERRED_SUPERVISION_TIMEOUT * 10}ms"
+                f"Interval: {_CONN_INTERVAL_MIN_US}ns, "
+                f"Latency: {_SLAVE_LATENCY}, "
+                f"Timeout: {_SUPERVISION_TIMEOUT}ms"
             )
 
             # In MicroPython, connection parameter updates are typically handled
@@ -441,6 +441,7 @@ class WS300:
                 if self._notify_callback:
                     self._notify_callback("config", self._vibration_data["config"])
             elif value_handle == self._data_x_page_handle:
+                # X-axis page data
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["x_buffer"] = bytearray()  # Reset buffer for x-axis data
@@ -449,8 +450,10 @@ class WS300:
                     if self._notify_callback:
                         self._notify_callback("x", self._vibration_data["x"])
             elif value_handle == self._data_x_handle:
+                # X-axis vibration data
                 self._vibration_data["x_buffer"].extend(data[2:])
             elif value_handle == self._data_y_page_handle:
+                # Y-axis page data
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["y_buffer"] = bytearray()  # Reset buffer for Y-axis data
@@ -462,6 +465,7 @@ class WS300:
                 # Y-axis vibration data
                 self._vibration_data["y_buffer"].extend(data[2:])
             elif value_handle == self._data_z_page_handle:
+                # Z-axis page data
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["z_buffer"] = bytearray()  # Reset buffer for Z-axis data
@@ -524,8 +528,8 @@ class WS300:
             self._addr_type,
             self._addr,
             30000,  # scan_duration_ms
-            30000,  # min_conn_interval_us
-            800000,  # max_conn_interval_us
+            _CONN_INTERVAL_MIN_US,  # min_conn_interval_us
+            _CONN_INTERVAL_MAX_US,  # max_conn_interval_us
         )
 
         async def timeout_handler():

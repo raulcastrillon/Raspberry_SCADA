@@ -205,7 +205,10 @@ class _NetworkManager:
     async def connect_ppp(self):
         try:
             # Implementar lógica de conexión PPP según el hardware utilizado
-            await self.lte.start_ppp()
+            status = await self.lte.start_ppp()
+            if not status:
+                print("Error al iniciar PPP")
+                return False
             self.ppp.active(False)
             await asyncio.sleep(1)
             self.ppp.active(True)

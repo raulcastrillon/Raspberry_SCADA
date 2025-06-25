@@ -112,7 +112,7 @@ class Shield2(Main):
                     )
 
         # Digital Input
-        input = DigitalInput(0, io_pin_34)
+        input = DigitalInput(0, io_pin_34, pull_down=True)
         self.add_measurement(
             Measurement(
                 get_read_value=input.read_async,
