@@ -85,7 +85,7 @@ class Nextion(Command):
         self.upgrading = True
         self.stop_timer()
         baudrate = 115200
-        self._write_raw("baud=115200")
+        self._write_raw(f"baud={baudrate}")
         self._write_raw(b"\xff\xff\xff")
         time.sleep(0.1)
         self.uart.init(baudrate=baudrate)
@@ -96,9 +96,10 @@ class Nextion(Command):
         res = self._read_raw(timeout_sec=2)
 
         if res != b"\x05":
-            print("Error Response: ", res)
+            print("Error response Display: ", res)
+            self.start_timer()
             self.upgrading = False
-            return
+            return False
 
         time.sleep(0.5)
 
@@ -114,6 +115,7 @@ class Nextion(Command):
 
         self.start_timer()
         self.upgrading = False
+        return True
 
     def label(self, label, value):
         self.write(f'{label}.txt="{value}"')

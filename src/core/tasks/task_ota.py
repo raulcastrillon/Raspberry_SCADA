@@ -87,11 +87,18 @@ class OtaTask(TaskBase):
 
             print("Updating display firmware...")
             with ota.update.open_url(url_display) as file:
-                await display.send_firmware(file, length)
+                success = await display.send_firmware(file, length)
+
+            if not success:
+                print("Error sending display firmware")
+                display.reset()
+                return
+
             update_config("ota", "sha_display", sha_display)
             print("Display firmware updated")
             ota.status.ota_reboot()
         except Exception as e:
+            display.reset()
             print("Error updating display firmware:", e)
 
     async def run(self):
