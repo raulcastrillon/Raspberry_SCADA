@@ -103,14 +103,13 @@ class QuectelEC25(Command):
 
         for _ in range(3):
             response = await self.execute_at_command("syncbaud")
-            if response == "OK":
+            if "OK" in response:
                 break
 
-        if response != "OK":
+        if "OK" not in response:
             return None
 
-        await self.execute_at_command("syncbaud")
-        await self.execute_at_command("reset")
+        print("Modem is ready.")
         await self.execute_at_command("echooff")
         await self.execute_at_command("rfon")
         await self.execute_at_command("checkpin")
