@@ -14,13 +14,15 @@ class Command:
         print("Flushed UART buffer")
         return True
 
-    def _read_raw(self, timeout_sec=0.4):
+    def _read_raw(self, timeout_sec=0.4, expected=None):
         line = b""
         timeout_ms = timeout_sec * 1000
         start = time.ticks_ms()
         while not is_timed_out(start, timeout_ms):
             if self.uart.any():
                 line += self.uart.read()
+                if expected and expected in line:
+                    break
         return line
 
     def _write_raw(self, command):

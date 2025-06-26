@@ -1,5 +1,6 @@
 import time
 import io
+
 from machine import Pin, Timer
 from core.libs import Command
 
@@ -40,7 +41,7 @@ class Nextion(Command):
 
     def baudrate_detect(self):
         print("Detecting baudrate for Nextion display...")
-        baudrates = [2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 250000, 256000]
+        baudrates = [2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 250000, 256000, 512000, 921600]
         for br in baudrates:
             self.uart.init(baudrate=br)
             self.uart.write(b"connect\xff\xff\xff")
@@ -99,7 +100,7 @@ class Nextion(Command):
             if cleaned_data and len(cleaned_data) > 0:
                 self.process_event(cleaned_data)
 
-    async def send_firmware(self, file: io.BufferedReader, file_size):
+    def send_firmware(self, file: io.BufferedReader, file_size):
         try:
             self.reset()
             time.sleep(1)
@@ -115,7 +116,7 @@ class Nextion(Command):
             self._write_raw(b"")
             self._write_raw(f"whmi-wri {file_size},{baudrate},0")
             self._write_raw(b"\xff\xff\xff")
-            res = self._read_raw(timeout_sec=2)
+            res = self._read_raw(timeout_sec=1, expected=b"\x05")
 
             if res != b"\x05":
                 raise Exception(f"Error start upload display: {res}")
@@ -127,7 +128,7 @@ class Nextion(Command):
                 if not chunk:
                     break
                 self._write_raw(chunk)
-                res = self._read_raw(timeout_sec=2)
+                res = self._read_raw(timeout_sec=1, expected=b"\x05")
                 if res != b"\x05":
                     raise Exception(f"Error in chunk from display: {res}")
 
