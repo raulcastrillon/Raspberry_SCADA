@@ -41,7 +41,21 @@ class Nextion(Command):
 
     def baudrate_detect(self):
         print("Detecting baudrate for Nextion display...")
-        baudrates = [2400, 4800, 9600, 19200, 38400, 57600, 115200, 230400, 250000, 256000, 512000, 921600]
+        baudrates = [
+            self.baudrate,
+            2400,
+            4800,
+            9600,
+            19200,
+            38400,
+            57600,
+            115200,
+            230400,
+            250000,
+            256000,
+            512000,
+            921600,
+        ]
         for br in baudrates:
             self.uart.init(baudrate=br)
             self.uart.write(b"connect\xff\xff\xff")
@@ -50,13 +64,12 @@ class Nextion(Command):
 
             if self.uart.any():
                 data = self.uart.read()
+                self.process_event(data)
                 if "comok" in data:
                     self.baudrate = br
                     print(f"✅ Display connected at {br} baud")
                     break
 
-        self.write("DRAKJHSUYDGBNCJHGJKSHBDN")
-        self._flush()
         return self.baudrate
 
     def start_timer(self):
@@ -106,6 +119,8 @@ class Nextion(Command):
             time.sleep(1)
             self.upgrading = True
             self.stop_timer()
+            self._flush()
+            self._write_raw(b"DRAKJHSUYDGBNCJHGJKSHBDN\xff\xff\xff")
             self._flush()
             self._write_raw(b"")
             self._write_raw(b"baud=115200\xff\xff\xff")

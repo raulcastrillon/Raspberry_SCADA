@@ -39,19 +39,21 @@ class QuectelEC25(Command):
             "checkpin": {"string": "AT+CPIN?", "timeout": 3, "end": "READY"},
             "nosms": {"string": "AT+CNMI=0,0,0,0,0", "timeout": 3, "end": "OK"},
             "ppp_setapn": {
-                "string": 'AT+CGDCONT=1,"IP","{}"'.format(data),
+                "string": 'AT+CGDCONT=1,"IP","{}"',
                 "timeout": 3,
                 "end": "OK",
+                "requires_data": True,
             },
             "ppp_connect": {
                 "string": 'AT+CGDATA="PPP",1',
-                "timeout": 3,
+                "timeout": 10,
                 "end": "CONNECT",
             },
             "rfon": {"string": "AT+CFUN=1", "timeout": 3, "end": "OK"},
             "rfoff": {"string": "AT+CFUN=4", "timeout": 3, "end": "OK"},
             "echoon": {"string": "AT+ATE1", "timeout": 3, "end": "OK"},
             "echooff": {"string": "ATE0", "timeout": 3, "end": "OK"},
+            "escape_ppp": {"string": "+++", "timeout": 2, "end": None},
         }
 
         # Sanity checks
@@ -59,9 +61,24 @@ class QuectelEC25(Command):
             raise Exception(f'Unknown command "{command}"')
 
         # Support vars
-        command_string = f"{commands[command]['string']}\r\n"
-        expected = commands[command]["end"]
-        timeout = commands[command]["timeout"]
+        command_config = commands[command]
+        command_string_template = command_config["string"]
+
+        # Handle data formatting for commands that require it
+        if command_config.get("requires_data", False):
+            if data is None:
+                raise Exception(f'Command "{command}" requires data parameter')
+
+            # Handle both single value and multiple values for format
+            if isinstance(data, (list, tuple)):
+                command_string = f"{command_string_template.format(*data)}\r\n"
+            else:
+                command_string = f"{command_string_template.format(data)}\r\n"
+        else:
+            command_string = f"{command_string_template}\r\n"
+
+        expected = command_config["end"]
+        timeout = command_config["timeout"]
 
         response = await self._execute_at_command(
             command=command_string,
@@ -101,27 +118,49 @@ class QuectelEC25(Command):
         print("Starting PPP...")
         await self.power_on()
 
-        for _ in range(3):
+        # Try to sync baudrate multiple times
+        for attempt in range(3):
             response = await self.execute_at_command("syncbaud")
             if "OK" in response:
                 break
+            print(f"Sync attempt {attempt + 1} failed, retrying...")
+            await asyncio.sleep(1)
 
         if "OK" not in response:
+            print("Failed to sync with modem")
             return None
 
         print("Modem is ready.")
         await self.execute_at_command("echooff")
         await self.execute_at_command("rfon")
-        await self.execute_at_command("checkpin")
-        await self.execute_at_command("checkreg")
+
+        # Wait for network registration
+        await asyncio.sleep(5)
+
+        # Check PIN status
+        pin_response = await self.execute_at_command("checkpin")
+        if "READY" not in pin_response:
+            print("SIM card not ready or PIN required")
+            return None
+
+        # Check network registration
+        reg_response = await self.execute_at_command("checkreg")
+        print(f"Network registration status: {reg_response}")
+
+        # Wait a bit more for network registration
+        await asyncio.sleep(2)
+
         await self.execute_at_command("nosms")
         await self.execute_at_command("ppp_setapn", self.apn)
-        await self.execute_at_command("ppp_connect")
 
+        # Start PPP connection
+        await self.execute_at_command("ppp_connect")
         return True
 
     async def stop_ppp(self):
         print("Stopping PPP...")
+        await self.execute_at_command("escape_ppp")
+        await asyncio.sleep(1)  # Wait a moment after escape sequence
         await self.execute_at_command("syncbaud")
         await self.execute_at_command("disconnect")
         await self.execute_at_command("rfoff")
