@@ -81,7 +81,13 @@ class TaskReporting(TaskBase):
 
             if message.get("PE") == 132:
                 if self._on_start_update_process:
-                    self._on_start_update_process()
+
+                    async def _start_update_process():
+                        await asyncio.sleep(2)
+                        self._on_start_update_process()
+
+                    asyncio.create_task(_start_update_process())
+
                     return {
                         "success": True,
                         "error": None,
