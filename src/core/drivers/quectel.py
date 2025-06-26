@@ -44,12 +44,6 @@ class QuectelEC25(Command):
                 "end": "OK",
                 "requires_data": True,
             },
-            "ppp_auth": {
-                "string": 'AT+CGAUTH=1,1,"{}","{}"',
-                "timeout": 3,
-                "end": "OK",
-                "requires_data": True,
-            },
             "ppp_connect": {
                 "string": 'AT+CGDATA="PPP",1',
                 "timeout": 10,
