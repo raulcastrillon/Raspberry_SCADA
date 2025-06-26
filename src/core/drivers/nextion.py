@@ -132,15 +132,17 @@ class Nextion(Command):
                 if res != b"\x05":
                     raise Exception(f"Error in chunk from display: {res}")
 
+            time.sleep(0.5)
             self.upgrading = False
             self.start_timer()
+            self.reset()
             return True
 
         except Exception as e:
             print(f"Error during firmware update: {e}")
-            self.reset()
             self.upgrading = False
             self.start_timer()
+            self.reset()
             return False
 
     def label(self, label, value):
