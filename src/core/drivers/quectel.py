@@ -159,11 +159,9 @@ class QuectelEC25(Command):
         await self.execute_at_command("nosms")
         await self.execute_at_command("ppp_setapn", self.apn)
 
-        if self.user and self.password:
-            await self.execute_at_command("ppp_auth", [self.user, self.password])
-
         # Start PPP connection
         await self.execute_at_command("ppp_connect")
+        return True
 
     async def stop_ppp(self):
         print("Stopping PPP...")
