@@ -150,8 +150,9 @@ class DigitalInput:
             with open(tempname, "w") as f:
                 json.dump({"counter": total}, f)
             os.rename(tempname, filename)
+            diff = self.pin.value() - current
             self.pin.clear()
-            self.saved_count = total
+            self.saved_count = total + diff
             self.last_saved_count = total
         except Exception as e:
             print("Error al guardar:", e)
@@ -179,6 +180,7 @@ class DigitalInput:
 
     def get_counter(self):
         return self.saved_count + self.pin.value()
+        # return self.pin.value()
 
     async def read_async(self, config={}):
         parameters = params_to_array(
