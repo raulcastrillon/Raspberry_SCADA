@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
 # uvicorn server:server --host 0.0.0.0 --reload
 
 import re
@@ -57,7 +58,29 @@ config = {
     "reporting_period": 60,
     "device_name": "MyDevice",
     "api_key": "abcdef123456",
-    "records": {},
+    # "records": {},
+    "records": {
+        "record_0": {
+            "record": {
+                "min_input": "0",
+                "min_scale": "0",
+                "alarml": None,
+                "max_scale": "1",
+                "alarmh": None,
+                "position": "0",
+                "min_value": None,
+                "params": "1,0,0,100",
+                "default_position": 4,
+                "label": "DI",
+                "alarmt": "0",
+                "slot": "1",
+                "channel": "0",
+                "max_input": "1",
+                "show": True,
+                "max_value": None,
+            }
+        }
+    },
     "display_num_vars": 6,
 }
 
@@ -103,6 +126,7 @@ def get_config():
     records.sort(key=lambda x: x["position"])
     new_copy["records"] = records
 
+    print(new_copy)
     return new_copy
 
 
@@ -145,7 +169,9 @@ def create_item(data: dict):
     elif "records" in data:
         records = {}
         for record in data["records"]:
-            records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+            records[f"record_{record['slot']}_{record['channel']}.txt"] = {
+                "record": record
+            }
         data["records"] = records
 
     config.update(data)
