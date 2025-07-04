@@ -80,6 +80,12 @@ export default function App() {
     setIsLoading(false); // Desactivar loading
   };
 
+  const handleKeyPress = (event) => {
+    if (event.key === "Enter") {
+      handleSubmit();
+    }
+  };
+
   return AppLayout ? (
     <AppLayout />
   ) : (
@@ -92,6 +98,7 @@ export default function App() {
           name="user"
           value={login.user}
           onChange={handleChange}
+          onKeyPress={handleKeyPress}
         />
         <TextField
           label="Password"
@@ -99,6 +106,7 @@ export default function App() {
           type="password"
           value={login.password}
           onChange={handleChange}
+          onKeyPress={handleKeyPress}
         />
 
         <Button onClick={handleSubmit} label="Aceptar" />
