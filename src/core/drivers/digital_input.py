@@ -18,6 +18,7 @@ class DigitalInput:
         pull_down=False,
         is_counter=False,
         is_rpm=False,
+        is_timer=False,
         max_files=5,
         save_interval_ms=10000,
         timer_id=3,
@@ -26,6 +27,7 @@ class DigitalInput:
         self.num_pin = num_pin
         self.pull_down = pull_down
         self.is_counter = is_counter
+        self.is_timer = is_timer
         self.is_rpm = is_rpm
         self.channel = channel
         self.folder = "logs"
@@ -37,6 +39,8 @@ class DigitalInput:
         self.last_time_read = time.ticks_ms()
         if is_counter:
             self.config_as_counter()
+        elif is_timer:
+            self.config_as_timer()
         else:
             self.config_as_digital_input()
 
@@ -66,6 +70,11 @@ class DigitalInput:
         if not self.is_rpm:
             self.last_time_read = time.ticks_ms()
             self._register_start_timer()
+            
+    def config_as_timer(self):
+        #TODO: Implementar la configuración del Timer
+        print("Timer not implemented yet")
+        self.config_as_digital_input()
 
     def _register_start_timer(self):
         if self not in DigitalInput._counter_instances:
@@ -200,4 +209,5 @@ class DigitalInput:
             else:
                 return self.get_counter()
 
+        #TODO: revisar que está haciendo en este caso, parece que siempre retorna el valor del pin
         return not self.pin.value() if invert and not is_counter else self.pin.value()
