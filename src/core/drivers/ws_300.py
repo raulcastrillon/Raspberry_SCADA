@@ -51,7 +51,8 @@ _DATA_X_PAGE_UUID = bluetooth.UUID("90829605-5B49-42CB-9683-3A68B834786F")
 _DATA_Y_UUID = bluetooth.UUID("90829606-5B49-42CB-9683-3A68B834786F")
 _DATA_Y_PAGE_UUID = bluetooth.UUID("90829607-5B49-42CB-9683-3A68B834786F")
 
-_TIME_READ_RATE = const(3600000)  # 1 hour in milliseconds
+# _TIME_READ_RATE = const(3600000)  # 1 hour in milliseconds
+_TIME_READ_RATE = const(600000)  # 10 minutes in milliseconds
 
 
 def decode_field(payload, adv_type):
@@ -89,6 +90,8 @@ def decode_manufacturer_data(payload):
 class WS300:
     _ble: bluetooth.BLE = None
     _instances: list = []
+    _is_scanning = False
+    _is_connecting = False
 
     def __init__(self):
         # Last read rate in milliseconds (initialized to negative to force first read)
@@ -96,6 +99,19 @@ class WS300:
         self.local_read_rate = _TIME_READ_RATE  # Local read rate in milliseconds (2 minutes)
         WS300._instances.append(self)
         self._reset()
+        # Cached values for vibration data
+        self._vibration_data = {
+            # Factory Default Configs
+            "config": None,
+            "x": None,
+            "x_buffer": bytearray(),
+            "y": None,
+            "y_buffer": bytearray(),
+            "z": None,
+            "z_buffer": bytearray(),
+            "temperature": None,
+            "battery": None,
+        }
 
     def __del__(self):
         if self in WS300._instances:
@@ -120,29 +136,14 @@ class WS300:
             WS300._ble.active(True)
 
     def _reset(self):
-        self._is_scanning = False
-        self._is_connecting = False
         self._char_discovery_queue = []
+        self._wait_for_notify = []
 
         # Cached name and address from a successful scan.
         self._name = None
         self._addr_type = None
         self._addr = None
         self._serial = None  # Serial number of the WS300 device
-
-        # Cached values for vibration data
-        self._vibration_data = {
-            # Factory Default Configs
-            "config": None,
-            "x": None,
-            "x_buffer": bytearray(),
-            "y": None,
-            "y_buffer": bytearray(),
-            "z": None,
-            "z_buffer": bytearray(),
-            "temperature": None,
-            "battery": None,
-        }
 
         # Callbacks for completion of various operations.
         # These reset back to None after being invoked.
@@ -198,7 +199,7 @@ class WS300:
                         self._ble.gap_scan(None)
 
         elif event == _IRQ_SCAN_DONE:
-            self._is_scanning = False
+            WS300._is_scanning = False
             print("Scan completed.")
             if self._scan_callback:
                 if self._addr:
@@ -299,7 +300,7 @@ class WS300:
                 action = self._discover_next_characteristic_set()
                 if not action:
                     print("GATT discovery complete. Setting up notifications...")
-                    self._is_connecting = False
+                    WS300._is_connecting = False
                     if self._conn_callback:
                         self._conn_callback()
                     # Schedule connection parameter update for battery optimization
@@ -338,7 +339,7 @@ class WS300:
         """Schedule disconnection if connection parameters are not optimal for battery life."""
 
         async def _delayed_disconnect():
-            await asyncio.sleep(10)  # Give some time for data reading
+            await asyncio.sleep(30)  # Give some time for data reading
             if self.is_connected():
                 print("Disconnecting to preserve sensor battery life")
                 self.disconnect()
@@ -389,6 +390,19 @@ class WS300:
                 print(f"Ws300: {self._vibration_data['config']}")
                 if self._notify_callback:
                     self._notify_callback("config", self._vibration_data["config"])
+            elif value_handle == self._status_battery_handle:
+                # Battery level (percentage)
+                self._vibration_data["battery"] = int(struct.unpack("<B", data[:1])[0])
+                print(f"Battery level data received: {self._vibration_data['battery']}")
+                if self._notify_callback:
+                    self._notify_callback("battery", self._vibration_data["battery"])
+            elif value_handle == self._data_temp_handle:
+                # Temperature data in degrees Celsius
+                self._vibration_data["temperature"] = int(struct.unpack("<B", data[:1])[0])
+                print(f"Temperature data received: {self._vibration_data['temperature']}")
+                if self._notify_callback:
+                    self._notify_callback("temperature", self._vibration_data["temperature"])
+                self._wait_for_notify.remove(self._data_temp_handle)
             elif value_handle == self._data_x_page_handle:
                 # X-axis page data
                 page = struct.unpack("<B", data[:1])[0]
@@ -396,9 +410,7 @@ class WS300:
                     self._vibration_data["x_buffer"] = bytearray()  # Reset buffer for x-axis data
                 elif len(self._vibration_data["x_buffer"]) >= page * 242:
                     print(f"X-axis page {page} complete, processing data...")
-                    # self._buffer_to_peaks("x")
-                    # if self._notify_callback:
-                    #     self._notify_callback("x", self._vibration_data["x"])
+                    self._wait_for_notify.remove(self._data_x_handle)
             elif value_handle == self._data_x_handle:
                 # X-axis vibration data
                 self._vibration_data["x_buffer"].extend(data[2:])
@@ -409,9 +421,7 @@ class WS300:
                     self._vibration_data["y_buffer"] = bytearray()  # Reset buffer for Y-axis data
                 elif len(self._vibration_data["y_buffer"]) >= page * 242:
                     print(f"y-axis page {page} complete, processing data...")
-                    # self._buffer_to_peaks("y")
-                    # if self._notify_callback:
-                    #     self._notify_callback("y", self._vibration_data["y"])
+                    self._wait_for_notify.remove(self._data_y_handle)
             elif value_handle == self._data_y_handle:
                 # Y-axis vibration data
                 self._vibration_data["y_buffer"].extend(data[2:])
@@ -422,24 +432,17 @@ class WS300:
                     self._vibration_data["z_buffer"] = bytearray()  # Reset buffer for Z-axis data
                 elif len(self._vibration_data["z_buffer"]) >= page * 242:
                     print(f"z-axis page {page} complete, processing data...")
-                    # self._buffer_to_peaks("z")
-                    # if self._notify_callback:
-                    #     self._notify_callback("z", self._vibration_data["z"])
+                    self._wait_for_notify.remove(self._data_z_handle)
             elif value_handle == self._data_z_handle:
                 # Z-axis vibration data
                 self._vibration_data["z_buffer"].extend(data[2:])
-            elif value_handle == self._data_temp_handle:
-                # Temperature data in degrees Celsius
-                self._vibration_data["temperature"] = int(struct.unpack("<B", data[:1])[0])
-                print(f"Temperature data received: {self._vibration_data['temperature']}")
-                if self._notify_callback:
-                    self._notify_callback("temperature", self._vibration_data["temperature"])
-            elif value_handle == self._status_battery_handle:
-                # Battery level (percentage)
-                self._vibration_data["battery"] = int(struct.unpack("<B", data[:1])[0])
-                print(f"Battery level data received: {self._vibration_data['battery']}")
-                if self._notify_callback:
-                    self._notify_callback("battery", self._vibration_data["battery"])
+
+            if not self._wait_for_notify:
+                print("All data pages received, processing peaks...")
+                for axis in ["x", "y", "z"]:
+                    self._buffer_to_peaks(axis)
+                    if self._notify_callback:
+                        self._notify_callback(axis, self._vibration_data[axis])
 
         except Exception as e:
             sys.print_exception(e)
@@ -454,11 +457,13 @@ class WS300:
         print("Bluetoth scanning for devices...")
         WS300.ensure_active()
         self._scan_callback = scan_callback
-        self._is_scanning = True
+        WS300._is_scanning = True
         self._addr_type = None
         self._addr = None
         self._name = None
-        self._ble.gap_scan(duration_ms, duration_ms, duration_ms, True)
+        scan_window_us = 100_000
+        scan_interval_us = scan_window_us
+        self._ble.gap_scan(duration_ms, scan_interval_us, scan_window_us, True)
 
     # Connect to the specified device (otherwise use cached address from a scan).
     def connect(self, addr_type=None, addr=None, callback=None):
@@ -475,7 +480,7 @@ class WS300:
         self._conn_callback = callback
         if self._addr_type is None or self._addr is None:
             return False
-        self._is_connecting = True
+        WS300._is_connecting = True
         print("Connecting to WS300 (short-term)...")
         self._ble.gap_connect(
             self._addr_type,
@@ -489,7 +494,7 @@ class WS300:
             """Handle connection timeout."""
             print("Waiting for connection to complete...")
             await asyncio.sleep(30)  # Wait for 30 seconds before timing out
-            if not self.is_connected() and self._is_connecting:
+            if not self.is_connected() and WS300._is_connecting:
                 print("Connection timed out. Disconnecting if connected...")
                 self.disconnect()
 
@@ -546,6 +551,12 @@ class WS300:
         of connection before connection parameters are updated.
         """
         self._notify_callback = callback
+        self._wait_for_notify = [
+            self._data_x_handle,
+            self._data_y_handle,
+            self._data_z_handle,
+            self._data_temp_handle,
+        ]
 
         # Enable notifications for all available characteristics
         for handle in [
@@ -557,11 +568,10 @@ class WS300:
             self._data_z_page_handle,
             self._data_temp_handle,
         ]:
-            if handle:
-                try:
-                    self._ble.gattc_write(self._conn_handle, handle + 1, struct.pack("<H", 1))
-                except Exception as e:
-                    print(f"Failed to enable notifications for handle {handle}: {e}")
+            try:
+                self._ble.gattc_write(self._conn_handle, handle + 1, struct.pack("<H", 1))
+            except Exception as e:
+                print(f"Failed to enable notifications for handle {handle}: {e}")
 
         for axis in ["x", "y", "z"]:
             self._vibration_data[f"{axis}_buffer"] = None
@@ -599,7 +609,7 @@ class WS300:
         time_diff = time.ticks_diff(time.ticks_ms(), self.last_read_rate)
         self._serial = serial
         if time_diff > self.local_read_rate:
-            if not self._is_scanning and not self._is_connecting:
+            if not WS300._is_scanning and not WS300._is_connecting:
                 if self.is_connected():
                     self.start_reading()
                 else:

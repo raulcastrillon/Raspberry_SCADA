@@ -64,7 +64,7 @@ async def main():
     is_bluetooth = to_bool(general["bluetooth"], False)
     bluetooth_serials = []
     if is_bluetooth:
-        bluetooth_serials = general["bluetooth_serials"].split(",")
+        bluetooth_serials = [int(serial.strip()) for serial in general["bluetooth_serials"].split(",")]
 
     task_list = []
     io_worker = IoTask(shield, bluetooth_serials=bluetooth_serials)
