@@ -20,16 +20,17 @@ _IRQ_GATTC_CHARACTERISTIC_DONE = const(12)
 _IRQ_GATTC_READ_RESULT = const(15)
 _IRQ_GATTC_READ_DONE = const(16)
 _IRQ_GATTC_NOTIFY = const(18)
-_IRQ_CONNECTION_UPDATE = const(19)
 
 # Connection parameter constants for battery life optimization
-_CONN_PARAM_UPDATE_DELAY_MS = const(5000)  # 5 seconds delay before parameter update
 _CONN_INTERVAL_MIN_US = const(30000)  # 30ms (30 * 1000us)
 _CONN_INTERVAL_MAX_US = const(800000)  # 800ms (800 * 1000us)
-_SLAVE_LATENCY = const(3)  # 3 connection intervals
-_SUPERVISION_TIMEOUT = const(30000)  # 6 seconds (600 * 10ms)
+
+_ADV_IND = const(0x00)  # Advertising Indication
+_ADV_DIRECT_IND = const(0x01)  # Directed Advertising Indication
+_SCAN_RSP = const(0x04)  # Scan Response
 
 _ADV_TYPE_NAME = const(0x09)
+_ADV_TYPE_MANUFACTURER = const(0xFF)
 
 _PARAM_UUID = bluetooth.UUID("90829500-5B49-42CB-9683-3A68B834786F")
 _PARAM_CONFIG_UUID = bluetooth.UUID("90829501-5B49-42CB-9683-3A68B834786F")
@@ -68,15 +69,55 @@ def decode_name(payload):
     return str(n[0], "utf-8") if n else ""
 
 
-class WS300:
-    def __init__(self):
-        self._ble = bluetooth.BLE()
-        self._ble.active(False)
-        time.sleep(0.2)  # Allow BLE to reset properly
-        self._ble.active(True)
-        self._ble.irq(self._irq)
+def decode_manufacturer_data(payload):
+    fields = decode_field(bytes(payload), _ADV_TYPE_MANUFACTURER)
+    if len(fields) == 0:
+        return None
+    data = fields[0]
+    if len(data) < 12:
+        return None
 
+    return {
+        "cic": struct.unpack("<H", data[:2])[0],
+        "serial_number": struct.unpack("<L", data[2:6])[0],
+        "data_ready_flag": data[6],
+        "error_code": data[7],
+        "adv_count": struct.unpack("<I", data[8:12])[0],
+    }
+
+
+class WS300:
+    _ble: bluetooth.BLE = None
+    _instances: list = []
+
+    def __init__(self):
+        # Last read rate in milliseconds (initialized to negative to force first read)
+        self.last_read_rate = _TIME_READ_RATE * -1
+        self.local_read_rate = _TIME_READ_RATE  # Local read rate in milliseconds (2 minutes)
+        WS300._instances.append(self)
         self._reset()
+
+    def __del__(self):
+        if self in WS300._instances:
+            WS300._instances.remove(self)
+        if not WS300._instances:
+            WS300._ble.active(False)
+            WS300._ble = None
+
+    @staticmethod
+    def ble_irq(event, data):
+        for instance in WS300._instances:
+            result = instance._irq(event, data)
+            if result is not None:
+                return result
+
+    @staticmethod
+    def ensure_active():
+        if WS300._ble is None:
+            WS300._ble = bluetooth.BLE()
+            WS300._ble.irq(WS300.ble_irq)
+        if not WS300._ble.active():
+            WS300._ble.active(True)
 
     def _reset(self):
         self._is_scanning = False
@@ -87,6 +128,7 @@ class WS300:
         self._name = None
         self._addr_type = None
         self._addr = None
+        self._serial = None  # Serial number of the WS300 device
 
         # Cached values for vibration data
         self._vibration_data = {
@@ -116,9 +158,6 @@ class WS300:
 
         # Connection parameter management
         self._conn_start_time = None
-        self._param_update_requested = False
-        self._param_update_accepted = False
-        self._long_term_connection = False  # Flag for battery-optimized connections
 
         # Service handles
         self._param_start_handle = None
@@ -144,23 +183,23 @@ class WS300:
         self._services_discovered = 0
         self._characteristics_discovered = 0
 
-        # Last read rate in milliseconds (initialized to negative to force first read)
-        self.last_read_rate = _TIME_READ_RATE * -1
-        self.local_read_rate = _TIME_READ_RATE  # Local read rate in milliseconds (2 minutes)
-
     def _irq(self, event, data):
         if event == _IRQ_SCAN_RESULT:
             addr_type, addr, adv_type, rssi, adv_data = data
-            name = decode_name(adv_data) or "?"
-            if "WS300" in name:
-                # Found a potential device, remember it and stop scanning.
-                self._addr_type = addr_type
-                self._addr = bytes(addr)  # Note: addr buffer is owned by caller so need to copy it.
-                self._name = name
-                self._ble.gap_scan(None)
+            if adv_type in (_ADV_IND, _ADV_DIRECT_IND, _SCAN_RSP):
+                name = decode_name(adv_data)
+                if name and "WS300" in name:
+                    manuf = decode_manufacturer_data(adv_data)
+                    if manuf and manuf["serial_number"] == self._serial:
+                        print(f"Found WS300 device: {name}")
+                        self._addr_type = addr_type
+                        self._addr = bytes(addr)  # Note: addr buffer is owned by caller so need to copy it.
+                        self._name = name
+                        self._ble.gap_scan(None)
 
         elif event == _IRQ_SCAN_DONE:
             self._is_scanning = False
+            print("Scan completed.")
             if self._scan_callback:
                 if self._addr:
                     # Found a device during the scan (and the scan was explicitly stopped).
@@ -179,29 +218,10 @@ class WS300:
                 print("Connected to WS300 device. Starting GATT discovery phase.")
                 self._ble.gattc_discover_services(self._conn_handle)
 
-        elif event == _IRQ_CONNECTION_UPDATE:
-            # Connection parameters updated.
-            conn_handle, conn_interval, conn_latency, supervision_timeout, status = data
-            if conn_handle == self._conn_handle:
-                if status == 0:  # Success
-                    self._param_update_accepted = True
-                    print(
-                        f"Connection parameters updated: interval={conn_interval * 1.25}ms, "
-                        f"latency={conn_latency}, timeout={supervision_timeout * 10}ms"
-                    )
-                    if self._long_term_connection:
-                        print("Battery-optimized connection parameters active.")
-                else:
-                    print(f"Connection parameter update failed with status {status}")
-                    if self._long_term_connection:
-                        print("WARNING: Battery life may be impacted. Consider disconnecting after data read.")
-                        # For battery life, we should disconnect if params are not accepted
-                        self._schedule_disconnect_for_battery_life()
-
         elif event == _IRQ_PERIPHERAL_DISCONNECT:
             # Disconnect (either initiated by us or the remote end).
-            conn_handle, _, _ = data
-            if conn_handle == self._conn_handle:
+            conn_handle, addr_type, addr = data
+            if conn_handle == self._conn_handle and addr_type == self._addr_type and addr == self._addr:
                 # If it was initiated by us, it'll already be reset.
                 print("Disconnected from WS300 device.")
                 self._reset()
@@ -283,8 +303,7 @@ class WS300:
                     if self._conn_callback:
                         self._conn_callback()
                     # Schedule connection parameter update for battery optimization
-                    if self._long_term_connection:
-                        self._schedule_connection_param_update()
+                    self._schedule_disconnect_for_battery_life()
             else:
                 print("Failed to find WS300 characteristics.")
 
@@ -315,75 +334,13 @@ class WS300:
         self._ble.gattc_discover_characteristics(self._conn_handle, start_handle, end_handle)
         return True
 
-    def _schedule_connection_param_update(self):
-        """Schedule connection parameter update after 5 seconds for battery optimization."""
-        if not self._conn_start_time:
-            return
-
-        async def _delayed_param_update():
-            # Wait for the 5-second window to complete GATT discovery and notifications
-            print("Scheduling connection parameter update for battery optimization...")
-            elapsed = time.ticks_diff(time.ticks_ms(), self._conn_start_time)
-            delay_remaining = _CONN_PARAM_UPDATE_DELAY_MS - elapsed
-
-            if delay_remaining > 0:
-                print(f"Waiting {delay_remaining}ms before requesting battery-optimized connection parameters...")
-                await asyncio.sleep(delay_remaining / 1000.0)
-
-            if self.is_connected() and not self._param_update_requested:
-                self._request_connection_param_update()
-
-        # Schedule the parameter update
-        asyncio.create_task(_delayed_param_update())
-
-    def _request_connection_param_update(self):
-        """Request connection parameter update for battery optimization."""
-        if not self.is_connected() or self._param_update_requested:
-            return
-
-        try:
-            print("Requesting battery-optimized connection parameters...")
-            print(
-                f"Interval: {_CONN_INTERVAL_MIN_US}ns, "
-                f"Latency: {_SLAVE_LATENCY}, "
-                f"Timeout: {_SUPERVISION_TIMEOUT}ms"
-            )
-
-            # In MicroPython, connection parameter updates are typically handled
-            # by the peripheral device (WS300 sensor) automatically after 5 seconds
-            # as specified in the sensor documentation.
-            #
-            # The WS300 sensor will automatically request these parameters:
-            # - Connection Interval: 500ms (400 * 1.25ms)
-            # - Slave Latency: 3 connection intervals
-            # - Supervision Timeout: 6 seconds
-            #
-            # As a central, we need to be prepared to accept these parameters
-            # when the sensor requests them via L2CAP signaling.
-
-            print("Waiting for sensor to request battery-optimized parameters...")
-            self._param_update_requested = True
-
-            # Set a timeout to assume parameters were accepted if no explicit update event
-            # This is because MicroPython BLE may not always generate _IRQ_CONNECTION_UPDATE
-            async def _assume_params_accepted():
-                await asyncio.sleep(2.0)  # Wait 2 seconds for potential update
-                if self._param_update_requested and not self._param_update_accepted:
-                    print("Assuming connection parameters were accepted by central")
-                    self._param_update_accepted = True
-
-            asyncio.create_task(_assume_params_accepted())
-
-        except Exception as e:
-            print(f"Failed to prepare for connection parameter update: {e}")
-
     def _schedule_disconnect_for_battery_life(self):
         """Schedule disconnection if connection parameters are not optimal for battery life."""
 
         async def _delayed_disconnect():
-            await asyncio.sleep(5.0)  # Give some time for data reading
-            if self.is_connected() and not self._param_update_accepted:
-                print("Disconnecting to preserve sensor battery life (parameters not accepted)")
+            await asyncio.sleep(10)  # Give some time for data reading
+            if self.is_connected():
+                print("Disconnecting to preserve sensor battery life")
                 self.disconnect()
 
         asyncio.create_task(_delayed_disconnect())
@@ -404,13 +361,6 @@ class WS300:
         return q_val / (1 << n)
 
     def _buffer_to_peaks(self, axis):
-        """Process a buffer of raw data and return the RMS and top peaks."""
-        if axis not in ["x", "y", "z"]:
-            raise ValueError("Invalid axis. Must be 'x', 'y', or 'z'.")
-
-        if not self._vibration_data["config"].get("calibrated_fs"):
-            raise ValueError("Configuration not set. Please read config first.")
-
         buffer = self._vibration_data[f"{axis}_buffer"]
         count = len(buffer) // 2
         raw = [self._q_to_float(sample) for sample in struct.unpack(f"<{count}h", buffer)]
@@ -418,7 +368,6 @@ class WS300:
         rms = rms_global(raw, calibrated_fs)
         freq_bins, magnitude = compute_fft(raw, calibrated_fs)
         peaks = find_top_peaks(freq_bins, magnitude, 20)
-
         self._vibration_data[axis] = [rms] + peaks
 
     def _update_value(self, value_handle, data):
@@ -446,9 +395,10 @@ class WS300:
                 if page == 0:
                     self._vibration_data["x_buffer"] = bytearray()  # Reset buffer for x-axis data
                 elif len(self._vibration_data["x_buffer"]) >= page * 242:
-                    self._buffer_to_peaks("x")
-                    if self._notify_callback:
-                        self._notify_callback("x", self._vibration_data["x"])
+                    print(f"X-axis page {page} complete, processing data...")
+                    # self._buffer_to_peaks("x")
+                    # if self._notify_callback:
+                    #     self._notify_callback("x", self._vibration_data["x"])
             elif value_handle == self._data_x_handle:
                 # X-axis vibration data
                 self._vibration_data["x_buffer"].extend(data[2:])
@@ -458,9 +408,10 @@ class WS300:
                 if page == 0:
                     self._vibration_data["y_buffer"] = bytearray()  # Reset buffer for Y-axis data
                 elif len(self._vibration_data["y_buffer"]) >= page * 242:
-                    self._buffer_to_peaks("y")
-                    if self._notify_callback:
-                        self._notify_callback("y", self._vibration_data["y"])
+                    print(f"y-axis page {page} complete, processing data...")
+                    # self._buffer_to_peaks("y")
+                    # if self._notify_callback:
+                    #     self._notify_callback("y", self._vibration_data["y"])
             elif value_handle == self._data_y_handle:
                 # Y-axis vibration data
                 self._vibration_data["y_buffer"].extend(data[2:])
@@ -470,20 +421,23 @@ class WS300:
                 if page == 0:
                     self._vibration_data["z_buffer"] = bytearray()  # Reset buffer for Z-axis data
                 elif len(self._vibration_data["z_buffer"]) >= page * 242:
-                    self._buffer_to_peaks("z")
-                    if self._notify_callback:
-                        self._notify_callback("z", self._vibration_data["z"])
+                    print(f"z-axis page {page} complete, processing data...")
+                    # self._buffer_to_peaks("z")
+                    # if self._notify_callback:
+                    #     self._notify_callback("z", self._vibration_data["z"])
             elif value_handle == self._data_z_handle:
                 # Z-axis vibration data
                 self._vibration_data["z_buffer"].extend(data[2:])
             elif value_handle == self._data_temp_handle:
                 # Temperature data in degrees Celsius
-                self._vibration_data["temperature"] = struct.unpack("<h", data[:2])[0] / 100.0
+                self._vibration_data["temperature"] = int(struct.unpack("<B", data[:1])[0])
+                print(f"Temperature data received: {self._vibration_data['temperature']}")
                 if self._notify_callback:
                     self._notify_callback("temperature", self._vibration_data["temperature"])
             elif value_handle == self._status_battery_handle:
                 # Battery level (percentage)
-                self._vibration_data["battery"] = struct.unpack("<B", data[:1])[0]
+                self._vibration_data["battery"] = int(struct.unpack("<B", data[:1])[0])
+                print(f"Battery level data received: {self._vibration_data['battery']}")
                 if self._notify_callback:
                     self._notify_callback("battery", self._vibration_data["battery"])
 
@@ -498,15 +452,16 @@ class WS300:
     # Find a device advertising the environmental sensor service.
     def scan(self, duration_ms=0, scan_callback=None):
         print("Bluetoth scanning for devices...")
+        WS300.ensure_active()
         self._scan_callback = scan_callback
         self._is_scanning = True
         self._addr_type = None
         self._addr = None
         self._name = None
-        self._ble.gap_scan(duration_ms, 2000000, 11250, True)
+        self._ble.gap_scan(duration_ms, duration_ms, duration_ms, True)
 
     # Connect to the specified device (otherwise use cached address from a scan).
-    def connect(self, addr_type=None, addr=None, callback=None, long_term=False):
+    def connect(self, addr_type=None, addr=None, callback=None):
         """
         Connect to WS300 device.
 
@@ -514,16 +469,14 @@ class WS300:
             addr_type: Address type
             addr: Device address
             callback: Connection completion callback
-            long_term: True if this will be a long-term connection requiring battery optimization
         """
         self._addr_type = addr_type or self._addr_type
         self._addr = addr or self._addr
         self._conn_callback = callback
-        self._long_term_connection = long_term
         if self._addr_type is None or self._addr is None:
             return False
         self._is_connecting = True
-        print(f"Connecting to WS300 {'(long-term)' if long_term else '(short-term)'}...")
+        print("Connecting to WS300 (short-term)...")
         self._ble.gap_connect(
             self._addr_type,
             self._addr,
@@ -534,7 +487,8 @@ class WS300:
 
         async def timeout_handler():
             """Handle connection timeout."""
-            await asyncio.sleep(10)  # Wait for 10 seconds before timing out
+            print("Waiting for connection to complete...")
+            await asyncio.sleep(30)  # Wait for 30 seconds before timing out
             if not self.is_connected() and self._is_connecting:
                 print("Connection timed out. Disconnecting if connected...")
                 self.disconnect()
@@ -565,7 +519,7 @@ class WS300:
                 return False
         return True
 
-    def read_config(self):
+    def read_char(self, char_handle):
         """Read the configuration of the device."""
         if not self.is_connected():
             print("Not connected to a device.")
@@ -573,7 +527,7 @@ class WS300:
 
         if self._param_config_handle:
             try:
-                self._ble.gattc_read(self._conn_handle, self._param_config_handle)
+                self._ble.gattc_read(self._conn_handle, char_handle)
             except Exception as e:
                 print(f"Failed to read config: {e}")
                 return None
@@ -594,39 +548,23 @@ class WS300:
         self._notify_callback = callback
 
         # Enable notifications for all available characteristics
-        if self._data_x_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_x_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
-        if self._data_x_page_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_x_page_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
-        if self._data_y_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_y_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
-        if self._data_y_page_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_y_page_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
-        if self._data_z_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_z_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
-        if self._data_z_page_handle:
-            try:
-                self._ble.gattc_write(self._conn_handle, self._data_z_page_handle + 1, struct.pack("<H", 1))
-            except Exception:
-                pass
+        for handle in [
+            self._data_x_handle,
+            self._data_x_page_handle,
+            self._data_y_handle,
+            self._data_y_page_handle,
+            self._data_z_handle,
+            self._data_z_page_handle,
+            self._data_temp_handle,
+        ]:
+            if handle:
+                try:
+                    self._ble.gattc_write(self._conn_handle, handle + 1, struct.pack("<H", 1))
+                except Exception as e:
+                    print(f"Failed to enable notifications for handle {handle}: {e}")
 
-        if self._long_term_connection:
-            print("Notifications enabled. Connection parameter optimization will occur after 5s.")
+        for axis in ["x", "y", "z"]:
+            self._vibration_data[f"{axis}_buffer"] = None
 
     def setup_for_optimized_connection(self, notify_callback=None):
         """
@@ -643,21 +581,11 @@ class WS300:
             print("Error: Not connected to device")
             return False
 
-        if not self._long_term_connection:
-            print("Warning: Connection not configured for long-term mode")
-
         # Enable notifications immediately
         self.on_notify(notify_callback)
-        self.read_config()
+        self.read_char(self._param_config_handle)
+        self.read_char(self._status_battery_handle)
         self.start_reading()
-
-        elapsed = time.ticks_diff(time.ticks_ms(), self._conn_start_time) if self._conn_start_time else 0
-        remaining = _CONN_PARAM_UPDATE_DELAY_MS - elapsed
-
-        if remaining > 0:
-            print(f"Setup complete. Connection parameters will be optimized in {remaining} ms")
-        else:
-            print("Setup complete. Connection parameter optimization may have already occurred.")
 
         return True
 
@@ -665,10 +593,11 @@ class WS300:
         if not addr_type or not addr:
             print("❌ No se encontró el dispositivo WS300 ")
             return
-        self.connect(addr_type, addr, self.setup_for_optimized_connection, long_term=True)
+        self.connect(addr_type, addr, self.setup_for_optimized_connection)
 
     def take_reading(self, serial):
         time_diff = time.ticks_diff(time.ticks_ms(), self.last_read_rate)
+        self._serial = serial
         if time_diff > self.local_read_rate:
             if not self._is_scanning and not self._is_connecting:
                 if self.is_connected():
@@ -682,7 +611,7 @@ class WS300:
                 config.get("params", ""),
                 [""],
             )
-            serial = str(parameters[0])  # Serial number of the WS300 device
+            serial = int(parameters[0])  # Serial number of the WS300 device
 
             self.take_reading(serial)
 
