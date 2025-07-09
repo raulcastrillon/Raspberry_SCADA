@@ -53,7 +53,8 @@ class PinTimer:
         if self.is_running != expected_running_state:
             self._handle_pin_state(time.ticks_ms(), self.pin.value())
 
+        val = self.total_time
         if self.is_running:
-            elapsed_time = time.ticks_diff(time.ticks_ms(), self.start_time)
-            return self.total_time + elapsed_time
-        return self.total_time
+            val += time.ticks_diff(time.ticks_ms(), self.start_time)
+
+        return val // 1000  # return value in seconds

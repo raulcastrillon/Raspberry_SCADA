@@ -6,6 +6,7 @@ const DI_TYPES = [
   { value: 0, label: "Digital Input" },
   { value: 1, label: "Pulses Counter" },
   { value: 2, label: "Time Counter" },
+  { value: 3, label: "RPM" },
 ];
 
 export default function Digital({ value: valueInput, onChange }) {
@@ -36,11 +37,6 @@ export default function Digital({ value: valueInput, onChange }) {
         label="Inverted Logic"
         checked={parseInt(value[1]) === 1}
         onChange={(e) => setValue(1, e.target.checked ? 1 : 0)}
-      />
-      <CheckboxField
-        label="Rpm Mode"
-        checked={parseInt(value[2]) === 1}
-        onChange={(e) => setValue(2, e.target.checked ? 1 : 0)}
       />
       <TextField
         type="number"
