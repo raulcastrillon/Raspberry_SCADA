@@ -16,7 +16,7 @@ from core.board.config import flat_config_update, get_flat_config
 
 
 class TaskReporting(TaskBase):
-    HEATBEAT_TIME_MS = 360000  # 1 hour in milliseconds
+    HEATBEAT_TIME_MS = 1800000  # 30 minutes
 
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")

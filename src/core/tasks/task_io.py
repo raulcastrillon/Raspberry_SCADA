@@ -102,10 +102,10 @@ class IoTask(TaskBase):
             )
 
         if len(self.bluetooth_serials) > 0:
-            self.ws300 = []
+            self.ws300 = {}
             for index, serial in enumerate(self.bluetooth_serials):
-                self.ws300.append(WS300())
-                for channel, label in enumerate(["bty", "°C", "x", "y", "z"]):
+                self.ws300[index] = WS300()
+                for channel, label in enumerate(["batt %", "°C", "x", "y", "z"]):
                     self.shield.add_measurement(
                         Measurement(
                             get_read_value=functools.partial(self.ws300[index].read_async, channel=channel),

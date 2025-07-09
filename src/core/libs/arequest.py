@@ -48,7 +48,7 @@ class ChunkedClientResponse(ClientResponse):
         return "<ChunkedClientResponse %d %s>" % (self.status, self.headers)
 
 
-async def request_raw(method, url, data=None, headers=None, timeout=None):
+async def request_raw(method, url, data=None, headers=None):
     try:
         proto, dummy, host, path = url.split("/", 3)
     except ValueError:
@@ -65,18 +65,13 @@ async def request_raw(method, url, data=None, headers=None, timeout=None):
     if proto not in ("http:", "https:"):
         raise ValueError("Unsupported protocol: " + proto)
 
-    async def open_conn():
-        if is_https:
-            if ssl is None:
-                raise RuntimeError("ssl module required for HTTPS")
-            return await asyncio.open_connection(host, port, ssl=True)
-        else:
-            return await asyncio.open_connection(host, port)
-
-    if timeout is not None:
-        reader, writer = await asyncio.wait_for(open_conn(), timeout)
+    if is_https:
+        if ssl is None:
+            raise RuntimeError("ssl module required for HTTPS")
+        reader, writer = await asyncio.open_connection(host, port, ssl=True)
     else:
-        reader, writer = await open_conn()
+        reader, writer = await asyncio.open_connection(host, port)
+
     # Use protocol 1.0, because 1.1 always allows to use chunked
     # transfer-encoding But explicitly set Connection: close, even
     # though this should be default for 1.0, because some servers
@@ -94,42 +89,47 @@ async def request_raw(method, url, data=None, headers=None, timeout=None):
             data = data.encode("latin-1")
         query += "Content-Length: %d\r\n" % len(data)
     query += "\r\n"
-    if timeout is not None:
-        await asyncio.wait_for(writer.awrite(query.encode("latin-1")), timeout)
-        if data is not None:
-            await asyncio.wait_for(writer.awrite(data), timeout)
-    else:
-        await writer.awrite(query.encode("latin-1"))
-        if data is not None:
-            await writer.awrite(data)
+
+    await writer.awrite(query.encode("latin-1"))
+    if data is not None:
+        await writer.awrite(data)
     return reader
 
 
 async def request(method, url, data=None, headers=None, timeout=None):
     redir_cnt = 0
     while redir_cnt < 2:
-        reader = await request_raw(method, url, data, headers, timeout=timeout)
-        headers_list = []
-        sline = await reader.readline()
-        sline = sline.split(None, 2)
-        status = int(sline[1])
-        chunked = False
-        while True:
-            line = await reader.readline()
-            if not line or line == b"\r\n":
-                break
-            headers_list.append(line)
-            if line.startswith(b"Transfer-Encoding:"):
-                if b"chunked" in line:
-                    chunked = True
-            elif line.startswith(b"Location:"):
-                url = line.rstrip().split(None, 1)[1].decode("latin-1")
+        try:
+            if timeout is not None:
+                reader = await asyncio.wait_for(request_raw(method, url, data, headers), timeout=timeout)
+            else:
+                reader = await request_raw(method, url, data, headers)
+            headers_list = []
+            sline = await reader.readline()
+            sline = sline.split(None, 2)
+            status = int(sline[1])
+            chunked = False
+            while True:
+                line = await reader.readline()
+                if not line or line == b"\r\n":
+                    break
+                headers_list.append(line)
+                if line.startswith(b"Transfer-Encoding:"):
+                    if b"chunked" in line:
+                        chunked = True
+                elif line.startswith(b"Location:"):
+                    url = line.rstrip().split(None, 1)[1].decode("latin-1")
 
-        if 301 <= status <= 303:
-            redir_cnt += 1
-            await reader.aclose()
-            continue
-        break
+            if 301 <= status <= 303:
+                redir_cnt += 1
+                await reader.aclose()
+                continue
+            break
+
+        except asyncio.TimeoutError:
+            raise ValueError("Request timed out")
+        except Exception as e:
+            raise ValueError(f"Request error: {e}")
 
     if chunked:
         resp = ChunkedClientResponse(reader)

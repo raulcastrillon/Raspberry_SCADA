@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import sys
 import bluetooth
 import struct
@@ -51,8 +52,8 @@ _DATA_X_PAGE_UUID = bluetooth.UUID("90829605-5B49-42CB-9683-3A68B834786F")
 _DATA_Y_UUID = bluetooth.UUID("90829606-5B49-42CB-9683-3A68B834786F")
 _DATA_Y_PAGE_UUID = bluetooth.UUID("90829607-5B49-42CB-9683-3A68B834786F")
 
-# _TIME_READ_RATE = const(3600000)  # 1 hour in milliseconds
-_TIME_READ_RATE = const(600000)  # 10 minutes in milliseconds
+_TIME_READ_RATE = const(3600000)  # 1 hour in milliseconds
+# _TIME_READ_RATE = const(600000)  # 10 minutes in milliseconds test only!!
 
 
 def decode_field(payload, adv_type):
@@ -303,8 +304,7 @@ class WS300:
                     WS300._is_connecting = False
                     if self._conn_callback:
                         self._conn_callback()
-                    # Schedule connection parameter update for battery optimization
-                    self._schedule_disconnect_for_battery_life()
+
             else:
                 print("Failed to find WS300 characteristics.")
 
@@ -335,17 +335,6 @@ class WS300:
         self._ble.gattc_discover_characteristics(self._conn_handle, start_handle, end_handle)
         return True
 
-    def _schedule_disconnect_for_battery_life(self):
-        """Schedule disconnection if connection parameters are not optimal for battery life."""
-
-        async def _delayed_disconnect():
-            await asyncio.sleep(30)  # Give some time for data reading
-            if self.is_connected():
-                print("Disconnecting to preserve sensor battery life")
-                self.disconnect()
-
-        asyncio.create_task(_delayed_disconnect())
-
     def _q_to_float(self, q_val):
         # Convierte un valor Qm.n a float
         # Determina el número de bits y la posición del punto decimal
@@ -361,15 +350,26 @@ class WS300:
         # Asumimos que q_val ya es entero con signo (gracias a struct.unpack)
         return q_val / (1 << n)
 
-    def _buffer_to_peaks(self, axis):
-        buffer = self._vibration_data[f"{axis}_buffer"]
-        count = len(buffer) // 2
-        raw = [self._q_to_float(sample) for sample in struct.unpack(f"<{count}h", buffer)]
-        calibrated_fs = self._vibration_data["config"]["calibrated_fs"]
-        rms = rms_global(raw, calibrated_fs)
-        freq_bins, magnitude = compute_fft(raw, calibrated_fs)
-        peaks = find_top_peaks(freq_bins, magnitude, 20)
-        self._vibration_data[axis] = [rms] + peaks
+    async def update_axis(self):
+        if self.is_connected():
+            print("Disconnecting to preserve sensor battery life")
+            self.disconnect()
+
+        print("All data pages received, processing peaks...")
+        for axis in ["x", "y", "z"]:
+            buffer = self._vibration_data[f"{axis}_buffer"]
+            count = len(buffer) // 2
+            raw = [self._q_to_float(sample) for sample in struct.unpack(f"<{count}h", buffer)]
+            calibrated_fs = self._vibration_data["config"]["calibrated_fs"]
+            rms = rms_global(raw, calibrated_fs)
+            freq_bins, magnitude = compute_fft(raw, calibrated_fs)
+            peaks = find_top_peaks(freq_bins, magnitude, 20)
+            self._vibration_data[axis] = [rms] + peaks
+            if self._notify_callback:
+                self._notify_callback(axis, self._vibration_data[axis])
+            self._vibration_data[f"{axis}_buffer"] = None
+            gc.collect()
+            await asyncio.sleep(0.2)  # Yield control to the event loop
 
     def _update_value(self, value_handle, data):
         """Update the appropriate value based on the characteristic handle."""
@@ -438,11 +438,7 @@ class WS300:
                 self._vibration_data["z_buffer"].extend(data[2:])
 
             if not self._wait_for_notify:
-                print("All data pages received, processing peaks...")
-                for axis in ["x", "y", "z"]:
-                    self._buffer_to_peaks(axis)
-                    if self._notify_callback:
-                        self._notify_callback(axis, self._vibration_data[axis])
+                asyncio.create_task(self.update_axis())
 
         except Exception as e:
             sys.print_exception(e)
@@ -493,7 +489,7 @@ class WS300:
         async def timeout_handler():
             """Handle connection timeout."""
             print("Waiting for connection to complete...")
-            await asyncio.sleep(30)  # Wait for 30 seconds before timing out
+            await asyncio.sleep(60)  # Wait for 60 seconds before timing out
             if not self.is_connected() and WS300._is_connecting:
                 print("Connection timed out. Disconnecting if connected...")
                 self.disconnect()
