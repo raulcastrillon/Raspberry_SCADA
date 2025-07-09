@@ -28,7 +28,7 @@ export default function useParams(defaults, valueInput, onChange) {
         parameters[item] = value[index];
       });
     } else {
-      parameters[p_index] = value || "";
+      parameters[p_index] = value != null ? String(value) : "";
     }
     console.log("parameters", parameters);
     onChange(parameters.join(","));

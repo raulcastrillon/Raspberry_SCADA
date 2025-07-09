@@ -132,6 +132,7 @@ def get_config():
 
 @server.post("/api/config")
 def create_item(data: dict):
+    print("Received configuration data:", data)
     schema = {
         "ssid": {"type": str, "min": 4, "max": 20},
         "password": {"type": str, "min": 0, "max": 50},

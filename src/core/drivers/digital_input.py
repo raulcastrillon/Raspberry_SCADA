@@ -3,7 +3,14 @@ import os
 import time
 from pcnt import PCNT
 from machine import Pin, Timer
-from core.libs import params_to_array
+from core.libs import params_to_array, PinTimer
+
+
+class DiType:
+    DIGITAL = 0
+    COUNTER = 1
+    TIMER = 2
+    RPM = 3
 
 
 class DigitalInput:
@@ -21,12 +28,14 @@ class DigitalInput:
         max_files=5,
         save_interval_ms=10000,
         timer_id=3,
+        di_type=DiType.DIGITAL,
     ):
         self.timer_id = timer_id
         self.num_pin = num_pin
         self.pull_down = pull_down
         self.is_counter = is_counter
         self.is_rpm = is_rpm
+        self.di_type = di_type
         self.channel = channel
         self.folder = "logs"
         self.base_name = f"counter_{channel}_"
@@ -35,27 +44,47 @@ class DigitalInput:
         self.saved_count = 0
         self.last_saved_count = 0
         self.last_time_read = time.ticks_ms()
-        if is_counter:
+        if self.di_type == DiType.COUNTER:
             self.config_as_counter()
+        elif self.di_type == DiType.TIMER:
+            self.config_as_timer()
         else:
             self.config_as_digital_input()
 
-    def toggle_work_pin(self, is_counter, invert=False, rpm=False, filtro_ns=1000):
-        if not self.is_counter and (is_counter or rpm):
-            self.is_counter = True
+    def toggle_work_pin(self, di_type: int, invert=False, rpm=False, filtro_ns=1000):
+        # Due the backward compatibility, we need to check the type of the pin and the rpm flag
+        # TODO: remove rpm flag in the future
+        if self.di_type != DiType.COUNTER and (di_type == DiType.COUNTER or rpm):
+            self.di_type = DiType.COUNTER
             self.is_rpm = bool(rpm)
             self.last_time_read = time.ticks_ms()
             self.config_as_counter(filtro_ns)
             return
 
-        if self.is_counter and not (is_counter or rpm):
-            self.is_counter = False
+        if self.di_type != DiType.RPM and di_type == DiType.RPM:
+            self.di_type = DiType.RPM
+            self.is_rpm = True
+            self.last_time_read = time.ticks_ms()
+            self.config_as_counter(filtro_ns)
+            return
+
+        if self.di_type != DiType.DIGITAL and di_type == DiType.DIGITAL:
+            self.di_type = DiType.DIGITAL
             self.is_rpm = False
             self.config_as_digital_input()
+            return
+
+        if self.di_type != DiType.TIMER and di_type == DiType.TIMER:
+            self.di_type = DiType.TIMER
+            self.is_rpm = False
+            self.config_as_timer(invert)
+            return
 
     def config_as_digital_input(self):
         self.stop_timer()
-        self.pin = Pin(self.num_pin, Pin.IN, Pin.PULL_DOWN if self.pull_down else Pin.PULL_UP)
+        self.pin = Pin(
+            self.num_pin, Pin.IN, Pin.PULL_DOWN if self.pull_down else Pin.PULL_UP
+        )
 
     def config_as_counter(self, filtro_ns=1000):
         self._ensure_folder()
@@ -66,6 +95,14 @@ class DigitalInput:
         if not self.is_rpm:
             self.last_time_read = time.ticks_ms()
             self._register_start_timer()
+
+    def config_as_timer(self, invert=False, filter_ns=1000):
+        self._ensure_folder()
+        self.saved_count = self._load_counter()
+        self.last_saved_count = self.saved_count
+        self.pin = PinTimer(self.num_pin, not invert)
+        self.pin.clear()
+        self._register_start_timer()
 
     def _register_start_timer(self):
         if self not in DigitalInput._counter_instances:
@@ -121,7 +158,9 @@ class DigitalInput:
             instance._save_counter()
 
     def _get_file_names(self):
-        return [f"{self.folder}/{self.base_name}{i}.json" for i in range(self.max_files)]
+        return [
+            f"{self.folder}/{self.base_name}{i}.json" for i in range(self.max_files)
+        ]
 
     def _load_counter(self):
         max_value = -1
@@ -180,24 +219,43 @@ class DigitalInput:
 
     def get_counter(self):
         return self.saved_count + self.pin.value()
-        # return self.pin.value()
+
+    def get_timer(self):
+        val = (self.saved_count + self.pin.value()) / 3600000
+        print(f"get_timer: {val} hours")
+        return val
 
     async def read_async(self, config={}):
         parameters = params_to_array(
             config.get("params", ""),
             [0, 0, 0, 1000],
         )
-        is_counter = bool(parameters[0] == "1")
+        # TODO: enhance the followind part
+        di_type = DiType.DIGITAL
+        if parameters[0] == "1":
+            di_type = DiType.COUNTER
+        elif parameters[0] == "2":
+            di_type = DiType.TIMER
+        elif parameters[0] == "3":
+            di_type = DiType.RPM
+
         invert = bool(parameters[1] == "1")
         rpm = bool(parameters[2] == "1")
         filtro_ns = int(parameters[3])
 
-        self.toggle_work_pin(is_counter, invert, rpm, filtro_ns)
+        self.toggle_work_pin(di_type, invert, rpm, filtro_ns)
 
-        if self.is_counter:
+        # TODO: separate the logic for each type
+        if self.di_type == DiType.COUNTER:
             if self.is_rpm:
                 return self.get_rpm()
             else:
                 return self.get_counter()
+        elif self.di_type == DiType.TIMER:
+            return self.get_timer()
 
-        return not self.pin.value() if invert and not is_counter else self.pin.value()
+        return (
+            not self.pin.value()
+            if invert and self.di_type == DiType.DIGITAL
+            else self.pin.value()
+        )

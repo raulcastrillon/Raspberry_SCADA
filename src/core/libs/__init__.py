@@ -26,6 +26,8 @@ from .rtc import (
     get_utc_json,
 )
 
+from .pin_timer import PinTimer
+
 __all__ = [
     "simulate_all_motor_faults",
     "guardar_csv",
@@ -46,4 +48,5 @@ __all__ = [
     "to_float",
     "params_to_array",
     "raw_to_value_scale",
+    "PinTimer",
 ]
