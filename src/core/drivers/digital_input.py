@@ -6,7 +6,7 @@ from machine import Pin, Timer
 from core.libs import params_to_array, PinTimer
 
 
-class DIType:
+class DiType:
     DIGITAL = 0
     COUNTER = 1
     TIMER = 2
@@ -28,7 +28,7 @@ class DigitalInput:
         max_files=5,
         save_interval_ms=10000,
         timer_id=3,
-        di_type=DIType.DIGITAL,
+        di_type=DiType.DIGITAL,
     ):
         self.timer_id = timer_id
         self.num_pin = num_pin
@@ -44,9 +44,9 @@ class DigitalInput:
         self.saved_count = 0
         self.last_saved_count = 0
         self.last_time_read = time.ticks_ms()
-        if self.di_type == DIType.COUNTER:
+        if self.di_type == DiType.COUNTER:
             self.config_as_counter()
-        elif self.di_type == DIType.TIMER:
+        elif self.di_type == DiType.TIMER:
             self.config_as_timer()
         else:
             self.config_as_digital_input()
@@ -54,28 +54,28 @@ class DigitalInput:
     def toggle_work_pin(self, di_type: int, invert=False, rpm=False, filtro_ns=1000):
         # Due the backward compatibility, we need to check the type of the pin and the rpm flag
         # TODO: remove rpm flag in the future
-        if self.di_type != DIType.COUNTER and (di_type == DIType.COUNTER or rpm):
-            self.di_type = DIType.COUNTER
+        if self.di_type != DiType.COUNTER and (di_type == DiType.COUNTER or rpm):
+            self.di_type = DiType.COUNTER
             self.is_rpm = bool(rpm)
             self.last_time_read = time.ticks_ms()
             self.config_as_counter(filtro_ns)
             return
 
-        if self.di_type != DIType.RPM and di_type == DIType.RPM:
-            self.di_type = DIType.RPM
+        if self.di_type != DiType.RPM and di_type == DiType.RPM:
+            self.di_type = DiType.RPM
             self.is_rpm = True
             self.last_time_read = time.ticks_ms()
             self.config_as_counter(filtro_ns)
             return
 
-        if self.di_type != DIType.DIGITAL and di_type == DIType.DIGITAL:
-            self.di_type = DIType.DIGITAL
+        if self.di_type != DiType.DIGITAL and di_type == DiType.DIGITAL:
+            self.di_type = DiType.DIGITAL
             self.is_rpm = False
             self.config_as_digital_input()
             return
 
-        if self.di_type != DIType.TIMER and di_type == DIType.TIMER:
-            self.di_type = DIType.TIMER
+        if self.di_type != DiType.TIMER and di_type == DiType.TIMER:
+            self.di_type = DiType.TIMER
             self.is_rpm = False
             self.config_as_timer(invert)
             return
@@ -221,7 +221,7 @@ class DigitalInput:
         return self.saved_count + self.pin.value()
 
     def get_timer(self):
-        val = (self.saved_count + self.pin.value()) / 3600
+        val = (self.saved_count + self.pin.value()) / 3600000
         print(f"get_timer: {val} hours")
         return val
 
@@ -231,13 +231,13 @@ class DigitalInput:
             [0, 0, 0, 1000],
         )
         # TODO: enhance the followind part
-        di_type = DIType.DIGITAL
+        di_type = DiType.DIGITAL
         if parameters[0] == "1":
-            di_type = DIType.COUNTER
+            di_type = DiType.COUNTER
         elif parameters[0] == "2":
-            di_type = DIType.TIMER
+            di_type = DiType.TIMER
         elif parameters[0] == "3":
-            di_type = DIType.RPM
+            di_type = DiType.RPM
 
         invert = bool(parameters[1] == "1")
         rpm = bool(parameters[2] == "1")
@@ -246,16 +246,16 @@ class DigitalInput:
         self.toggle_work_pin(di_type, invert, rpm, filtro_ns)
 
         # TODO: separate the logic for each type
-        if self.di_type == DIType.COUNTER:
+        if self.di_type == DiType.COUNTER:
             if self.is_rpm:
                 return self.get_rpm()
             else:
                 return self.get_counter()
-        elif self.di_type == DIType.TIMER:
+        elif self.di_type == DiType.TIMER:
             return self.get_timer()
 
         return (
             not self.pin.value()
-            if invert and self.di_type == DIType.DIGITAL
+            if invert and self.di_type == DiType.DIGITAL
             else self.pin.value()
         )

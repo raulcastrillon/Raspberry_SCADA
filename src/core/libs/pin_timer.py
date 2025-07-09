@@ -57,4 +57,4 @@ class PinTimer:
         if self.is_running:
             val += time.ticks_diff(time.ticks_ms(), self.start_time)
 
-        return val // 1000  # return value in seconds
+        return val
