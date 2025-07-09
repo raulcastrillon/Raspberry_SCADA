@@ -74,7 +74,7 @@ class IoTask(TaskBase):
             position = to_int(measure.get_config("position", default_position))
             label = measure.get_config("label")
 
-            if measure.type in {IoType.FFT_DATA}:
+            if measure.type in {IoType.FFT_DATA} and to_int(measure.get_config("channel")) not in {0, 1}:
                 value = measure.get_value()
                 value = f"{value[0]:.2f}" if measure.type != IoType.INVALID else "---"
             elif measure.type in {IoType.DI_LOGIC_STATUS, IoType.DI_COUNTER_VALUE}:
@@ -102,12 +102,13 @@ class IoTask(TaskBase):
             )
 
         if len(self.bluetooth_serials) > 0:
-            self.ws300 = WS300()
-            for serial in self.bluetooth_serials:
-                for channel, label in enumerate(["bty", "°C", "x", "y", "z"]):
+            self.ws300 = {}
+            for index, serial in enumerate(self.bluetooth_serials):
+                self.ws300[index] = WS300()
+                for channel, label in enumerate(["batt %", "°C", "x", "y", "z"]):
                     self.shield.add_measurement(
                         Measurement(
-                            get_read_value=functools.partial(self.ws300.read_async, channel=channel),
+                            get_read_value=functools.partial(self.ws300[index].read_async, channel=channel),
                             label=label,
                             slot=Slot.BLUETOOTH,
                             channel=channel,

@@ -64,7 +64,7 @@ class Nextion(Command):
 
             if self.uart.any():
                 data = self.uart.read()
-                self.process_event(data)
+                self.handler_data(data)
                 if "comok" in data:
                     self.baudrate = br
                     print(f"✅ Display connected at {br} baud")
@@ -101,17 +101,7 @@ class Nextion(Command):
             return
 
         data = self._read_raw()
-        split_data = data.split(b"\xff\xff\xff")
-        for cleaned_data in split_data:
-            try:
-                cleaned_data = cleaned_data.decode("utf-8")
-            except UnicodeError:
-                cleaned_data = self.decode_safe(cleaned_data)
-
-            cleaned_data = self.filter_ascii(cleaned_data)
-
-            if cleaned_data and len(cleaned_data) > 0:
-                self.process_event(cleaned_data)
+        self.handler_data(data)
 
     def send_firmware(self, file: io.BufferedReader, file_size):
         try:
@@ -193,6 +183,19 @@ class Nextion(Command):
             self._on_load()
         else:
             self._handle_touch_event(data)
+
+    def handler_data(self, data):
+        split_data = data.split(b"\xff\xff\xff")
+        for cleaned_data in split_data:
+            try:
+                cleaned_data = cleaned_data.decode("utf-8")
+            except UnicodeError:
+                cleaned_data = self.decode_safe(cleaned_data)
+
+            cleaned_data = self.filter_ascii(cleaned_data)
+
+            if cleaned_data and len(cleaned_data) > 0:
+                self.process_event(cleaned_data)
 
     def get_version(self):
         return self.version
