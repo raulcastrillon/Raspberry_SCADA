@@ -37,16 +37,8 @@ import FileTable from "./FileTable";
 
 // Type definitions for the firmware JSON structure
 interface FirmwareData {
-  firmware: string;
   bootloader: string;
-  sha: string;
-  length: number;
-  data_files: string[];
-  tft_files: Array<{
-    name: string;
-    sha: string;
-    length: number;
-  }>;
+  data:string;
 }
 
 // Type definitions
@@ -406,6 +398,36 @@ const EspToolComponent: React.FC = () => {
             defaultFiles.push({
               data: firmwareString,
               address: 0x1000,
+            });
+          }
+        } catch (error) {
+          console.warn("Failed to load firmware:", error);
+          showAlertMessage(
+            "Failed to load firmware file. You may need to add it manually.",
+            "warning"
+          );
+        }
+      }
+
+      if (firmwareData.data) {
+        try {
+          const firmwareResponse = await fetch(
+            `https://fota.fracttal.io/fota/MPY/${firmwareData.data}`,
+            {
+              mode: "cors",
+            }
+          );
+          if (firmwareResponse.ok) {
+            const firmwareBlob = await firmwareResponse.blob();
+            const firmwareDataArray = await firmwareBlob.arrayBuffer();
+            const firmwareBinary = new Uint8Array(firmwareDataArray);
+            const firmwareString = Array.from(firmwareBinary, (byte) =>
+              String.fromCharCode(byte)
+            ).join("");
+
+            defaultFiles.push({
+              data: firmwareString,
+              address: 0xa10000,
             });
           }
         } catch (error) {
