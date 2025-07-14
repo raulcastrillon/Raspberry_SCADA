@@ -173,5 +173,7 @@ cython_debug/
 # PyPI configuration file
 .pypirc
 
+.DS_Store
+
 # auto-generated folder for ulab
 modules/ulab/

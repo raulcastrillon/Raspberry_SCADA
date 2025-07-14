@@ -1,0 +1,147 @@
+#include <stdlib.h>
+#include "py/runtime.h"
+#include "py/obj.h"
+#include "py/objmodule.h"
+#include "py/mphal.h"
+#include "./fft.h"
+
+//=========================================================
+// Start of esp32_fft data type definition
+//=========================================================
+
+typedef struct _esp32_fft_obj_t
+{
+    mp_obj_base_t base;
+    size_t len; // number of complex numbers (length of FFT)
+    // The data is stored as a flat array of floats, where each complex number
+    // is represented by two consecutive floats: [real, imaginary].
+    // For example, if the FFT length is 4, the data array will have
+    // 8 floats: [r0, i0, r1, i1, r2, i2, r3, i3].
+    float *data;
+} esp32_fft_obj_t;
+
+static mp_obj_t esp32_fft_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args);
+static mp_obj_t esp32_fft_clean_up(mp_obj_t self_in);
+static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable);
+
+static mp_obj_t esp32_fft_make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args)
+{
+    // the constructor for esp32_fft should not take any arguments
+    mp_arg_check_num(n_args, n_kw, 0, 0, false);
+
+    esp32_fft_obj_t *self = m_new_obj(esp32_fft_obj_t);
+    self->base.type = type;
+    self->len = 0;
+    self->data = NULL;
+
+    return MP_OBJ_FROM_PTR(self);
+}
+
+static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
+{
+    esp32_fft_obj_t *self = (esp32_fft_obj_t *)MP_OBJ_TO_PTR(self_in);
+    mp_int_t len = mp_obj_get_int(mp_obj_len(iterable));
+
+
+    // Calculate closest power of two
+    size_t power_of_two = 1;
+    while (power_of_two < len)
+        power_of_two <<= 1;
+
+    float *c_data = fft_allocate(power_of_two * 2);
+    if (c_data == NULL)
+        mp_raise_OSError(MP_QSTR_ENOMEM);
+    
+    mp_printf(&mp_plat_print, "c_data allocated\n");
+
+    float *wind = fft_allocate(len);
+    if (wind == NULL)
+    {
+        fft_free(c_data);
+        mp_raise_OSError(MP_QSTR_ENOMEM);
+    }
+    mp_printf(&mp_plat_print, "wind allocated\n");
+
+    // Generate Hann window
+    fft_fill_window_hann(wind, len);
+
+    // Convert iterable data to complex format
+    size_t i = 0;
+    for (i = 0; i < len; i++)
+    {
+        mp_obj_t item = mp_obj_subscr(iterable, MP_OBJ_NEW_SMALL_INT(i), MP_OBJ_SENTINEL);
+        c_data[i * 2] = mp_obj_get_float(item) * wind[i]; // Real part
+        c_data[i * 2 + 1] = 0.0f;                         // Imaginary part
+    }
+    for (; i < power_of_two; i++)
+    {
+        c_data[i * 2] = 0.0f; // Zero padding for unused elements
+        c_data[i * 2 + 1] = 0.0f;
+    }
+
+    fft_free(wind);
+
+    mp_printf(&mp_plat_print, "processing FFT data\n");
+    if (!fft_from_complex_data(c_data, power_of_two))
+    {
+        mp_printf(&mp_plat_print, "FFT processing failed\nCONFIG_DSP_MAX_FFT_SIZE: %d\n", CONFIG_DSP_MAX_FFT_SIZE);
+        fft_free(c_data);
+        mp_raise_OSError(MP_QSTR_ENOBUFS);
+    }
+
+    if (self->data != NULL)
+        esp32_fft_clean_up(MP_OBJ_FROM_PTR(self));
+    self->data = c_data;
+    self->len = power_of_two;
+    
+    mp_printf(&mp_plat_print, "returning processed data\n");
+    mp_obj_t barray = mp_obj_new_bytearray(self->len * 2 * sizeof(float), (uint8_t *)self->data);
+    
+    // TODO: Eval if is not possible to free the buffer inside this function
+    esp32_fft_clean_up(MP_OBJ_FROM_PTR(self));
+    return barray;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(esp32_fft_process_data_obj, esp32_fft_process_data);
+
+static mp_obj_t esp32_fft_clean_up(mp_obj_t self_in)
+{
+    esp32_fft_obj_t *self = (esp32_fft_obj_t *)MP_OBJ_TO_PTR(self_in);
+    if(self->data != NULL)
+    {
+        fft_free(self->data);
+        self->data = NULL;
+        self->len = 0;
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(esp32_fft_clean_up_obj, esp32_fft_clean_up);
+
+static const mp_rom_map_elem_t esp32_fft_locals_dict_table[] = {
+    {MP_ROM_QSTR(MP_QSTR_process_data), MP_ROM_PTR(&esp32_fft_process_data_obj)},
+    {MP_ROM_QSTR(MP_QSTR_clean_up), MP_ROM_PTR(&esp32_fft_clean_up_obj)},
+};
+static MP_DEFINE_CONST_DICT(esp32_fft_locals_dict, esp32_fft_locals_dict_table);
+
+MP_DEFINE_CONST_OBJ_TYPE(
+    esp32_fft_type,
+    MP_QSTR_Esp32Fft,
+    MP_TYPE_FLAG_NONE,
+    make_new, esp32_fft_make_new,
+    locals_dict, &esp32_fft_locals_dict);
+
+//=========================================================
+// End of esp32_fft data type definition
+//=========================================================
+
+static const mp_rom_map_elem_t esp32_fft_module_globals_table[] = {
+    {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_esp32_fft)},
+    {MP_ROM_QSTR(MP_QSTR_Esp32Fft), MP_ROM_PTR(&esp32_fft_type)},
+};
+static MP_DEFINE_CONST_DICT(esp32_fft_module_globals, esp32_fft_module_globals_table);
+
+const mp_obj_module_t esp32_fft_module = {
+    .base = {&mp_type_module},
+    .globals = (mp_obj_dict_t *)&esp32_fft_module_globals,
+};
+
+MP_REGISTER_MODULE(MP_QSTR_esp32_fft, esp32_fft_module);
