@@ -52,15 +52,12 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
     if (c_data == NULL)
         mp_raise_OSError(MP_QSTR_ENOMEM);
     
-    mp_printf(&mp_plat_print, "c_data allocated\n");
-
     float *wind = fft_allocate(len);
     if (wind == NULL)
     {
         fft_free(c_data);
         mp_raise_OSError(MP_QSTR_ENOMEM);
     }
-    mp_printf(&mp_plat_print, "wind allocated\n");
 
     // Generate Hann window
     fft_fill_window_hann(wind, len);
@@ -84,7 +81,7 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
     mp_printf(&mp_plat_print, "processing FFT data\n");
     if (!fft_from_complex_data(c_data, power_of_two))
     {
-        mp_printf(&mp_plat_print, "FFT processing failed\nCONFIG_DSP_MAX_FFT_SIZE: %d\n", CONFIG_DSP_MAX_FFT_SIZE);
+        mp_printf(&mp_plat_print, "FFT processing failed\n");
         fft_free(c_data);
         mp_raise_OSError(MP_QSTR_ENOBUFS);
     }
