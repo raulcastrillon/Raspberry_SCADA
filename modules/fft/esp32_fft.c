@@ -42,7 +42,6 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
     esp32_fft_obj_t *self = (esp32_fft_obj_t *)MP_OBJ_TO_PTR(self_in);
     mp_int_t len = mp_obj_get_int(mp_obj_len(iterable));
 
-
     // Calculate closest power of two
     size_t power_of_two = 1;
     while (power_of_two < len)
@@ -51,7 +50,7 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
     float *c_data = fft_allocate(power_of_two * 2);
     if (c_data == NULL)
         mp_raise_OSError(MP_QSTR_ENOMEM);
-    
+
     float *wind = fft_allocate(len);
     if (wind == NULL)
     {
@@ -78,10 +77,8 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
 
     fft_free(wind);
 
-    mp_printf(&mp_plat_print, "processing FFT data\n");
     if (!fft_from_complex_data(c_data, power_of_two))
     {
-        mp_printf(&mp_plat_print, "FFT processing failed\n");
         fft_free(c_data);
         mp_raise_OSError(MP_QSTR_ENOBUFS);
     }
@@ -90,10 +87,9 @@ static mp_obj_t esp32_fft_process_data(mp_obj_t self_in, mp_obj_t iterable)
         esp32_fft_clean_up(MP_OBJ_FROM_PTR(self));
     self->data = c_data;
     self->len = power_of_two;
-    
-    mp_printf(&mp_plat_print, "returning processed data\n");
+
     mp_obj_t barray = mp_obj_new_bytearray(self->len * 2 * sizeof(float), (uint8_t *)self->data);
-    
+
     // TODO: Eval if is not possible to free the buffer inside this function
     esp32_fft_clean_up(MP_OBJ_FROM_PTR(self));
     return barray;
@@ -103,7 +99,7 @@ static MP_DEFINE_CONST_FUN_OBJ_2(esp32_fft_process_data_obj, esp32_fft_process_d
 static mp_obj_t esp32_fft_clean_up(mp_obj_t self_in)
 {
     esp32_fft_obj_t *self = (esp32_fft_obj_t *)MP_OBJ_TO_PTR(self_in);
-    if(self->data != NULL)
+    if (self->data != NULL)
     {
         fft_free(self->data);
         self->data = NULL;
@@ -130,9 +126,50 @@ MP_DEFINE_CONST_OBJ_TYPE(
 // End of esp32_fft data type definition
 //=========================================================
 
+static mp_obj_t esp32_integrate_euler(mp_obj_t iterable, mp_obj_t dt)
+{
+    // This function integrates the data from the iterable using Euler's method.
+    // It assumes that the iterable contains float values representing the data to be integrated.
+
+    mp_float_t delta_t = mp_obj_get_float(dt);
+    if (delta_t <= 0)
+        mp_raise_OSError(MP_QSTR_EINVAL);
+
+    // Get the length of the iterable
+    mp_int_t len = mp_obj_get_int(mp_obj_len(iterable));
+    float *integrated_data = malloc(len * sizeof(float));
+    if (integrated_data == NULL)
+        mp_raise_OSError(MP_QSTR_ENOMEM);
+
+    // Initialize first value to 0
+    integrated_data[0] = 0.0f;
+
+    // Perform Euler integration: y[n+1] = y[n] + dt * f(x[n])
+    for (mp_int_t i = 1; i < len; i++)
+    {
+        mp_obj_t prev_item = mp_obj_subscr(iterable, MP_OBJ_NEW_SMALL_INT(i - 1), MP_OBJ_SENTINEL);
+        float prev_value = mp_obj_get_float(prev_item);
+        integrated_data[i] = integrated_data[i - 1] + delta_t * prev_value;
+    }
+
+    // Create a new list to return the integrated data
+    mp_obj_t result_list = mp_obj_new_list(len, NULL);
+    for (mp_int_t i = 0; i < len; i++)
+        mp_obj_list_store(result_list, MP_OBJ_NEW_SMALL_INT(i), mp_obj_new_float(integrated_data[i]));
+
+    // b_arr = mp_obj_new_bytearray(len * sizeof(float), (uint8_t *)integrated_data);
+    // Clean up allocated memory
+    free(integrated_data);
+
+    return result_list;
+    // return b_arr;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(esp32_integrate_euler_obj, esp32_integrate_euler);
+
 static const mp_rom_map_elem_t esp32_fft_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_esp32_fft)},
     {MP_ROM_QSTR(MP_QSTR_Esp32Fft), MP_ROM_PTR(&esp32_fft_type)},
+    {MP_ROM_QSTR(MP_QSTR_integrate_euler), MP_ROM_PTR(&esp32_integrate_euler_obj)},
 };
 static MP_DEFINE_CONST_DICT(esp32_fft_module_globals, esp32_fft_module_globals_table);
 

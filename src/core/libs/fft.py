@@ -1,7 +1,6 @@
 import math
 from ulab import numpy as np
-from esp32_fft import Esp32Fft
-
+from esp32_fft import Esp32Fft, integrate_euler
 
 # Simulación de fallos en motores eléctricos
 def simulate_all_motor_faults(samples=8192, fs=10000):
@@ -56,18 +55,16 @@ def pad_to_next_pow2(signal):
         print(f"Error en pad_to_next_pow2: {e}")
         raise e
 
-
 def rms_global(signal, fs=1000):
-    # 1. Parámetros
+    """
+    Current implementation - you can replace this with either option above
+    """
     dt = 1 / fs
-
     # 2. Asegurarse de que la señal es un array de numpy
     aceleracion = np.array(signal)
-
+    
     # 4. Integrar para obtener velocidad en m/s
-    velocidad = np.zeros(len(aceleracion))
-    for i in range(1, len(aceleracion)):
-        velocidad[i] = velocidad[i - 1] + aceleracion[i] * dt
+    velocidad = np.array(integrate_euler(aceleracion, dt))
 
     # 5. Calcular RMS de la velocidad
     return np.sqrt(np.mean(velocidad**2))
