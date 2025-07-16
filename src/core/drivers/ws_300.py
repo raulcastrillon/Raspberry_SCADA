@@ -349,6 +349,26 @@ class WS300:
             n = 9
         # Asumimos que q_val ya es entero con signo (gracias a struct.unpack)
         return q_val / (1 << n)
+    
+    def _raw_data_to_acceleration(self, raw_data):
+        """
+        Convierte los datos crudos de vibración a aceleración en mm/s².
+        
+        Args:
+            raw_data: Lista de aceleraciones en unidades g
+            
+        Returns:
+            Lista de aceleraciones en mm/s²
+        """
+        # Conversión de g a mm/s²
+        # 1g = 9806.65 mm/s²
+        g_to_mm_per_s2 = 9806.65
+        
+        # Convertir cada valor de g a mm/s²
+        for i in range(len(raw_data)):
+            raw_data[i] = raw_data[i] * g_to_mm_per_s2
+        
+        return raw_data
 
     async def update_axis(self):
         if self.is_connected():
@@ -361,9 +381,11 @@ class WS300:
             count = len(buffer) // 2
             raw = [self._q_to_float(sample) for sample in struct.unpack(f"<{count}h", buffer)]
             calibrated_fs = self._vibration_data["config"]["calibrated_fs"]
-            rms = rms_global(raw, calibrated_fs)
             freq_bins, magnitude = compute_fft(raw, calibrated_fs)
             peaks = find_top_peaks(freq_bins, magnitude, 20)
+            self._raw_data_to_acceleration(raw)
+            rms = rms_global(raw, calibrated_fs)
+            print(f"RMS {axis}: {rms:.4f} mm/s²")
             self._vibration_data[axis] = [rms] + peaks
             if self._notify_callback:
                 self._notify_callback(axis, self._vibration_data[axis])

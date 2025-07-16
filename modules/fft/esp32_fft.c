@@ -166,10 +166,51 @@ static mp_obj_t esp32_integrate_euler(mp_obj_t iterable, mp_obj_t dt)
 }
 static MP_DEFINE_CONST_FUN_OBJ_2(esp32_integrate_euler_obj, esp32_integrate_euler);
 
+static mp_obj_t esp32_integrate_trapz(mp_obj_t iterable, mp_obj_t dt)
+{
+    // This function integrates the data from the iterable using the trapezoidal rule.
+    // It assumes that the iterable contains float values representing the data to be integrated.
+
+    mp_float_t delta_t = mp_obj_get_float(dt);
+    if (delta_t <= 0)
+        mp_raise_OSError(MP_QSTR_EINVAL);
+
+    // Get the length of the iterable
+    mp_int_t len = mp_obj_get_int(mp_obj_len(iterable));
+    float *integrated_data = malloc(len * sizeof(float));
+    if (integrated_data == NULL)
+        mp_raise_OSError(MP_QSTR_ENOMEM);
+
+    // Initialize first value to 0
+    integrated_data[0] = 0.0f;
+
+    // Perform trapezoidal integration: y[n+1] = y[n] + 0.5 * dt * (f(x[n]) + f(x[n+1]))
+    for (mp_int_t i = 1; i < len; i++)
+    {
+        mp_obj_t prev_item = mp_obj_subscr(iterable, MP_OBJ_NEW_SMALL_INT(i - 1), MP_OBJ_SENTINEL);
+        mp_obj_t curr_item = mp_obj_subscr(iterable, MP_OBJ_NEW_SMALL_INT(i), MP_OBJ_SENTINEL);
+        float prev_value = mp_obj_get_float(prev_item);
+        float curr_value = mp_obj_get_float(curr_item);
+        integrated_data[i] = integrated_data[i - 1] + 0.5f * delta_t * (prev_value + curr_value);
+    }
+
+    // Create a new list to return the integrated data
+    mp_obj_t result_list = mp_obj_new_list(len, NULL);
+    for (mp_int_t i = 0; i < len; i++)
+        mp_obj_list_store(result_list, MP_OBJ_NEW_SMALL_INT(i), mp_obj_new_float(integrated_data[i]));
+
+    // Clean up allocated memory
+    free(integrated_data);
+
+    return result_list;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(esp32_integrate_trapz_obj, esp32_integrate_trapz);
+
 static const mp_rom_map_elem_t esp32_fft_module_globals_table[] = {
     {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_esp32_fft)},
     {MP_ROM_QSTR(MP_QSTR_Esp32Fft), MP_ROM_PTR(&esp32_fft_type)},
     {MP_ROM_QSTR(MP_QSTR_integrate_euler), MP_ROM_PTR(&esp32_integrate_euler_obj)},
+    {MP_ROM_QSTR(MP_QSTR_integrate_trapz), MP_ROM_PTR(&esp32_integrate_trapz_obj)},
 };
 static MP_DEFINE_CONST_DICT(esp32_fft_module_globals, esp32_fft_module_globals_table);
 
