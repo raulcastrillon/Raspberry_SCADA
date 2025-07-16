@@ -335,6 +335,14 @@ class WS300:
         self._ble.gattc_discover_characteristics(self._conn_handle, start_handle, end_handle)
         return True
 
+    def _ensure_buffer_type(self, axis):
+        """Ensure the buffer for the given axis is a bytearray."""
+        buffer_key = f"{axis}_buffer"
+        if not isinstance(self._vibration_data[buffer_key], bytearray):
+            print(f"Warning: {buffer_key} is not bytearray, reinitializing...")
+            self._vibration_data[buffer_key] = bytearray()
+        return self._vibration_data[buffer_key]
+
     def _q_to_float(self, q_val):
         # Convierte un valor Qm.n a float
         # Determina el número de bits y la posición del punto decimal
@@ -377,7 +385,7 @@ class WS300:
 
         print("All data pages received, processing peaks...")
         for axis in ["x", "y", "z"]:
-            buffer = self._vibration_data[f"{axis}_buffer"]
+            buffer = self._ensure_buffer_type(axis)
             count = len(buffer) // 2
             raw = [self._q_to_float(sample) for sample in struct.unpack(f"<{count}h", buffer)]
             calibrated_fs = self._vibration_data["config"]["calibrated_fs"]
@@ -389,7 +397,7 @@ class WS300:
             self._vibration_data[axis] = [rms] + peaks
             if self._notify_callback:
                 self._notify_callback(axis, self._vibration_data[axis])
-            self._vibration_data[f"{axis}_buffer"] = None
+            self._vibration_data[f"{axis}_buffer"] = bytearray()
             gc.collect()
             await asyncio.sleep(0.2)  # Yield control to the event loop
 
@@ -430,34 +438,34 @@ class WS300:
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["x_buffer"] = bytearray()  # Reset buffer for x-axis data
-                elif len(self._vibration_data["x_buffer"]) >= page * 242:
+                elif len(self._ensure_buffer_type("x")) >= page * 242:
                     print(f"X-axis page {page} complete, processing data...")
                     self._wait_for_notify.remove(self._data_x_handle)
             elif value_handle == self._data_x_handle:
                 # X-axis vibration data
-                self._vibration_data["x_buffer"].extend(data[2:])
+                self._ensure_buffer_type("x").extend(data[2:])
             elif value_handle == self._data_y_page_handle:
                 # Y-axis page data
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["y_buffer"] = bytearray()  # Reset buffer for Y-axis data
-                elif len(self._vibration_data["y_buffer"]) >= page * 242:
+                elif len(self._ensure_buffer_type("y")) >= page * 242:
                     print(f"y-axis page {page} complete, processing data...")
                     self._wait_for_notify.remove(self._data_y_handle)
             elif value_handle == self._data_y_handle:
                 # Y-axis vibration data
-                self._vibration_data["y_buffer"].extend(data[2:])
+                self._ensure_buffer_type("y").extend(data[2:])
             elif value_handle == self._data_z_page_handle:
                 # Z-axis page data
                 page = struct.unpack("<B", data[:1])[0]
                 if page == 0:
                     self._vibration_data["z_buffer"] = bytearray()  # Reset buffer for Z-axis data
-                elif len(self._vibration_data["z_buffer"]) >= page * 242:
+                elif len(self._ensure_buffer_type("z")) >= page * 242:
                     print(f"z-axis page {page} complete, processing data...")
                     self._wait_for_notify.remove(self._data_z_handle)
             elif value_handle == self._data_z_handle:
                 # Z-axis vibration data
-                self._vibration_data["z_buffer"].extend(data[2:])
+                self._ensure_buffer_type("z").extend(data[2:])
 
             if not self._wait_for_notify:
                 asyncio.create_task(self.update_axis())
@@ -592,7 +600,7 @@ class WS300:
                 print(f"Failed to enable notifications for handle {handle}: {e}")
 
         for axis in ["x", "y", "z"]:
-            self._vibration_data[f"{axis}_buffer"] = None
+            self._vibration_data[f"{axis}_buffer"] = bytearray()
 
     def setup_for_optimized_connection(self, notify_callback=None):
         """
