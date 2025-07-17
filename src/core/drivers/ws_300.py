@@ -101,6 +101,7 @@ class WS300:
         WS300._instances.append(self)
         self._reset()
         # Cached values for vibration data
+        self._update_values = False
         self._vibration_data = {
             # Factory Default Configs
             "config": None,
@@ -357,25 +358,25 @@ class WS300:
             n = 9
         # Asumimos que q_val ya es entero con signo (gracias a struct.unpack)
         return q_val / (1 << n)
-    
+
     def _raw_data_to_acceleration(self, raw_data):
         """
         Convierte los datos crudos de vibración a aceleración en mm/s².
-        
+
         Args:
             raw_data: Lista de aceleraciones en unidades g
-            
+
         Returns:
             Lista de aceleraciones en mm/s²
         """
         # Conversión de g a mm/s²
         # 1g = 9806.65 mm/s²
         g_to_mm_per_s2 = 9806.65
-        
+
         # Convertir cada valor de g a mm/s²
         for i in range(len(raw_data)):
             raw_data[i] = raw_data[i] * g_to_mm_per_s2
-        
+
         return raw_data
 
     async def update_axis(self):
@@ -400,6 +401,8 @@ class WS300:
             self._vibration_data[f"{axis}_buffer"] = bytearray()
             gc.collect()
             await asyncio.sleep(0.2)  # Yield control to the event loop
+
+        self._update_values = False
 
     def _update_value(self, value_handle, data):
         """Update the appropriate value based on the characteristic handle."""
@@ -468,7 +471,7 @@ class WS300:
                 self._ensure_buffer_type("z").extend(data[2:])
 
             if not self._wait_for_notify:
-                asyncio.create_task(self.update_axis())
+                self._update_values = True
 
         except Exception as e:
             sys.print_exception(e)
@@ -531,7 +534,10 @@ class WS300:
     def disconnect(self):
         if self._conn_handle is None:
             return
-        self._ble.gap_disconnect(self._conn_handle)
+        try:
+            self._ble.gap_disconnect(self._conn_handle)
+        except OSError as e:
+            print("Disconnect", e)
         self._reset()
 
     def start_reading(self):
@@ -631,7 +637,10 @@ class WS300:
             return
         self.connect(addr_type, addr, self.setup_for_optimized_connection)
 
-    def take_reading(self, serial):
+    async def take_reading(self, serial):
+        if self._update_values:
+            await self.update_axis()
+
         time_diff = time.ticks_diff(time.ticks_ms(), self.last_read_rate)
         self._serial = serial
         if time_diff > self.local_read_rate:
@@ -649,7 +658,7 @@ class WS300:
             )
             serial = int(parameters[0])  # Serial number of the WS300 device
 
-            self.take_reading(serial)
+            await self.take_reading(serial)
 
             if channel == 0:
                 return self._vibration_data["battery"]
