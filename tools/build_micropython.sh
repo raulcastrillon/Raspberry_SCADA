@@ -253,7 +253,7 @@ list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../
 list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/fft)
 
 list(APPEND MICROPY_DEF_BOARD
-    MICROPY_HW_BOARD_NAME="FRACTTAL \${VERSION_ID}"
+    MICROPY_HW_BOARD_NAME="FRACTTAL ${VERSION_ID}"
 )
 EOL
 
@@ -679,6 +679,7 @@ json=$(cat <<EOF
 {
   "firmware": "ota_$NAME_BIN_EXT",
   "bootloader": "firmware_$NAME_BIN_EXT",
+  "data": "www_$NAME_BIN_EXT",
   "sha": "$sha",
   "length": $length,
   "data_files": ["logo.webp", "favicon.ico", "index.html", "script.js", "style.css", "config.init", "shield.ini"],
