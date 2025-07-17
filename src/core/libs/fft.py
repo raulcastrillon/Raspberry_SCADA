@@ -65,6 +65,7 @@ def rms_global(signal, fs=1000):
     
     # 4. Integrar para obtener velocidad en m/s
     velocidad = np.array(integrate_euler(aceleracion, dt))
+    # velocidad = np.array(integrate_trapz(aceleracion, dt))
 
     # 5. Calcular RMS de la velocidad
     return np.sqrt(np.mean(velocidad**2))
