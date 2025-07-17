@@ -7,7 +7,7 @@ from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
 from core.drivers import MODBUS, WS300
 from core.libs import get_local_time
-from core.board import Main, IoType, PAGE_MAIN, Measurement, Slot, display, network_manager
+from core.board import Main, IoType, PAGE_MAIN, Measurement, Slot, display, network_manager, IoType
 from core.board.pin_out import (
     i2c_1,
     modem_modbus_uart,
@@ -114,6 +114,7 @@ class IoTask(TaskBase):
                             channel=channel,
                             params=str(serial),
                             max_samples=1,
+                            index=IoType.AI_PHYSICAL_VALUE_F if channel == 0 or channel == 1 else IoType.FFT_DATA,
                         ),
                     )
         else:
