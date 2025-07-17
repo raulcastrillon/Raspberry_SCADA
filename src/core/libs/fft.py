@@ -1,6 +1,6 @@
 import math
 from ulab import numpy as np
-
+from esp32_fft import Esp32Fft, integrate_euler
 
 # Simulación de fallos en motores eléctricos
 def simulate_all_motor_faults(samples=8192, fs=10000):
@@ -55,18 +55,17 @@ def pad_to_next_pow2(signal):
         print(f"Error en pad_to_next_pow2: {e}")
         raise e
 
-
 def rms_global(signal, fs=1000):
-    # 1. Parámetros
+    """
+    Current implementation - you can replace this with either option above
+    """
     dt = 1 / fs
-
     # 2. Asegurarse de que la señal es un array de numpy
     aceleracion = np.array(signal)
-
+    
     # 4. Integrar para obtener velocidad en m/s
-    velocidad = np.zeros(len(aceleracion))
-    for i in range(1, len(aceleracion)):
-        velocidad[i] = velocidad[i - 1] + aceleracion[i] * dt
+    velocidad = np.array(integrate_euler(aceleracion, dt))
+    # velocidad = np.array(integrate_trapz(aceleracion, dt))
 
     # 5. Calcular RMS de la velocidad
     return np.sqrt(np.mean(velocidad**2))
@@ -74,32 +73,14 @@ def rms_global(signal, fs=1000):
 
 # Función para aplicar ventana y calcular FFT
 def compute_fft(origin_signal, fs=1000, window_type="hanning"):
-    signal = pad_to_next_pow2(origin_signal)
-    n = len(signal)
-
-    # Aplicar ventana
-    if window_type.lower() == "hanning":
-        window = 0.5 * (1 - np.cos(2 * np.pi * np.arange(n) / n))
-        window_correction = 2.0  # Factor de corrección para ventana Hanning
-    elif window_type.lower() == "hamming":
-        window = 0.54 - 0.46 * np.cos(2 * np.pi * np.arange(n) / n)
-        window_correction = 1.85  # Factor de corrección aproximado para ventana Hamming
-    elif window_type.lower() == "blackman":
-        window = (
-            0.42
-            - 0.5 * np.cos(2 * np.pi * np.arange(n) / n)
-            + 0.08 * np.cos(4 * np.pi * np.arange(n) / n)
-        )
-        window_correction = 2.8  # Factor de corrección aproximado para ventana Blackman
-    else:  # rectangular (sin ventana)
-        window = np.ones(n)
-        window_correction = 1.0
-
-    # Aplicar ventana a la señal
-    windowed_signal = signal * window
+    window_correction = 2.0  # Factor de corrección para ventana Hanning
+    signal = origin_signal
 
     # Calcular FFT
-    fft_result = np.fft.fft(windowed_signal)
+    fft = Esp32Fft()
+    b_array = fft.process_data(signal)
+    fft_result= np.frombuffer(b_array, dtype=np.complex)
+    n = len(fft_result)
 
     # Solo usar la mitad del espectro (hasta la frecuencia de Nyquist)
     n_bins = n // 2

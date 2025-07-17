@@ -6,6 +6,7 @@ from core.libs.utils import to_int
 from .config import load_config, write_config
 from core.libs import to_float
 from core.libs.rtc import is_timed_out
+from core.drivers import DiType
 
 
 # I/O-type-index
@@ -13,6 +14,7 @@ class IoType:
     INVALID = 0
     DI_LOGIC_STATUS = 1
     DI_COUNTER_VALUE = 2
+    DI_TIMER_VALUE = 3
     AI_PHYSICAL_VALUE = 19
     AI_PHYSICAL_VALUE_F = 23
     EXPANSION_BIT_DATA = 30
@@ -116,9 +118,11 @@ class Measurement:
 
         if slot in {Slot.IO_DIGITAL}:
             valid_type = IoType.DI_LOGIC_STATUS
-            is_counter = to_int(params[0], 0) == 1
-            if is_counter:
+            di_type = to_int(params[0], 0)
+            if di_type == DiType.COUNTER or di_type == DiType.RPM:
                 valid_type = IoType.DI_COUNTER_VALUE
+            elif to_int(params[0], 0) == DiType.TIMER:
+                valid_type = IoType.DI_TIMER_VALUE
         elif slot == Slot.MODBUS:
             valid_type = IoType.EXPANSION_WORD_DATA
         elif slot == Slot.BLUETOOTH:
@@ -237,7 +241,11 @@ class Measurement:
 
             await self._handle_alarm(value)
 
-            if self.type not in {IoType.DI_LOGIC_STATUS, IoType.DI_COUNTER_VALUE}:
+            if self.type not in {
+                IoType.DI_LOGIC_STATUS,
+                IoType.DI_COUNTER_VALUE,
+                IoType.DI_TIMER_VALUE,
+            }:
                 if len(self._value_samples) >= self._max_samples:
                     self._value_samples.pop(0)
                 self._value_samples.append(value)

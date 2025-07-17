@@ -177,6 +177,17 @@ make submodules || { echo -e "${RED}Error al inicializar submódulos de ESP32.${
 
 ESP32_DIR="${BUILD_DIR}/micropython/ports/esp32/boards/ESP32_GENERIC"
 
+# # crear archivo de dependencias para ESP32_GENERIC
+# cat > $ESP32_DIR/../../idf_component.yml<< 'EOL'
+# dependencies:
+#   idf:
+#     version: '>=4.1.0'
+#   espressif/esp-dsp:
+#     version: '*'
+#     rules:
+#       - if: "idf_version >=4.1"
+# EOL
+
 # Archivo de configuración personalizado para sdkconfig
 cat > $ESP32_DIR/sdkconfig.16mb << 'EOL'
 CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
@@ -188,6 +199,23 @@ CONFIG_MBEDTLS_TLS_CLIENT=y
 CONFIG_MBEDTLS_TLS_SERVER=y
 CONFIG_SPIRAM_SPEED=80
 CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+#
+# DSP Library
+#
+CONFIG_DSP_OPTIMIZATIONS_SUPPORTED=y
+# CONFIG_DSP_ANSI is not set
+CONFIG_DSP_OPTIMIZED=y
+CONFIG_DSP_OPTIMIZATION=1
+# CONFIG_DSP_MAX_FFT_SIZE_512 is not set
+# CONFIG_DSP_MAX_FFT_SIZE_1024 is not set
+# CONFIG_DSP_MAX_FFT_SIZE_2048 is not set
+# CONFIG_DSP_MAX_FFT_SIZE_4096 is not set
+# CONFIG_DSP_MAX_FFT_SIZE_8192 is not set
+CONFIG_DSP_MAX_FFT_SIZE_16384=y
+# CONFIG_DSP_MAX_FFT_SIZE_32768 is not set
+CONFIG_DSP_MAX_FFT_SIZE=16384
+# end of DSP Library
 EOL
 
 # Archivo de configuración personalizado para sdkconfig
@@ -212,15 +240,20 @@ set(MICROPY_PY_ULAB_LINALG (1))
 set(MICROPY_PY_ULAB_NUMERICAL (1))
 set(MICROPY_PY_ULAB_POLY (1))
 
+# Habilitar ESP-DSP
+set(MICROPY_PY_ESP_DSP (1))
+
 # Incluir ulab en el build (agregar directorios a incluir)
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/ulab)
+list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/ulab)
 
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/pcnt)
+list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/pcnt)
 
-list(APPEND MICROPY_USER_C_MODULES ${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/enc28j60)
+list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/enc28j60)
+
+list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/fft)
 
 list(APPEND MICROPY_DEF_BOARD
-    MICROPY_HW_BOARD_NAME="FRACTTAL ${VERSION_ID}"
+    MICROPY_HW_BOARD_NAME="FRACTTAL \${VERSION_ID}"
 )
 EOL
 
@@ -252,6 +285,10 @@ EOL
 
 # Limpiar compilaciones anteriores
 make clean
+
+# Agregar el componente ESP-DSP para optimizar el rendimiento en el calculo de FFT
+source "$ESPIDF/export.sh" || { echo -e "${RED}No se pudo configurar el entorno ESP-IDF.${NC}"; exit 1; }
+idf.py add-dependency "espressif/esp-dsp"
 
 # Crear y limpiar directorio custom-freezer
 echo -e "\n${YELLOW}Preparando directorio custom-freezer...${NC}"
