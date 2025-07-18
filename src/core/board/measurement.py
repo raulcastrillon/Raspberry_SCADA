@@ -126,7 +126,7 @@ class Measurement:
         elif slot == Slot.MODBUS:
             valid_type = IoType.EXPANSION_WORD_DATA
         elif slot == Slot.BLUETOOTH:
-            valid_type = IoType.FFT_DATA
+            valid_type = self._index
         elif slot == Slot.RFID:
             valid_type = IoType.RFID_TAG_READ
 
