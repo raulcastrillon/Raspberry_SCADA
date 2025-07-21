@@ -2,8 +2,7 @@ import asyncio
 
 from core.board.config import to_bool
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
-from core.tasks.task_watchdog import PAGE_EVENT_CONFIG
-from core.board import display, ShieldType, PAGE_MAIN, load_config
+from core.board import display, ShieldType, PAGE_MAIN, PAGE_EVENT_CONFIG,load_config
 
 
 reporting_worker: TaskReporting | None = None
