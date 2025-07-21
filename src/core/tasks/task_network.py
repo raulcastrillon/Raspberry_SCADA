@@ -1,12 +1,12 @@
 import asyncio
 import os
 
-from core.board import network_manager, PAGE_NETWORK, display
+from core.board import network_manager, gui, UIState, UIEvent
 
 
 def update_display():
     os_name = os.uname()
-    display.page_network(
+    gui.page_network(
         network_manager.get_mac(),
         network_manager.get_ip(),
         network_manager.get_ssid(),
@@ -14,10 +14,13 @@ def update_display():
         network_manager.get_rssi(),
     )
 
+def _change_state(state):
+    if gui.state == UIState.NETWORK:
+        update_display()
 
 async def internet_connection():
     ip = None
-    display.on_page(PAGE_NETWORK, update_display)
+    gui.on_event(UIEvent.CHANGE_STATE, _change_state)
 
     while True:
         await network_manager.manage_network()

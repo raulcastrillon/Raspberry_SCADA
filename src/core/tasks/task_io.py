@@ -7,7 +7,8 @@ from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
 from core.drivers import MODBUS, WS300
 from core.libs import get_local_time
-from core.board import Main, IoType, PAGE_MAIN, Measurement, Slot, display, network_manager, IoType
+from core.board import Main, IoType, Measurement, Slot, network_manager
+from core.board.gui import gui, GUI, UIState, UIEvent
 from core.board.pin_out import (
     i2c_1,
     modem_modbus_uart,
@@ -34,14 +35,19 @@ class IoTask(TaskBase):
 
     def update_display_hour():
         current_time = get_local_time()
-        display.label("date", f"{current_time[0]:04d}-{current_time[1]:02d}-{current_time[2]:02d}")
-        display.label("hour", f"{current_time[4]:02d}:{current_time[5]:02d}")
+        gui.set_label(
+            "date", f"{current_time[0]:04d}-{current_time[1]:02d}-{current_time[2]:02d}"
+        )
+        gui.set_label("hour", f"{current_time[4]:02d}:{current_time[5]:02d}")
 
-    def update_display(self):
+    def update_ui(self):
+        if not isinstance(gui, GUI) or gui.state != UIState.MAIN:
+            return
+
         for key, value in self.values.items():
-            display.label(key, value)
+            gui.set_label(key, value)
         rssi = network_manager.get_rssi()
-        display.wifi_status(rssi)
+        gui.wifi_status(rssi)
         IoTask.update_display_hour()
 
     async def modbus_slave_send(self, measurements):
@@ -74,20 +80,30 @@ class IoTask(TaskBase):
             position = to_int(measure.get_config("position", default_position))
             label = measure.get_config("label")
 
-            if measure.type in {IoType.FFT_DATA} and to_int(measure.get_config("channel")) not in {0, 1}:
+            if measure.type in {IoType.FFT_DATA} and to_int(
+                measure.get_config("channel")
+            ) not in {0, 1}:
                 value = measure.get_value()
                 value = f"{value[0]:.2f}" if measure.type != IoType.INVALID else "---"
             elif measure.type in {IoType.DI_LOGIC_STATUS, IoType.DI_COUNTER_VALUE}:
-                value = f"{int(measure.get_value())}" if measure.type != IoType.INVALID else "---"
+                value = (
+                    f"{int(measure.get_value())}"
+                    if measure.type != IoType.INVALID
+                    else "---"
+                )
             else:
-                value = f"{measure.get_value():.1f}" if measure.type != IoType.INVALID else "---"
+                value = (
+                    f"{measure.get_value():.1f}"
+                    if measure.type != IoType.INVALID
+                    else "---"
+                )
 
             self.values[f"lbl_{position}"] = label
             self.values[f"value_{position}"] = value
 
     async def run(self, is_modbus_slave: bool = False):
         print("Starting IO task, configurando shield")
-        display.on_page(PAGE_MAIN, self.update_display)
+        gui.on_event(UIEvent.CHANGE_STATE, self.update_ui)
 
         await self.shield.config_async()
 
@@ -108,13 +124,19 @@ class IoTask(TaskBase):
                 for channel, label in enumerate(["batt %", "°C", "x", "y", "z"]):
                     self.shield.add_measurement(
                         Measurement(
-                            get_read_value=functools.partial(self.ws300[index].read_async, channel=channel),
+                            get_read_value=functools.partial(
+                                self.ws300[index].read_async, channel=channel
+                            ),
                             label=label,
                             slot=Slot.BLUETOOTH,
                             channel=channel,
                             params=str(serial),
                             max_samples=1,
-                            index=IoType.AI_PHYSICAL_VALUE_F if channel == 0 or channel == 1 else IoType.FFT_DATA,
+                            index=(
+                                IoType.AI_PHYSICAL_VALUE_F
+                                if channel == 0 or channel == 1
+                                else IoType.FFT_DATA
+                            ),
                         ),
                     )
         else:
@@ -128,8 +150,7 @@ class IoTask(TaskBase):
                     self.acknowledge_resume()
 
                 await self.read_io()
-                if display.current_page == PAGE_MAIN:
-                    self.update_display()
+                self.update_ui()
             except Exception as e:
                 sys.print_exception(e)
                 print("Error reading sensors:", e)

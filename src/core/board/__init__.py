@@ -14,6 +14,8 @@ from .display import (
     PAGE_EVENT_CONFIG,
     PAGE_CONFIG,
 )
+from .ui import UIState, UIEvent, UIComponent
+from .gui import gui
 
 __all__ = [
     "Main",
@@ -40,4 +42,8 @@ __all__ = [
     "Slot",
     "Measurement",
     "network_manager",
+    "UIState",
+    "UIEvent",
+    "UIComponent",
+    "gui",
 ]

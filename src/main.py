@@ -2,7 +2,7 @@ import asyncio
 
 from core.board.config import to_bool
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
-from core.board import display, ShieldType, PAGE_MAIN, PAGE_EVENT_CONFIG,load_config
+from core.board import gui, UIState, ShieldType, PAGE_EVENT_CONFIG,load_config
 
 
 reporting_worker: TaskReporting | None = None
@@ -38,7 +38,7 @@ async def on_finish_update_process():
     if io_worker:
         await io_worker.resume()
 
-    display.goto_page(PAGE_MAIN)
+    gui.set_state(UIState.MAIN)
 
 
 async def main():

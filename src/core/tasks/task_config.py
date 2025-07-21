@@ -8,8 +8,6 @@ from core.drivers import DigitalInput
 from core.board.config import get_flat_config, flat_config_update
 from core.libs import HttpServer
 from core.board import (
-    display,
-    PAGE_NETWORK,
     update_config,
     get_root_path,
     load_config,
@@ -152,17 +150,6 @@ def scan_wifi():
     sta.active(False)  # Deactivate station mode
 
 
-def update_display():
-    global ip, ssid
-    display.page_network(
-        mac,
-        ip,
-        ssid,
-        "1.0",
-        -50,
-    )
-
-
 def access_point():
     global ip, subnet_mask, gateway, dns_server, ssid
 
@@ -196,5 +183,4 @@ async def start_access_point():
     scan_wifi()
     await asyncio.sleep(1)
     access_point()
-    display.on_page(PAGE_NETWORK, update_display)
     await server.start()

@@ -8,6 +8,7 @@ from core.board.config import delete_all_records
 from core.libs.rtc import is_timed_out
 from core.board import update_config, write_config
 from core.board import (
+    gui,
     display,
     PAGE_EVENT_CONFIG,
     PAGE_MAIN,
@@ -16,6 +17,8 @@ from core.board import (
     BTN_RESET,
     PAGE_CONFIG,
 )
+from core.board.ui import UIEvent, UIState
+
 from core.board.pin_out import factory_modem_reset_pin, buzzer, wdt
 
 
@@ -46,7 +49,7 @@ class TaskWatchDog(TaskBase):
             write_config(default_config)
             delete_all_records()
             time.sleep(4)
-            display.reset()
+            gui.hw_reset()
         else:
             update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración
 
@@ -60,10 +63,10 @@ class TaskWatchDog(TaskBase):
         buzzer.on()
         time.sleep(1)
         buzzer.off()
-        display.reset()
+        gui.hw_reset()
         update_config("general", "mode", PAGE_MAIN)
         main_reset()
-
+        
     async def run(self, mode, on_start_update=None):
         # Configuración del botón
         ota.rollback.cancel()  # Cancela rollback
@@ -80,19 +83,16 @@ class TaskWatchDog(TaskBase):
             self._on_start_update_process = on_start_update
 
         if mode == PAGE_EVENT_CONFIG:
+            # TODO: use gui instead of display
             display.on_load(lambda: display.goto_page(PAGE_CONFIG))
         else:
-            display.on_page(PAGE_EVENT_CONFIG, self.reset_to_factory)  # Botón de fábrica "soft"
+            gui.on_event(UIEvent.START_CONFIG, self.reset_to_factory)
 
-        display.on_button(
-            BTN_FACTORY_HARD,
-            lambda: self.reset_to_factory(True),
-        )  # Botón de fábrica "hard"
+        gui.on_event(UIEvent.FACTORY_RESET, lambda: self.reset_to_factory(True))
 
-        # display.on_button(BTN_OTA, event_ota_update)  # Botón de actualización de firmware
         if self._on_start_update_process:
-            display.on_button(BTN_OTA, self._on_start_update_process)  # Botón de actualización de firmware
-        display.on_button(BTN_RESET, self.reset_machine)  # Botón de reinicio
+            gui.on_event(UIEvent.START_OTA, self._on_start_update_process)
+        gui.on_event(UIEvent.REBOOT, self.reset_machine)
 
         # Crear un temporizador OTA
         self.timer_ota = Timer(0)
