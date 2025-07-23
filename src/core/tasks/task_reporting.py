@@ -5,9 +5,9 @@ import machine
 
 from .task_base import TaskBase
 from core.drivers import DigitalInput
-from core.libs.rtc import is_timed_out, update_ntp_time
+from core.libs.rtc import is_timed_out, update_ntp_time, get_utc_json, is_rtc_set
 from core.board import Main, display, load_config
-from core.libs import get_utc_json, PersistentQueue
+from core.libs import PersistentQueue
 from core.libs.utils import to_int
 from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import ClientServer
@@ -167,6 +167,11 @@ class TaskReporting(TaskBase):
         self._check_for_queue_timeout()
 
     def on_publish(self, average=False, event=128):
+
+        if not is_rtc_set():
+            print("RTC not set, skipping data publishing...")
+            return
+
         chip_id = machine.unique_id()
         name = os.uname().machine.replace(" with ESP32", "")
         data = {

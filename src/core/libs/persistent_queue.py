@@ -198,7 +198,7 @@ class PersistentQueue:
         """
         # Add timestamp if not present
         if "TIME" not in item:
-            item["QUEUE_TIMESTAMP"] = (
+            item["TIME"] = (
                 "{:04d}-{:02d}-{:02d}T{:02d}:{:02d}:{:02d}Z".format(*time.gmtime()[:6])
             )
 

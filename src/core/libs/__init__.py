@@ -24,6 +24,7 @@ from .rtc import (
     get_local_time,
     get_utc_time,
     get_utc_json,
+    is_rtc_set,
 )
 
 from .persistent_queue import PersistentQueue
@@ -46,6 +47,7 @@ __all__ = [
     "get_local_time",
     "get_utc_time",
     "get_utc_json",
+    "is_rtc_set",
     "validate_dict",
     "to_float",
     "params_to_array",
