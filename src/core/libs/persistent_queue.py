@@ -83,8 +83,6 @@ class PersistentQueue:
                         if self._current_entries_count < self.max_entries_per_file:
                             # Continue with the existing file
                             self._current_file_index -= 1
-                            self._current_buffer = data.copy()
-                            # Keep _current_entries_count as is since buffer now matches file content
             except (ValueError, OSError):  # ValueError is MicroPython's JSON error
                 pass
 

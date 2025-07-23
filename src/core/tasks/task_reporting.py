@@ -17,6 +17,7 @@ from core.board.config import flat_config_update, get_flat_config
 
 class TaskReporting(TaskBase):
     HEATBEAT_TIME_MS = 1800000  # 30 minutes
+    QUEUE_TIMEOUT_MS = 120000  # 2 minutes
 
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
@@ -33,6 +34,7 @@ class TaskReporting(TaskBase):
             self.reporting_period_ms - 120000
         ) * -1  # 2 minutes before the next reporting period
         self._on_start_update_process = None  # Callback para actualizar el firmware
+        self.queue_non_empty_start_time = None  # Track when queue became non-empty
 
     def on_message(self, message):
         try:
@@ -127,8 +129,30 @@ class TaskReporting(TaskBase):
                 "log": {"info": "Error in on_message", "PE": message.get("PE")},
             }
 
+    def _check_for_queue_timeout(self):
+        # Track when queue becomes non-empty
+        if not self.queue.is_empty():
+            if self.queue_non_empty_start_time is None:
+                self.queue_non_empty_start_time = time.ticks_ms()
+
+            # Check if queue has been non-empty for more than 2 minutes
+            if is_timed_out(self.queue_non_empty_start_time, self.QUEUE_TIMEOUT_MS):
+                print("Queue timeout reached, flushing queue")
+                self.queue.flush()
+                self.queue_non_empty_start_time = None
+                return
+        else:
+            # Reset timer when queue becomes empty
+            self.queue_non_empty_start_time = None
+
     async def _send_queue_data(self):
+        overall_timeout_ms = 60000  # Overall timeout for sending data
+        t_start = time.ticks_ms()
+
         while not self.queue.is_empty():
+            if is_timed_out(t_start, overall_timeout_ms):
+                break
+
             data = self.queue.peek()
             if data:
                 success = await self.client_server.publish(data)
@@ -136,8 +160,11 @@ class TaskReporting(TaskBase):
                     print("Data sent successfully: ", data)
                     self.queue.drop()
                 else:
-                    print("Failed to send data: ", data)
+                    print("Failed to send data")
+
             await asyncio.sleep(0.1)
+
+        self._check_for_queue_timeout()
 
     def on_publish(self, average=False, event=128):
         chip_id = machine.unique_id()
@@ -157,9 +184,8 @@ class TaskReporting(TaskBase):
             self.last_reporting_time_ms = time.ticks_ms()
 
     def manual_send_data(self):
-        print("Manual reporting time cleared")
-        # TODO: Change this to report the current data instead of average
-        self.last_reporting_time_ms = self.reporting_period_ms * -1
+        print("Starting manual reporting...")
+        self.on_publish()
 
     async def run(self, on_start_update=None):
         if on_start_update is None:
@@ -192,4 +218,5 @@ class TaskReporting(TaskBase):
             await asyncio.sleep(1)
             if is_timed_out(self.last_heartbeat_time_ms, self.HEATBEAT_TIME_MS):
                 print("Heartbeat timeout, resetting device")
+                self.queue.flush()
                 machine.reset()
