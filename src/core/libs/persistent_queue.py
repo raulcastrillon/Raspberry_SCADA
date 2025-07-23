@@ -343,6 +343,10 @@ class PersistentQueue:
         """Flush any buffered data to disk."""
         self._flush_buffer()
 
+    def drop(self):
+        """ "Drop the first item in the queue without returning it."""
+        self.dequeue()
+
     def clear(self):
         """Clear all items from the queue and remove all files."""
         # Clear buffer and reset count

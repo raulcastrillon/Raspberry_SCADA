@@ -26,6 +26,8 @@ from .rtc import (
     get_utc_json,
 )
 
+from .persistent_queue import PersistentQueue
+
 from .pin_timer import PinTimer
 
 __all__ = [
@@ -49,4 +51,5 @@ __all__ = [
     "params_to_array",
     "raw_to_value_scale",
     "PinTimer",
+    "PersistentQueue",
 ]

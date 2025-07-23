@@ -7,7 +7,7 @@ from .task_base import TaskBase
 from core.drivers import DigitalInput
 from core.libs.rtc import is_timed_out, update_ntp_time
 from core.board import Main, display, load_config
-from core.libs import get_utc_json
+from core.libs import get_utc_json, PersistentQueue
 from core.libs.utils import to_int
 from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import ClientServer
@@ -20,6 +20,7 @@ class TaskReporting(TaskBase):
 
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
+        self.queue = PersistentQueue("reporting")
         self.shield = shield
         self.shield.on_alarm(self.on_publish)
         self.client_server = ClientServer(self.on_message)
@@ -55,7 +56,9 @@ class TaskReporting(TaskBase):
                 valid, info = flat_config_update(config)
                 if config.get("reporting_period") is not None:
                     print("Updating reporting period: ", config.get("reporting_period"))
-                    self.reporting_period_ms = to_int(config.get("reporting_period"), 3600) * 1000
+                    self.reporting_period_ms = (
+                        to_int(config.get("reporting_period"), 3600) * 1000
+                    )
                 if config.get("time_zone") is not None:
                     update_ntp_time(config.get("time_zone"))
                 return {
@@ -102,7 +105,9 @@ class TaskReporting(TaskBase):
 
             if message.get("PE") == 133:
                 counter = message.get("counter")
-                action = DigitalInput.delete_counter(counter["channel"], counter["value"])
+                action = DigitalInput.delete_counter(
+                    counter["channel"], counter["value"]
+                )
                 return {
                     "success": action[0],
                     "error": not action[0],
@@ -122,7 +127,19 @@ class TaskReporting(TaskBase):
                 "log": {"info": "Error in on_message", "PE": message.get("PE")},
             }
 
-    async def on_publish(self, average=False, event=128):
+    async def _send_queue_data(self):
+        while not self.queue.is_empty():
+            data = self.queue.peek()
+            if data:
+                success = await self.client_server.publish(data)
+                if success:
+                    print("Data sent successfully: ", data)
+                    self.queue.drop()
+                else:
+                    print("Failed to send data: ", data)
+            await asyncio.sleep(0.1)
+
+    def on_publish(self, average=False, event=128):
         chip_id = machine.unique_id()
         name = os.uname().machine.replace(" with ESP32", "")
         data = {
@@ -132,20 +149,16 @@ class TaskReporting(TaskBase):
             "TIME": get_utc_json(),
             "Record": self.shield.get_records(average),
         }
-        print("send: ", data)
-        success = await self.client_server.publish(data)
-        if success:
-            print("Data sent successfully")
-            self.last_reporting_time_ms = time.ticks_ms()
-        else:
-            print("Failed to send data")
+        self.queue.enqueue(data)
 
-    async def check_periodic_data(self):
+    def check_periodic_data(self):
         if is_timed_out(self.last_reporting_time_ms, self.reporting_period_ms):
-            await self.on_publish(average=True)
+            self.on_publish(average=True)
+            self.last_reporting_time_ms = time.ticks_ms()
 
     def manual_send_data(self):
         print("Manual reporting time cleared")
+        # TODO: Change this to report the current data instead of average
         self.last_reporting_time_ms = self.reporting_period_ms * -1
 
     async def run(self, on_start_update=None):
@@ -168,7 +181,8 @@ class TaskReporting(TaskBase):
             if self.is_resume_requested():
                 self.acknowledge_resume()
 
-            await self.check_periodic_data()
+            self.check_periodic_data()
+            await self._send_queue_data()
             await asyncio.sleep(1)
 
             polling = await self.client_server.polling()

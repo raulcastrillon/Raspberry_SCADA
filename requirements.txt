@@ -17,5 +17,5 @@ github:jczic/MicroDNSSrv@master:microDNSSrv.py
 # Formato: freeze:ruta/al/archivo_o_carpeta
 freeze:src/boot.py
 freeze:src/main.py
-freeze:src/core
+# freeze:src/core
 freeze:src/shields
