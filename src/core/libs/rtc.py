@@ -2,6 +2,7 @@ import time
 
 import ntptime
 from machine import RTC
+
 utc_offset = 0
 
 
@@ -244,3 +245,13 @@ def get_utc_json():
 
 def is_timed_out(start_time_ms, timeout_ms):
     return time.ticks_diff(time.ticks_ms(), start_time_ms) > timeout_ms
+
+
+def is_rtc_set():
+    try:
+        time = get_utc_time()
+        if time[0] < 2025:
+            return False
+        return True
+    except Exception:
+        return False

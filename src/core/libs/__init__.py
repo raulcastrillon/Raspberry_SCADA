@@ -24,7 +24,10 @@ from .rtc import (
     get_local_time,
     get_utc_time,
     get_utc_json,
+    is_rtc_set,
 )
+
+from .persistent_queue import PersistentQueue
 
 from .pin_timer import PinTimer
 
@@ -44,9 +47,11 @@ __all__ = [
     "get_local_time",
     "get_utc_time",
     "get_utc_json",
+    "is_rtc_set",
     "validate_dict",
     "to_float",
     "params_to_array",
     "raw_to_value_scale",
     "PinTimer",
+    "PersistentQueue",
 ]
