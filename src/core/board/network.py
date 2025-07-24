@@ -5,7 +5,7 @@ from network import PHY_W5500
 
 from .config import load_config
 from core.drivers import QuectelEC25
-from core.libs import update_ntp_time
+from core.libs import update_ntp_time, is_rtc_set
 from core.board.pin_out import (
     spi_2,
     w550_reset_pin,
@@ -253,6 +253,9 @@ class _NetworkManager:
 
     async def manage_network(self):
         if self.current_interface and self.current_interface.isconnected():
+            if not is_rtc_set():
+                print("RTC no está configurado, actualizando hora NTP")
+                update_ntp_time(self.time_zone)
             return
 
         available_interfaces = self.get_available_interfaces()
