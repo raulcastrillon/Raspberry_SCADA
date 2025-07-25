@@ -5,9 +5,18 @@ import machine
 
 from .task_base import TaskBase
 from core.drivers import DigitalInput
-from core.libs.rtc import is_timed_out, update_ntp_time, get_utc_json, is_rtc_set
+from core.libs.rtc import (
+    is_timed_out,
+    update_ntp_time,
+    get_utc_json,
+    get_timestamp,
+    datetime_str_from_timestamp,
+    is_rtc_set,
+    get_elapsed_until_rtc_set,
+)
+
 from core.board import Main, display, load_config
-from core.libs import PersistentQueue
+from core.libs import PersistentQueue, PersistentData
 from core.libs.utils import to_int
 from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import ClientServer
@@ -22,6 +31,12 @@ class TaskReporting(TaskBase):
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
         self.queue = PersistentQueue("reporting")
+        self.elapsed_time_before_rtc_set = PersistentData("time_before_rtc_set")
+        self.queue_rtc_data = PersistentQueue("rtc_data")
+        self.is_rtc_data_updated = False
+        self.remove_rtc_data_in_next_valid_data = True
+        self.offset_elapsed_time = None
+
         self.shield = shield
         self.shield.on_alarm(self.on_publish)
         self.client_server = ClientServer(self.on_message)
@@ -35,6 +50,10 @@ class TaskReporting(TaskBase):
         ) * -1  # 2 minutes before the next reporting period
         self._on_start_update_process = None  # Callback para actualizar el firmware
         self.queue_non_empty_start_time = None  # Track when queue became non-empty
+
+        # Initialize the offset elapsed time
+        offset = self.elapsed_time_before_rtc_set.get_latest()
+        self.offset_elapsed_time = 0 if offset is None else offset["time"]
 
     def on_message(self, message):
         try:
@@ -145,7 +164,48 @@ class TaskReporting(TaskBase):
             # Reset timer when queue becomes empty
             self.queue_non_empty_start_time = None
 
+    def _set_correct_time_for_reporting(self, data):
+        if "RTC_NOT_SET" in data and data["RTC_NOT_SET"]:
+            print("RTC not set, adjusting time for reporting")
+
+            rtc_set_data = self.queue_rtc_data.peek()
+            data_timestamp = rtc_set_data["timestamp"] - (
+                rtc_set_data["uptime"] - data["TIME"]
+            )
+            data["TIME"] = datetime_str_from_timestamp(data_timestamp)
+            data.pop("RTC_NOT_SET", None)
+            self.remove_rtc_data_in_next_valid_data = True
+        elif self.remove_rtc_data_in_next_valid_data:
+            # Remove RTC data if it was previously set
+            self.queue_rtc_data.drop()
+            self.remove_rtc_data_in_next_valid_data = False
+
+    def _handle_rtc_data(self):
+        if not self.is_rtc_data_updated and is_rtc_set():
+            self.is_rtc_data_updated = True
+
+            # store the moment when RTC was set
+            rct_data = {
+                "timestamp": get_timestamp(),
+                "uptime": get_elapsed_until_rtc_set(),
+            }
+
+            if self.offset_elapsed_time is not None:
+                rct_data["uptime"] += self.offset_elapsed_time
+
+            self.queue_rtc_data.enqueue(rct_data)
+            self.queue_rtc_data.flush()
+
+            # Reset the elapsed time before RTC was set
+            self.elapsed_time_before_rtc_set.clear()
+            self.offset_elapsed_time = None
+
     async def _send_queue_data(self):
+        if not is_rtc_set():
+            return
+
+        self._handle_rtc_data()
+
         overall_timeout_ms = 60000  # Overall timeout for sending data
         t_start = time.ticks_ms()
 
@@ -155,6 +215,7 @@ class TaskReporting(TaskBase):
 
             data = self.queue.peek()
             if data:
+                self._set_correct_time_for_reporting(data)
                 success = await self.client_server.publish(data)
                 if success:
                     print("Data sent successfully: ", data)
@@ -164,14 +225,14 @@ class TaskReporting(TaskBase):
 
             await asyncio.sleep(0.1)
 
+        if self.queue.is_empty():
+            self.elapsed_time_before_rtc_set.clear()
+            self.queue_rtc_data.clear()
+            self.offset_elapsed_time = None
+
         self._check_for_queue_timeout()
 
     def on_publish(self, average=False, event=128):
-
-        if not is_rtc_set():
-            print("RTC not set, skipping data publishing...")
-            return
-
         chip_id = machine.unique_id()
         name = os.uname().machine.replace(" with ESP32", "")
         data = {
@@ -181,6 +242,17 @@ class TaskReporting(TaskBase):
             "TIME": get_utc_json(),
             "Record": self.shield.get_records(average),
         }
+
+        if not is_rtc_set():
+            if self.offset_elapsed_time is None:
+                # offset = self.elapsed_time_before_rtc_set.get_latest()
+                # self.offset_elapsed_time = 0 if offset is None else offset["time"]
+                self.offset_elapsed_time = 0
+
+            data["RTC_NOT_SET"] = True
+            data["TIME"] = get_elapsed_until_rtc_set() + self.offset_elapsed_time
+            self.elapsed_time_before_rtc_set.store({"time": data["TIME"]})
+
         self.queue.enqueue(data)
 
     def check_periodic_data(self):

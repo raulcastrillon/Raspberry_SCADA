@@ -28,6 +28,7 @@ from .rtc import (
 )
 
 from .persistent_queue import PersistentQueue
+from .persistent_data import PersistentData
 
 from .pin_timer import PinTimer
 
@@ -54,4 +55,5 @@ __all__ = [
     "raw_to_value_scale",
     "PinTimer",
     "PersistentQueue",
+    "PersistentData",
 ]

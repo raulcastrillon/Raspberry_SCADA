@@ -17,7 +17,7 @@ class PersistentData:
     def __init__(
         self,
         base_path: str = "data_storage",
-        max_files: int = 10,
+        max_files: int = 5,
         file_prefix: str = "data",
     ):
         """
