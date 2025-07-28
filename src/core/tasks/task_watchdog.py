@@ -9,13 +9,8 @@ from core.libs.rtc import is_timed_out
 from core.board import update_config, write_config
 from core.board import (
     gui,
-    display,
     PAGE_EVENT_CONFIG,
     PAGE_MAIN,
-    BTN_FACTORY_HARD,
-    BTN_OTA,
-    BTN_RESET,
-    PAGE_CONFIG,
 )
 from core.board.ui import UIEvent, UIState
 
@@ -51,7 +46,9 @@ class TaskWatchDog(TaskBase):
             time.sleep(4)
             gui.hw_reset()
         else:
-            update_config("general", "mode", PAGE_EVENT_CONFIG)  # Actualiza el archivo de configuración
+            update_config(
+                "general", "mode", PAGE_EVENT_CONFIG
+            )  # Actualiza el archivo de configuración
 
         time.sleep(1)
         buzzer.off()
@@ -66,7 +63,7 @@ class TaskWatchDog(TaskBase):
         gui.hw_reset()
         update_config("general", "mode", PAGE_MAIN)
         main_reset()
-        
+
     async def run(self, mode, on_start_update=None):
         # Configuración del botón
         ota.rollback.cancel()  # Cancela rollback
@@ -83,8 +80,7 @@ class TaskWatchDog(TaskBase):
             self._on_start_update_process = on_start_update
 
         if mode == PAGE_EVENT_CONFIG:
-            # TODO: use gui instead of display
-            display.on_load(lambda: display.goto_page(PAGE_CONFIG))
+            gui.on_load(lambda: gui.set_state(UIState.CONFIG))
         else:
             gui.on_event(UIEvent.START_CONFIG, self.reset_to_factory)
 

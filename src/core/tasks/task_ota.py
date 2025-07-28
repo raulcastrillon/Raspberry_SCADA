@@ -3,7 +3,8 @@ import ota.update
 import ota.status
 
 from .task_base import TaskBase
-from core.board import display, load_config, update_config
+from core.board import load_config, update_config
+from core.board.gui import gui, GUI
 
 
 class OtaTask(TaskBase):
@@ -61,7 +62,7 @@ class OtaTask(TaskBase):
         except Exception as e:
             print("Error updating firmware:", e)
 
-    def ota_display(self):
+    def _ota_display(self):
         try:
             url = self.ota_config.get("url")
             sha_display = self.ota_config.get("sha_display")
@@ -87,7 +88,7 @@ class OtaTask(TaskBase):
 
             print("Updating display firmware...")
             with ota.update.open_url(url_display) as file:
-                success = display.send_firmware(file, length)
+                success = gui.send_firmware(file, length)
 
             if not success:
                 print("Error sending display firmware")
@@ -97,7 +98,7 @@ class OtaTask(TaskBase):
             print("Display firmware updated")
             ota.status.ota_reboot()
         except Exception as e:
-            display.reset()
+            gui.hw_reset()
             print("Error updating display firmware:", e)
 
     async def run(self):
@@ -108,8 +109,9 @@ class OtaTask(TaskBase):
                 await self.on_start_update_process()
 
             self.ota_update()
-            await asyncio.sleep(2)
-            self.ota_display()
+            if isinstance(gui, GUI):
+                await asyncio.sleep(2)
+                self._ota_display()
 
             if self.on_finish_update_process:
                 await self.on_finish_update_process()

@@ -13,6 +13,7 @@ class UIEvent:
     FACTORY_RESET = 5
     CHANGE_STATE = 6
 
+
 # Base class for all UI components
 class UIComponent:
 
@@ -30,7 +31,6 @@ class UIComponent:
     def hw_reset(self):
         raise NotImplementedError("hw_reset method must be implemented by subclasses")
 
-
     def wifi_status(self, rssi):
         raise NotImplementedError(
             "wifi_status method must be implemented by subclasses"
@@ -47,6 +47,9 @@ class UIComponent:
     def on_event(self, event, callback):
         if event in self.event_callbacks:
             self.event_callbacks[event].append(callback)
+
+    def on_load(self, callback):
+        raise NotImplementedError("on_load method must be implemented by subclasses")
 
     def trigger_event(self, event):
         if event not in self.event_callbacks:

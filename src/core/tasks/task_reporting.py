@@ -9,7 +9,6 @@ from core.libs.rtc import is_timed_out, update_ntp_time
 from core.board import Main, gui, UIEvent, load_config
 from core.libs import get_utc_json
 from core.libs.utils import to_int
-from core.board.display import BTN_SEND_DATA
 from core.libs.client_server import ClientServer
 from core.board.pin_out import mac
 from core.board.config import flat_config_update, get_flat_config

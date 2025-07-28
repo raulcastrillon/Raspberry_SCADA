@@ -1,3 +1,4 @@
+import io
 from .ui import UIComponent, UIEvent, UIState
 from .display import (
     display,
@@ -55,6 +56,12 @@ class GUI(UIComponent):
     def get_version(self):
         # Return the version of the GUI
         return "0.0.0"
+
+    def on_load(self, callback):
+        return display.on_load(callback)
+
+    def send_firmware(self, file: io.BufferedReader, file_size):
+        return display.send_firmware(file, file_size)
 
     def _on_page_main(self):
         self.state = UIState.MAIN
