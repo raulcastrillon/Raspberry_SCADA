@@ -14,7 +14,7 @@ def update_display():
         network_manager.get_rssi(),
     )
 
-def _change_state(state):
+def _change_state():
     if gui.state == UIState.NETWORK:
         update_display()
 

@@ -24,6 +24,7 @@ class UIComponent:
             UIEvent.START_CONFIG: [],
             UIEvent.REBOOT: [],
             UIEvent.FACTORY_RESET: [],
+            UIEvent.CHANGE_STATE: [],
         }
 
     def hw_reset(self):
