@@ -222,7 +222,6 @@ class DigitalInput:
 
     def get_timer(self):
         val = (self.saved_count + self.pin.value()) / 3600000
-        print(f"get_timer: {val} hours")
         return val
 
     async def read_async(self, config={}):

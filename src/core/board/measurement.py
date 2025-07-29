@@ -255,7 +255,7 @@ class Measurement:
         self._on_alarm_callback = callback
 
     def get_record(self, average=False):
-        type = self.type
+        data_type = self.type
         value = self._last_value
 
         if average and self.type in {
@@ -263,13 +263,17 @@ class Measurement:
             IoType.AI_PHYSICAL_VALUE_F,
             IoType.EXPANSION_WORD_DATA,
         }:
-            type = self.get_valid_type()
+            data_type = self.get_valid_type()
             value = self.median()
+
+        # TODO: temporal fix to work around a fracttal one issue
+        if data_type == IoType.DI_TIMER_VALUE:
+            data_type = IoType.AI_PHYSICAL_VALUE_F
 
         return [
             int(self._config.get("slot")),
             int(self._config.get("channel")),
-            type,
+            data_type,
             value,
         ]
 
