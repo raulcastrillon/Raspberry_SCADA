@@ -27,6 +27,7 @@ from core.board.config import flat_config_update, get_flat_config
 class TaskReporting(TaskBase):
     HEATBEAT_TIME_MS = 1800000  # 30 minutes
     QUEUE_TIMEOUT_MS = 120000  # 2 minutes
+    ELAPSED_TIME_STORE_INTERVAL_MS = 300000  # 5 minutes
 
     def __init__(self, shield: Main | None = None):
         super().__init__("TaskReporting", "Handle Reporting")
@@ -50,6 +51,9 @@ class TaskReporting(TaskBase):
         ) * -1  # 2 minutes before the next reporting period
         self._on_start_update_process = None  # Callback para actualizar el firmware
         self.queue_non_empty_start_time = None  # Track when queue became non-empty
+        self.last_elapsed_time_store_ms = (
+            time.ticks_ms()
+        )  # track last elapsed time store
 
         # Initialize the offset elapsed time
         offset = self.elapsed_time_before_rtc_set.get_latest()
@@ -233,6 +237,7 @@ class TaskReporting(TaskBase):
         self._check_for_queue_timeout()
 
     def on_publish(self, average=False, event=128):
+
         chip_id = machine.unique_id()
         name = os.uname().machine.replace(" with ESP32", "")
         data = {
@@ -264,6 +269,23 @@ class TaskReporting(TaskBase):
         print("Starting manual reporting...")
         self.on_publish()
 
+    def _store_elapsed_time_periodically(self):
+        """Store elapsed time before RTC set every 5 minutes when RTC is not set"""
+        if is_rtc_set():
+            return
+
+        if not is_timed_out(
+            self.last_elapsed_time_store_ms, self.ELAPSED_TIME_STORE_INTERVAL_MS
+        ):
+            return
+
+        if self.offset_elapsed_time is None:
+            self.offset_elapsed_time = 0
+
+        elapsed_time = get_elapsed_until_rtc_set() + self.offset_elapsed_time
+        self.elapsed_time_before_rtc_set.store({"time": elapsed_time})
+        self.last_elapsed_time_store_ms = time.ticks_ms()
+
     async def run(self, on_start_update=None):
         if on_start_update is None:
             print("No se ha definido una función de actualización")
@@ -285,6 +307,7 @@ class TaskReporting(TaskBase):
                 self.acknowledge_resume()
 
             self.check_periodic_data()
+            self._store_elapsed_time_periodically()
             await self._send_queue_data()
             await asyncio.sleep(1)
 
