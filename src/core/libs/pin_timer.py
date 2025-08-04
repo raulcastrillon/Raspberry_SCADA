@@ -1,9 +1,9 @@
 import time
-from machine import Pin, Timer
+from machine import Pin
 
 
 class PinTimer:
-    def __init__(self, pin_number, active_on_high=True, debounce_ms=10):
+    def __init__(self, pin_number, active_on_high=True, debounce_ms=10, offset_ms=0):
         self.start_time = None
         self.total_time = 0
         self.is_running = False
@@ -17,6 +17,8 @@ class PinTimer:
             pin_number, Pin.IN, Pin.PULL_DOWN if active_on_high else Pin.PULL_UP
         )
         self.pin.irq(trigger=Pin.IRQ_RISING | Pin.IRQ_FALLING, handler=self._pin_isr)
+
+        self.offset_ms = offset_ms
 
     def _pin_isr(self, pin):
         """Interrupt service routine for pin state changes with anti-bounce"""
@@ -40,10 +42,16 @@ class PinTimer:
             self.total_time += elapsed_time
             self.start_time = None
 
-    def clear(self):
+    def set_offset(self, offset_ms):
+        """Set an offset to the total time"""
+        self.offset_ms = offset_ms
+
+    def clear(self, reset_offset=False):
         self.total_time = 0
         self.start_time = None
         self.is_running = False
+        if reset_offset:
+            self.offset_ms = 0
 
     def value(self):
         # to handle inconsistent pin states
@@ -57,4 +65,4 @@ class PinTimer:
         if self.is_running:
             val += time.ticks_diff(time.ticks_ms(), self.start_time)
 
-        return val
+        return val + self.offset_ms
