@@ -254,7 +254,9 @@ class _NetworkManager:
     async def manage_network(self):
         if self.current_interface and self.current_interface.isconnected():
             if not is_rtc_set():
+                from core.libs.rtc import get_utc_time
                 print("RTC no está configurado, actualizando hora NTP")
+                print(get_utc_time())
                 update_ntp_time(self.time_zone)
             return
 
