@@ -21,11 +21,7 @@ from core.board import Main, Measurement, Slot
 from core.drivers import ADS1015, SHT30, DS18X20, DigitalInput, MAX31865
 from core.board.pin_out import (
     i2c_1,
-    spi_2,
-    scl_2_io_pin_4,
-    sda_2_io_pin_25,
-    io_pin_26,
-    io_pin_34,
+    FracttalSensePins,
 )
 
 
@@ -76,13 +72,13 @@ class Shield2(Main):
         temps = {}
         for channel, pin in enumerate(
             [
-                io_pin_26,
-                sda_2_io_pin_25,
-                scl_2_io_pin_4,
+                FracttalSensePins.IO_PIN_26,
+                FracttalSensePins.SDA_2_IO_PIN_25,
+                FracttalSensePins.SCL_2_IO_PIN_4,
             ]
         ):
             temps[channel] = MAX31865(
-                spi=spi_2,
+                spi=FracttalSensePins.spi_2,
                 cs=Pin(pin, Pin.OUT),
             )
             # If MAX31865 not detected, try DS18X20
@@ -112,7 +108,7 @@ class Shield2(Main):
                     )
 
         # Digital Input
-        input = DigitalInput(0, io_pin_34, pull_down=True)
+        input = DigitalInput(0, FracttalSensePins.IO_PIN_34, pull_down=True)
         self.add_measurement(
             Measurement(
                 get_read_value=input.read_async,

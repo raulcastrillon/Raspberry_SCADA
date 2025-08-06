@@ -3,8 +3,8 @@ import ota.update
 import ota.status
 
 from .task_base import TaskBase
-from core.board import load_config, update_config
-from core.board.gui import gui, GUI
+from core.board import load_config, update_config, ui
+from core.board.gui import GUI
 
 
 class OtaTask(TaskBase):
@@ -76,7 +76,10 @@ class OtaTask(TaskBase):
 
                 data: dict = load(file)
                 for tft in data["tft_files"]:
-                    if self.display_num_vars in tft["name"] and tft["sha"] != sha_display:
+                    if (
+                        self.display_num_vars in tft["name"]
+                        and tft["sha"] != sha_display
+                    ):
                         url_display = f"{url}/{self.display_num_vars}_variables.tft"
                         length = tft["length"]
                         sha_display = tft["sha"]
@@ -88,7 +91,7 @@ class OtaTask(TaskBase):
 
             print("Updating display firmware...")
             with ota.update.open_url(url_display) as file:
-                success = gui.send_firmware(file, length)
+                success = ui.send_firmware(file, length)
 
             if not success:
                 print("Error sending display firmware")
@@ -98,7 +101,7 @@ class OtaTask(TaskBase):
             print("Display firmware updated")
             ota.status.ota_reboot()
         except Exception as e:
-            gui.hw_reset()
+            ui.hw_reset()
             print("Error updating display firmware:", e)
 
     async def run(self):
@@ -109,7 +112,7 @@ class OtaTask(TaskBase):
                 await self.on_start_update_process()
 
             self.ota_update()
-            if isinstance(gui, GUI):
+            if isinstance(ui, GUI):
                 await asyncio.sleep(2)
                 self._ota_display()
 

@@ -2,7 +2,7 @@ import asyncio
 import time
 
 from .measurement import Measurement
-from .pin_out import buzzer
+from .pin_out import FracttalSensePins
 from core.libs.rtc import is_timed_out
 
 
@@ -10,6 +10,7 @@ class ShieldType:
     Shield1 = "shield_1"
     Shield2 = "shield_2"
     Shield3 = "shield_3"
+    ShieldMobile = "mobile"
     ShieldDummy = "dummy"
 
 
@@ -60,9 +61,9 @@ class Main:
 
         # Si hay una alarma, activar el zumbador
         if self.alarm and is_timed_out(self.last_buzz_time_ms, 20000):
-            buzzer.on()
+            FracttalSensePins.buzzer.on()
             await asyncio.sleep(0.1)
-            buzzer.off()
+            FracttalSensePins.buzzer.off()
             self.last_buzz_time_ms = time.ticks_ms()
 
         # Si no hay más mediciones, reiniciar el índice

@@ -6,7 +6,7 @@ import machine
 from .task_base import TaskBase
 from core.drivers import DigitalInput
 from core.libs.rtc import is_timed_out, update_ntp_time
-from core.board import Main, gui, UIEvent, load_config
+from core.board import Main, ui, UIEvent, load_config
 from core.libs import get_utc_json
 from core.libs.utils import to_int
 from core.libs.client_server import ClientServer
@@ -156,7 +156,7 @@ class TaskReporting(TaskBase):
             self._on_start_update_process = on_start_update
 
         self.shield.on_alarm(self.on_publish)
-        gui.on_event(UIEvent.SEND_DATA, self.manual_send_data)
+        ui.on_event(UIEvent.SEND_DATA, self.manual_send_data)
 
         while True:
             if self.is_suspend_requested():

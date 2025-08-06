@@ -1,5 +1,5 @@
 import io
-from .ui import UIComponent, UIEvent, UIState
+from ._ui import UIComponent, UIEvent, UIState, UIFactory, UIType
 from .display import (
     display,
     BTN_FACTORY_HARD,
@@ -72,4 +72,4 @@ class GUI(UIComponent):
         self.trigger_event(UIEvent.CHANGE_STATE)
 
 
-gui = GUI()
+UIFactory.register_ui(UIType.DISPLAY, GUI)

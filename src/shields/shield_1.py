@@ -15,10 +15,7 @@ from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
 from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
-    scl_2_io_pin_4,
-    sda_2_io_pin_25,
-    io_pin_26,
-    io_pin_34,
+    FracttalSensePins,
 )
 from core.libs.utils import to_float
 
@@ -97,10 +94,10 @@ class Shield1(Main):
         io = {}
         for channel, num_pin in enumerate(
             [
-                io_pin_26,
-                sda_2_io_pin_25,
-                io_pin_34,
-                scl_2_io_pin_4,
+                FracttalSensePins.IO_PIN_26,
+                FracttalSensePins.SDA_2_IO_PIN_25,
+                FracttalSensePins.IO_PIN_34,
+                FracttalSensePins.SCL_2_IO_PIN_4,
             ]
         ):
             io[channel] = DigitalInput(channel, num_pin)

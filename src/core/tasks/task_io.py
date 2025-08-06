@@ -7,12 +7,11 @@ from core.board.config import load_config
 from core.libs.utils import to_bool, to_int
 from core.drivers import MODBUS, WS300
 from core.libs import get_local_time
-from core.board import Main, IoType, Measurement, Slot, network_manager
-from core.board.gui import gui, GUI, UIState, UIEvent
+from core.board import Main, IoType, Measurement, Slot, network_manager, ui
+from core.board.gui import GUI, UIState, UIEvent
 from core.board.pin_out import (
     i2c_1,
-    modem_modbus_uart,
-    modbus_detect_pin,
+    FracttalSensePins,
 )
 
 GENERAL = "general"
@@ -35,19 +34,19 @@ class IoTask(TaskBase):
 
     def update_display_hour():
         current_time = get_local_time()
-        gui.set_label(
+        ui.set_label(
             "date", f"{current_time[0]:04d}-{current_time[1]:02d}-{current_time[2]:02d}"
         )
-        gui.set_label("hour", f"{current_time[4]:02d}:{current_time[5]:02d}")
+        ui.set_label("hour", f"{current_time[4]:02d}:{current_time[5]:02d}")
 
     def update_ui(self):
-        if not isinstance(gui, GUI) or gui.state != UIState.MAIN:
+        if not isinstance(ui, GUI) or ui.state != UIState.MAIN:
             return
 
         for key, value in self.values.items():
-            gui.set_label(key, value)
+            ui.set_label(key, value)
         rssi = network_manager.get_rssi()
-        gui.wifi_status(rssi)
+        ui.wifi_status(rssi)
         IoTask.update_display_hour()
 
     async def modbus_slave_send(self, measurements):
@@ -103,7 +102,7 @@ class IoTask(TaskBase):
 
     async def run(self, is_modbus_slave: bool = False):
         print("Starting IO task, configurando shield")
-        gui.on_event(UIEvent.CHANGE_STATE, self.update_ui)
+        ui.on_event(UIEvent.CHANGE_STATE, self.update_ui)
 
         await self.shield.config_async()
 
@@ -111,9 +110,9 @@ class IoTask(TaskBase):
             config_txt = load_config()
             modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
             self.modbus = MODBUS(
-                uart=modem_modbus_uart,
+                uart=FracttalSensePins.modem_modbus_uart,
                 i2c=i2c_1,
-                i2c_detect_pin=modbus_detect_pin,
+                i2c_detect_pin=FracttalSensePins.MODBUS_DETECT_PIN,
                 baudrate=modbus_baudrate,
             )
 

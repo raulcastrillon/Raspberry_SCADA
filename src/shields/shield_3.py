@@ -21,12 +21,7 @@ from core.drivers import ADS1015, DS18X20, SHT30, MODBUS, DigitalInput
 from core.board import Main, Measurement, Slot, load_config
 from core.board.pin_out import (
     i2c_1,
-    i2c_2,
-    modem_modbus_uart,
-    modbus_detect_pin,
-    scl_2_io_pin_4,
-    sda_2_io_pin_25,
-    io_pin_26,
+    FracttalSensePins,
 )
 
 
@@ -65,9 +60,9 @@ class Shield3(Main):
 
         if regs_count > 0:
             modbus = modbus = MODBUS(
-                uart=modem_modbus_uart,
+                uart=FracttalSensePins.modem_modbus_uart,
                 i2c=i2c_1,
-                i2c_detect_pin=modbus_detect_pin,
+                i2c_detect_pin=FracttalSensePins.MODBUS_DETECT_PIN,
                 baudrate=modbus_baudrate,
             )
 
@@ -82,16 +77,16 @@ class Shield3(Main):
                 )
 
         io_pins = [
-            io_pin_26,
-            sda_2_io_pin_25,
-            scl_2_io_pin_4,
+            FracttalSensePins.IO_PIN_26,
+            FracttalSensePins.SDA_2_IO_PIN_25,
+            FracttalSensePins.SCL_2_IO_PIN_4,
         ]
 
         # Load the configuration Analog
-        ads_i2c = ADS1015(i2c=i2c_2)
+        ads_i2c = ADS1015(i2c=FracttalSensePins.i2c_2)
         if ads_i2c.detect():
             # otros pines usado por (i2c 2)
-            io_pins = [io_pin_26]
+            io_pins = [FracttalSensePins.IO_PIN_26]
             for channel in range(0, 4):
                 self.add_measurement(
                     Measurement(

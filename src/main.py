@@ -2,7 +2,7 @@ import asyncio
 
 from core.board.config import to_bool
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
-from core.board import gui, UIState, ShieldType, PAGE_EVENT_CONFIG,load_config
+from core.board import ui, UIState, ShieldType, PAGE_EVENT_CONFIG,load_config
 
 
 reporting_worker: TaskReporting | None = None
@@ -38,7 +38,7 @@ async def on_finish_update_process():
     if io_worker:
         await io_worker.resume()
 
-    gui.set_state(UIState.MAIN)
+    ui.set_state(UIState.MAIN)
 
 
 async def main():
@@ -56,6 +56,8 @@ async def main():
         from shields import shield_2 as shield
     elif ShieldType.Shield3 in config_model:
         from shields import shield_3 as shield
+    elif ShieldType.ShieldMobile in config_model:
+        from shields import shield_mobile as shield
     else:
         config_model = ShieldType.ShieldDummy
         from shields import shield_dummy as shield
