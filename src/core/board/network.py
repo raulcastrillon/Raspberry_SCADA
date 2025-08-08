@@ -10,6 +10,7 @@ from core.board.pin_out import (
     mac,
     FracttalSensePins,
 )
+from core.board.ui import ui, UIType
 
 
 class _NetworkManager:
@@ -24,18 +25,20 @@ class _NetworkManager:
     def __init__(self):
         print("Inicializando NetworkManager")
         config_txt = load_config()
-        try:
-            self.ethernet = network.LAN(
-                phy_type=PHY_W5500,
-                spi=FracttalSensePins.spi_2,
-                phy_addr=1,
-                cs=FracttalSensePins.W550_CS_PIN,
-                reset=FracttalSensePins.W550_RESET_PIN,
-                int=FracttalSensePins.W550_INT_PIN,
-            )
-        except Exception as e:
-            print("Error inicializando Ethernet:", e)
-            self.ethernet = None
+
+        if ui.type != UIType.MOBILE:
+            try:
+                self.ethernet = network.LAN(
+                    phy_type=PHY_W5500,
+                    spi=FracttalSensePins.spi_2,
+                    phy_addr=1,
+                    cs=FracttalSensePins.W550_CS_PIN,
+                    reset=FracttalSensePins.W550_RESET_PIN,
+                    int=FracttalSensePins.W550_INT_PIN,
+                )
+            except Exception as e:
+                print("Error inicializando Ethernet:", e)
+                self.ethernet = None
 
         try:
             self.wifi = network.WLAN(network.STA_IF)
@@ -61,7 +64,9 @@ class _NetworkManager:
         general_config = config_txt.get("general")
         self.time_zone = general_config.get("time_zone", "Europe/London")
         # Prioridad: Ethernet > WiFi > PPP
-        self.priorities = general_config.get("network_priority", ["ethernet", "wifi", "ppp"])
+        self.priorities = general_config.get(
+            "network_priority", ["ethernet", "wifi", "ppp"]
+        )
 
     def get_ssid(self):
         if self.wifi and self.wifi.isconnected():
@@ -250,6 +255,7 @@ class _NetworkManager:
         if self.current_interface and self.current_interface.isconnected():
             if not is_rtc_set():
                 from core.libs.rtc import get_utc_time
+
                 print("RTC no está configurado, actualizando hora NTP")
                 print(get_utc_time())
                 update_ntp_time(self.time_zone)

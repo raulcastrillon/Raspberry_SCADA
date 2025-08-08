@@ -7,7 +7,7 @@ class MobileUI(UIComponent):
     """Mobile-optimized UI implementation"""
 
     def __init__(self):
-        super().__init__()
+        super().__init__(UIType.MOBILE)
         self.version = "0.0.0"
         # self.led_b = Pin(MobileUIPins.LED_B_PIN, Pin.OUT)
         self.led_g = Pin(MobileUIPins.LED_G_PIN, Pin.OUT)

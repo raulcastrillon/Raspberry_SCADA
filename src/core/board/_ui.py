@@ -22,7 +22,8 @@ class UIEvent:
 # Base class for all UI components
 class UIComponent:
 
-    def __init__(self):
+    def __init__(self, ui_type: UIType):
+        self.type = ui_type
         self.state = UIState.MAIN
         self.event_callbacks = {
             UIEvent.SEND_DATA: [],

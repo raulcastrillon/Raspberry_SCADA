@@ -15,7 +15,7 @@ from .display import (
 
 class GUI(UIComponent):
     def __init__(self):
-        super().__init__()
+        super().__init__(UIType.DISPLAY)
         self.setup()
 
     def setup(self):
