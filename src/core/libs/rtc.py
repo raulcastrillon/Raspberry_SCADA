@@ -2,7 +2,10 @@ import time
 
 import ntptime
 from machine import RTC
+
 utc_offset = 0
+ms_until_rtc_was_set = None
+timestamp_rtc_was_set = None
 
 
 def update_ntp_time(time_zone):
@@ -241,6 +244,48 @@ def get_utc_json():
     utc = get_utc_time()
     return f"{utc[0]:04d}-{utc[1]:02d}-{utc[2]:02d}T{utc[4]:02d}:{utc[5]:02d}:{utc[6]:02d}Z"
 
+def get_timestamp():
+    return time.mktime(time.gmtime())
+
+def datetime_str_from_timestamp(timestamp):
+    gmt = time.gmtime(timestamp)
+    return f"{gmt[0]:04d}-{gmt[1]:02d}-{gmt[2]:02d}T{gmt[3]:02d}:{gmt[4]:02d}:{gmt[5]:02d}Z"
+
 
 def is_timed_out(start_time_ms, timeout_ms):
     return time.ticks_diff(time.ticks_ms(), start_time_ms) > timeout_ms
+
+
+def is_rtc_set():
+    try:
+        datetime = get_utc_time()
+        if datetime[0] < 2025:
+            return False
+
+        global ms_until_rtc_was_set
+        global timestamp_rtc_was_set
+        if ms_until_rtc_was_set is None:
+            ms_until_rtc_was_set = time.ticks_ms() // 1000
+        if timestamp_rtc_was_set is None:
+            timestamp_rtc_was_set = time.mktime(time.gmtime())
+
+        return True
+    except Exception as e:
+        print("Error checking RTC status:", e)
+        return False
+
+
+def get_elapsed_until_rtc_set():
+    """
+    Get time in seconds elapsed since system boot until RTC was set.
+    """
+    if ms_until_rtc_was_set is None:
+        return time.ticks_ms() // 1000
+    return ms_until_rtc_was_set
+
+
+def get_timestamp_of_rtc_set():
+    """
+    Get timestamp in seconds when RTC was set.
+    """
+    return ms_until_rtc_was_set

@@ -100,8 +100,7 @@ class DigitalInput:
         self._ensure_folder()
         self.saved_count = self._load_counter()
         self.last_saved_count = self.saved_count
-        self.pin = PinTimer(self.num_pin, not invert)
-        self.pin.clear()
+        self.pin = PinTimer(self.num_pin, not invert, offset_ms=self.saved_count)
         self._register_start_timer()
 
     def _register_start_timer(self):
@@ -155,7 +154,10 @@ class DigitalInput:
     @classmethod
     def _save_all_counters(cls, t=None):
         for instance in cls._counter_instances:
-            instance._save_counter()
+            if instance.di_type == DiType.TIMER:
+                instance._save_timer()
+            else:
+                instance._save_counter()
 
     def _get_file_names(self):
         return [
@@ -196,6 +198,22 @@ class DigitalInput:
         except Exception as e:
             print("Error al guardar:", e)
 
+    def _save_timer(self):
+        current_value = self.pin.value()
+        if self.last_saved_count == current_value:
+            return
+        index = current_value % self.max_files
+        filename = f"{self.folder}/{self.base_name}{index}.json"
+        tempname = filename + ".tmp"
+        try:
+            with open(tempname, "w") as f:
+                json.dump({"counter": current_value}, f)
+            os.rename(tempname, filename)
+            self.saved_count = current_value
+            self.last_saved_count = current_value
+        except Exception as e:
+            print("Error al guardar:", e)
+
     def stop_timer(self):
         # Elimina la instancia de la lista y detiene el Timer si no quedan contadores
         if self in DigitalInput._counter_instances:
@@ -221,8 +239,7 @@ class DigitalInput:
         return self.saved_count + self.pin.value()
 
     def get_timer(self):
-        val = (self.saved_count + self.pin.value()) / 3600000
-        print(f"get_timer: {val} hours")
+        val = self.pin.value() / 3600000
         return val
 
     async def read_async(self, config={}):
