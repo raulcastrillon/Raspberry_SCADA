@@ -49,8 +49,8 @@ class _NetworkManager:
         try:
             lte = config_txt.get("lte_ppp")
             self.lte = QuectelEC25(
-                uart=FracttalSensePins.modem_modbus_uart,
-                reset_pin=FracttalSensePins.FACTORY_MODEM_RESET_PIN,
+                uart=FracttalSensePins.modem_uart,
+                reset_pin=FracttalSensePins.MODEM_RESET_PIN,
                 apn=lte.get("apn", ""),
                 user=lte.get("user", ""),
                 password=lte.get("password", ""),

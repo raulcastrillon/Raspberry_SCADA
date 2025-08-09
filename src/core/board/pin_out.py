@@ -47,75 +47,41 @@ config_txt = load_config()
 # Load configuration from config file
 ports_config = config_txt.get("ports", {})
 
-# factory_modem_reset_pin = int(ports_config.get("factory_modem_reset_pin", 15))
 
 ##################    PIN (4)  ###########################
 # pin (4) Input on Shield #(1, 3).                       #
 # DS18X20 - cs on Shield  #(2).                          #
 # scl_2 on Shield  #(3).                                 #
 ##########################################################
-# scl_2_io_pin_4 = int(ports_config.get("io_pin_4", 4))
 
 ##################    PIN (25)  ##########################
 # pin (25) Input on Shield #(1, 3).                      #
 # DS18X20 - cs on Shield #(2, 3).                        #
 # sda_2 on Shield  #(3).                                 #
 ##########################################################
-# sda_2_io_pin_25 = int(ports_config.get("sda_2_io_pin_25", 25))
 
 ##################    PIN (26)  ##########################
 # pin (26) Input on  Shield #(1).                        #
 # DS18X20 - cs on Shield #(2, 3).                        #
 ##########################################################
-# io_pin_26 = int(ports_config.get("io_pin_26", 26))  # Now accessed via FracttalSensePins.IO_PIN_26
 
 ##################    PIN (34)  ##########################
 # pin (34) Input on Shield (2).                          #
 ##########################################################
-# io_pin_34 = int(ports_config.get("io_pin_34", 34))
 
 ##################    UART (1)  ##########################
 # Display nextion Shield #(1,2,3)                        #
 ##########################################################
-# display_uart = UART(
-#     int(ports_config.get("uart_num_1", 1)),
-#     baudrate=9600,
-#     tx=int(ports_config.get("tx_pin_1", 14)),
-#     rx=int(ports_config.get("rx_pin_1", 27)),
-# )
-# display_reset_pin = int(ports_config.get("display_reset_pin", 2))
 
 ##################    UART (2)  ##########################
 # Modem Ec25 Shield #(1,2,3)                             #
 # Modbus Shield #(3)                                     #
 ##########################################################
-# modem_modbus_uart = UART(
-#     int(ports_config.get("uart_num_2", 2)),
-#     baudrate=9600,
-#     tx=int(ports_config.get("tx_pin_2", 33)),
-#     rx=int(ports_config.get("rx_pin_2", 32)),
-# )
-# modbus_detect_pin = int(ports_config.get("modbus_detect_pin", 34))
 
 ##################    SPI (2)  ###########################
 # W550 Shield #(1,2,3)                                   #
 # MAX31865 Shield #(2)                                   #
 ##########################################################
-# spi_2 = SPI(
-#     int(ports_config.get("spi_num_2", 2)),
-#     baudrate=5000000,
-#     phase=1,
-#     sck=Pin(int(ports_config.get("sck_pin_2", 18))),
-#     mosi=Pin(int(ports_config.get("mosi_pin_2", 23))),
-#     miso=Pin(int(ports_config.get("miso_pin_2", 19))),
-# )
-
-# w550_reset_pin = int(ports_config.get("reset_pin_0", 0))
-# w550_cs_pin = int(ports_config.get("cs_pin_5", 5))
-
-# descomentar para usar el pin de interrupcion
-# w550_int_pin = int(ports_config.get("int_pin_35", 35))
-# w550_int_pin = None
 
 ##################    I2C (1)  ###########################
 # ADS1015 address 0x48 on  Shield #(1,2)                 #
@@ -132,16 +98,9 @@ i2c_1 = I2C(
 ##################    I2C (2)  ###########################
 # ADS1015 address 0x48 on Shield #(3)                    #
 ##########################################################
-# i2c_2 = I2C(
-#     int(ports_config.get("i2c_number_2", 1)),
-#     scl=Pin(scl_2_io_pin_4),
-#     sda=Pin(sda_2_io_pin_25),
-#     freq=100000,
-# )
 
 wdt = WDT(timeout=1800 * 1000)  # 30 minutos
 wdt.feed()
-# display_timer = Timer(1)
 
 # detectar el TCA9539
 expander = TCA9539(i2c_1)
@@ -154,24 +113,34 @@ if expander.detect():
 #     Pin setup for Fracttal Sense board.           #
 ######################################################
 class FracttalSensePins:
-    FACTORY_MODEM_RESET_PIN = int(ports_config.get("factory_modem_reset_pin", 15))
+    # usados en el TaskWatchDog y en network.py
+    MODEM_RESET_PIN = int(ports_config.get("factory_modem_reset_pin", 15))
+    FACTORY_RESET_PIN = MODEM_RESET_PIN
+
+    # usados solo en los shields
     SCL_2_IO_PIN_4 = int(ports_config.get("io_pin_4", 4))
     SDA_2_IO_PIN_25 = int(ports_config.get("sda_2_io_pin_25", 25))
     IO_PIN_26 = int(ports_config.get("io_pin_26", 26))
     IO_PIN_34 = int(ports_config.get("io_pin_34", 34))
-    DISPLAY_RESET_PIN = int(ports_config.get("display_reset_pin", 2))
+
+    # usado en task_io.py y en shield_3
     MODBUS_DETECT_PIN = int(ports_config.get("modbus_detect_pin", 34))
+
+    # usados en network.py
     W550_RESET_PIN = int(ports_config.get("reset_pin_0", 0))
     W550_CS_PIN = int(ports_config.get("cs_pin_5", 5))
-
-    buzzer = Pin(int(ports_config.get("buzzer_pin", 13)), Pin.OUT)
-
     # descomentar para usar el pin de interrupcion
     # w550_int_pin = int(ports_config.get("int_pin_35", 35))
     W550_INT_PIN = None
-    DISPLAY_TIMER = Timer(1)
 
-    # Communication ports
+    buzzer = Pin(int(ports_config.get("buzzer_pin", 13)), Pin.OUT)
+
+    #########################
+    #  Communication ports  #
+    #########################
+
+    DISPLAY_TIMER = Timer(1)
+    DISPLAY_RESET_PIN = int(ports_config.get("display_reset_pin", 2))
     display_uart = UART(
         int(ports_config.get("uart_num_1", 1)),
         baudrate=9600,
@@ -179,12 +148,14 @@ class FracttalSensePins:
         rx=int(ports_config.get("rx_pin_1", 27)),
     )
 
-    modem_modbus_uart = UART(
+    modbus_uart = UART(
         int(ports_config.get("uart_num_2", 2)),
         baudrate=9600,
         tx=int(ports_config.get("tx_pin_2", 33)),
         rx=int(ports_config.get("rx_pin_2", 32)),
     )
+
+    modem_uart = modbus_uart
 
     spi_2 = SPI(
         int(ports_config.get("spi_num_2", 2)),
@@ -203,30 +174,48 @@ class FracttalSensePins:
     )
 
 
-############### Mobile UI #################
-#        Pin setup for mobile UI.         #
-###########################################
-class MobileUIPins:
-    # this pin is not used in the hardware
+############### Mobile #################
+#        Pin setup for mobile.         #
+########################################
+class MobilePins:
+    FACTORY_RESET_PIN = None
+    MODBUS_DETECT_PIN = None
+
     # LED_B_PIN = int(ports_config.get("mobile_led_b_pin", 23))
     LED_G_PIN = int(ports_config.get("mobile_led_g_pin", 12))
     LED_R_PIN = int(ports_config.get("mobile_led_r_pin", 4))
     BUTTON_PIN = int(ports_config.get("mobile_button_pin", 35))
-    BUZZER_PIN = int(ports_config.get("mobile_buzzer_pin", 0))
-    RX_CELL_PIN = int(ports_config.get("mobile_rx_cell_pin", 27))
-    TX_CELL_PIN = int(ports_config.get("mobile_rx_cell_pin", 14))
-    ENABLE_CELL_PIN = int(ports_config.get("mobile_enable_cell_pin", 13))
-    RST_CELL_PIN = int(ports_config.get("mobile_enable_cell_pin", 26))
-    TX_MDB_PIN = int(ports_config.get("mobile_tx_mdb_pin", 33))
-    RX_MDB_PIN = int(ports_config.get("mobile_tx_mdb_pin", 32))
-    # SDA_PIN = int(ports_config.get("mobile_sda_pin", 21))
-    # SCL_PIN = int(ports_config.get("mobile_scl_pin", 22))
-    # SCLK_PIN = int(ports_config.get("mobile_sclk_pin", 18))
-    # MOSI_PIN = int(ports_config.get("mobile_mosi_pin", 23))
-    # MISO_PIN = int(ports_config.get("mobile_miso_pin", 19))
-    # CS_PIN = int(ports_config.get("mobile_cs_pin", 5))
-    # EN_PWR_PIN = int(ports_config.get("mobile_en_voltage_pin", 15))
 
-    # # se debe activar la fuente auxiliar para mantener la alimentación
-    # # del mcu cuando entra en modo de bajo consumo
-    # EN_3V3_PIN = int(ports_config.get("mobile_en_3v3_pin", 25))
+    # se debe activar la fuente auxiliar para mantener la alimentación
+    # del mcu cuando entra en modo de bajo consumo
+    EN_3V3_PIN = int(ports_config.get("mobile_en_3v3_pin", 25))
+    EN_PWR_PIN = int(ports_config.get("mobile_en_voltage_pin", 15))
+
+    MODEM_ENABLE_PIN = int(ports_config.get("mobile_modem_enable_pin", 13))
+    MODEM_RESET_PIN = int(ports_config.get("mobile_modem_reset_pin", 26))
+    CS_AUX_FLASH_PIN = int(ports_config.get("mobile_cs_pin", 5))
+
+    buzzer = Pin(int(ports_config.get("buzzer_pin", 0)), Pin.OUT)
+
+    modbus_uart = UART(
+        int(ports_config.get("uart_num_2", 2)),
+        baudrate=9600,
+        tx=int(ports_config.get("tx_pin_2", 33)),
+        rx=int(ports_config.get("rx_pin_2", 32)),
+    )
+
+    modem_uart = UART(
+        int(ports_config.get("uart_num_1", 1)),
+        baudrate=9600,
+        tx=int(ports_config.get("tx_pin_1", 14)),
+        rx=int(ports_config.get("rx_pin_1", 27)),
+    )
+
+    spi_2 = SPI(
+        int(ports_config.get("spi_num_2", 2)),
+        baudrate=5000000,
+        phase=1,
+        sck=Pin(int(ports_config.get("sck_pin_2", 18))),
+        mosi=Pin(int(ports_config.get("mosi_pin_2", 23))),
+        miso=Pin(int(ports_config.get("miso_pin_2", 19))),
+    )

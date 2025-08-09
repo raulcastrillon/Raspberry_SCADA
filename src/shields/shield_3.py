@@ -60,7 +60,7 @@ class Shield3(Main):
 
         if regs_count > 0:
             modbus = modbus = MODBUS(
-                uart=FracttalSensePins.modem_modbus_uart,
+                uart=FracttalSensePins.modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=FracttalSensePins.MODBUS_DETECT_PIN,
                 baudrate=modbus_baudrate,

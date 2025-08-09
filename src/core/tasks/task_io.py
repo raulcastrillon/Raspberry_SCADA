@@ -110,7 +110,7 @@ class IoTask(TaskBase):
             config_txt = load_config()
             modbus_baudrate = int(config_txt["general"].get("modbus_baudrate", 9600))
             self.modbus = MODBUS(
-                uart=FracttalSensePins.modem_modbus_uart,
+                uart=FracttalSensePins.modbus_uart,
                 i2c=i2c_1,
                 i2c_detect_pin=FracttalSensePins.MODBUS_DETECT_PIN,
                 baudrate=modbus_baudrate,

@@ -21,7 +21,7 @@ class TaskWatchDog(TaskBase):
     def __init__(self):
         super().__init__("TaskWatchDog", "Task WatchDog connection")
         self.start_time = time.ticks_ms()
-        self.reset_factory = Pin(FracttalSensePins.FACTORY_MODEM_RESET_PIN, Pin.IN)
+        self.reset_factory = Pin(FracttalSensePins.FACTORY_RESET_PIN, Pin.IN)
         self.pressed = self.reset_factory.value()
         self._on_start_update_process = None  # Callback para actualizar el firmware
 
