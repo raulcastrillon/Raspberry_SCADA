@@ -2,7 +2,8 @@ import asyncio
 import time
 
 from .measurement import Measurement
-from .pin_out import FracttalSensePins
+from .pin_out import FracttalSensePins as HardwarePins
+# from .pin_out import MobilePins as HardwarePins
 from core.libs.rtc import is_timed_out
 
 
@@ -61,9 +62,9 @@ class Main:
 
         # Si hay una alarma, activar el zumbador
         if self.alarm and is_timed_out(self.last_buzz_time_ms, 20000):
-            FracttalSensePins.buzzer.on()
+            HardwarePins.buzzer.on()
             await asyncio.sleep(0.1)
-            FracttalSensePins.buzzer.off()
+            HardwarePins.buzzer.off()
             self.last_buzz_time_ms = time.ticks_ms()
 
         # Si no hay más mediciones, reiniciar el índice

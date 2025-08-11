@@ -8,7 +8,8 @@ from core.drivers import QuectelEC25
 from core.libs import update_ntp_time, is_rtc_set
 from core.board.pin_out import (
     mac,
-    FracttalSensePins,
+    FracttalSensePins as HardwarePins,
+    # MobilePins as HardwarePins,
 )
 from core.board.ui import ui, UIType
 
@@ -30,11 +31,11 @@ class _NetworkManager:
             try:
                 self.ethernet = network.LAN(
                     phy_type=PHY_W5500,
-                    spi=FracttalSensePins.spi_2,
+                    spi=HardwarePins.spi_2,
                     phy_addr=1,
-                    cs=FracttalSensePins.W550_CS_PIN,
-                    reset=FracttalSensePins.W550_RESET_PIN,
-                    int=FracttalSensePins.W550_INT_PIN,
+                    cs=HardwarePins.W550_CS_PIN,
+                    reset=HardwarePins.W550_RESET_PIN,
+                    int=HardwarePins.W550_INT_PIN,
                 )
             except Exception as e:
                 print("Error inicializando Ethernet:", e)
@@ -49,8 +50,8 @@ class _NetworkManager:
         try:
             lte = config_txt.get("lte_ppp")
             self.lte = QuectelEC25(
-                uart=FracttalSensePins.modem_uart,
-                reset_pin=FracttalSensePins.MODEM_RESET_PIN,
+                uart=HardwarePins.modem_uart,
+                reset_pin=HardwarePins.MODEM_RESET_PIN,
                 apn=lte.get("apn", ""),
                 user=lte.get("user", ""),
                 password=lte.get("password", ""),

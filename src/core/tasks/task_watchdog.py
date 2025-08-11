@@ -14,16 +14,20 @@ from core.board import (
 )
 from core.board.ui import UIEvent, UIState
 
-from core.board.pin_out import FracttalSensePins, wdt
+from core.board.pin_out import wdt, FracttalSensePins as HardwarePins
+# from core.board.pin_out import wdt, MobilePins as HardwarePins
 
 
 class TaskWatchDog(TaskBase):
     def __init__(self):
         super().__init__("TaskWatchDog", "Task WatchDog connection")
         self.start_time = time.ticks_ms()
-        self.reset_factory = Pin(FracttalSensePins.FACTORY_RESET_PIN, Pin.IN)
-        self.pressed = self.reset_factory.value()
         self._on_start_update_process = None  # Callback para actualizar el firmware
+        self.pressed = (
+            False
+            if HardwarePins.FACTORY_RESET_PIN is None
+            else Pin(HardwarePins.FACTORY_RESET_PIN, Pin.IN).value()
+        )
 
     # Función para actualizar el firmware
     def event_ota_update(self, _=None):
@@ -35,7 +39,7 @@ class TaskWatchDog(TaskBase):
 
     # Función para restaurar parámetros de fábrica
     def reset_to_factory(self, hard=False):
-        FracttalSensePins.buzzer.on()
+        HardwarePins.buzzer.on()
 
         if hard:
             from core.board.default_config import default_config
@@ -51,15 +55,15 @@ class TaskWatchDog(TaskBase):
             )  # Actualiza el archivo de configuración
 
         time.sleep(1)
-        FracttalSensePins.buzzer.off()
+        HardwarePins.buzzer.off()
         main_reset()
 
     # Función para reiniciar la máquina
     def reset_machine(self):
         print("Reiniciando...")
-        FracttalSensePins.buzzer.on()
+        HardwarePins.buzzer.on()
         time.sleep(1)
-        FracttalSensePins.buzzer.off()
+        HardwarePins.buzzer.off()
         ui.hw_reset()
         update_config("general", "mode", PAGE_MAIN)
         main_reset()
@@ -68,9 +72,9 @@ class TaskWatchDog(TaskBase):
         # Configuración del botón
         ota.rollback.cancel()  # Cancela rollback
 
-        FracttalSensePins.buzzer.on()
+        HardwarePins.buzzer.on()
         time.sleep(0.2)
-        FracttalSensePins.buzzer.off()
+        HardwarePins.buzzer.off()
 
         if on_start_update is None:
             print("No se ha definido una función de actualización")

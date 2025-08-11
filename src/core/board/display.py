@@ -1,4 +1,5 @@
-from .pin_out import FracttalSensePins
+from .pin_out import FracttalSensePins as HardwarePins
+# from .pin_out import MobilePins as HardwarePins
 from core.drivers import Nextion
 
 # botones
@@ -23,10 +24,10 @@ class _Display(Nextion):
     def __init__(self):
         baudrate = 9600
         super().__init__(
-            uart=FracttalSensePins.display_uart,
+            uart=HardwarePins.display_uart,
             baudrate=baudrate,
-            reset_pin=FracttalSensePins.DISPLAY_RESET_PIN,
-            display_timer=FracttalSensePins.DISPLAY_TIMER,
+            reset_pin=HardwarePins.DISPLAY_RESET_PIN,
+            display_timer=HardwarePins.DISPLAY_TIMER,
         )
 
     def wifi_status(self, rssi):

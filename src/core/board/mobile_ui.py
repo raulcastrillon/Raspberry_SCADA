@@ -1,5 +1,5 @@
 from ._ui import UIComponent, UIType, UIFactory
-from .pin_out import MobileUIPins
+from .pin_out import MobilePins
 from machine import Pin
 
 
@@ -9,9 +9,9 @@ class MobileUI(UIComponent):
     def __init__(self):
         super().__init__(UIType.MOBILE)
         self.version = "0.0.0"
-        # self.led_b = Pin(MobileUIPins.LED_B_PIN, Pin.OUT)
-        self.led_g = Pin(MobileUIPins.LED_G_PIN, Pin.OUT)
-        self.led_r = Pin(MobileUIPins.LED_R_PIN, Pin.OUT)
+        # self.led_b = Pin(MobilePins.LED_B_PIN, Pin.OUT)
+        self.led_g = Pin(MobilePins.LED_G_PIN, Pin.OUT)
+        self.led_r = Pin(MobilePins.LED_R_PIN, Pin.OUT)
 
     def hw_reset(self):
         pass
