@@ -13,10 +13,7 @@ import functools
 from core.board.config import to_bool
 from core.drivers import ADS1015, SHT30, DigitalInput, MB7072
 from core.board import Main, Measurement, Slot, load_config
-from core.board.pin_out import (
-    i2c_1,
-    FracttalSensePins,
-)
+from core.board.pin_out import i2c_1, FracttalSensePins
 from core.libs.utils import to_float
 
 
@@ -59,7 +56,9 @@ class Shield1(Main):
                 for channel in [0, 1, 2, 3]:
                     self.add_measurement(
                         Measurement(
-                            get_read_value=functools.partial(ads_i2c.read_async, channel=channel),
+                            get_read_value=functools.partial(
+                                ads_i2c.read_async, channel=channel
+                            ),
                             label="ma",
                             slot=Slot.IO_ANALOG,
                             channel=channel,

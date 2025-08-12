@@ -19,10 +19,7 @@ from .energy_const import MODBUS_REGISTERS
 from core.board.config import load_records, save_records
 from core.drivers import ADS1015, DS18X20, SHT30, MODBUS, DigitalInput
 from core.board import Main, Measurement, Slot, load_config
-from core.board.pin_out import (
-    i2c_1,
-    FracttalSensePins,
-)
+from core.board.pin_out import i2c_1, FracttalSensePins
 
 
 class Shield3(Main):

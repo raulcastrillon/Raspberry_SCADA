@@ -2,20 +2,13 @@ import asyncio
 import time
 import ota.rollback
 from machine import Pin, Timer, reset as main_reset
-
 from .task_base import TaskBase
 from core.board.config import delete_all_records
 from core.libs.rtc import is_timed_out
 from core.board import update_config, write_config
-from core.board import (
-    ui,
-    PAGE_EVENT_CONFIG,
-    PAGE_MAIN,
-)
+from core.board import ui, PAGE_EVENT_CONFIG, PAGE_MAIN
 from core.board.ui import UIEvent, UIState
-
-from core.board.pin_out import wdt, FracttalSensePins as HardwarePins
-# from core.board.pin_out import wdt, MobilePins as HardwarePins
+from core.board.pin_out import wdt, HardwarePins
 
 
 class TaskWatchDog(TaskBase):

@@ -1,5 +1,4 @@
 from .pin_out import FracttalSensePins as HardwarePins
-# from .pin_out import MobilePins as HardwarePins
 from core.drivers import Nextion
 
 # botones
@@ -14,12 +13,18 @@ PAGE_NETWORK = "network"
 PAGE_MAIN = "main"
 
 
-class _Display(Nextion):
+class Display(Nextion):
+    _instance = None
     callback = {
         "page": [],
         "button": [],
         "load": None,
     }
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
 
     def __init__(self):
         baudrate = 9600
@@ -56,6 +61,3 @@ class _Display(Nextion):
         self.label("version_txt", version)
         self.label("v_display", self.get_version())
         self.wifi_status(rssi)
-
-
-display = _Display()

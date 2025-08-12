@@ -2,8 +2,7 @@ import asyncio
 import time
 
 from .measurement import Measurement
-from .pin_out import FracttalSensePins as HardwarePins
-# from .pin_out import MobilePins as HardwarePins
+from .pin_out import HardwarePins
 from core.libs.rtc import is_timed_out
 
 
@@ -27,6 +26,7 @@ class Main:
         self.last_buzz_time_ms = 0
         self.last_index_scanned = 0
         self.alarm = False
+        HardwarePins.setup()
 
     def add_measurement(self, mesurement: Measurement):
         mesurement.set_config("default_position", len(self.measurements))

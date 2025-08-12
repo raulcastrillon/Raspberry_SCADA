@@ -4,7 +4,6 @@ from .default_config import default_config
 from .measurement import IoType, AlarmStatus, Slot, Measurement
 from .network import network_manager
 from .display import (
-    display,
     PAGE_NETWORK,
     PAGE_MAIN,
     BTN_SEND_DATA,
@@ -27,7 +26,6 @@ __all__ = [
     "load_records",
     "save_records",
     "delete_all_records",
-    "display",
     "PAGE_NETWORK",
     "PAGE_MAIN",
     "BTN_SEND_DATA",

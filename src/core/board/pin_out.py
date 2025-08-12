@@ -173,6 +173,10 @@ class FracttalSensePins:
         freq=100000,
     )
 
+    @staticmethod
+    def setup():
+        pass
+
 
 ############### Mobile #################
 #        Pin setup for mobile.         #
@@ -188,14 +192,14 @@ class MobilePins:
 
     # se debe activar la fuente auxiliar para mantener la alimentación
     # del mcu cuando entra en modo de bajo consumo
-    EN_3V3_PIN = int(ports_config.get("mobile_en_3v3_pin", 25))
-    EN_PWR_PIN = int(ports_config.get("mobile_en_voltage_pin", 15))
+    EN_3V3_PIN = Pin(int(ports_config.get("mobile_en_3v3_pin", 25)), Pin.OUT)
+    EN_PWR_PIN = Pin(int(ports_config.get("mobile_en_voltage_pin", 15)), Pin.OUT)
 
     MODEM_ENABLE_PIN = int(ports_config.get("mobile_modem_enable_pin", 13))
     MODEM_RESET_PIN = int(ports_config.get("mobile_modem_reset_pin", 26))
     CS_AUX_FLASH_PIN = int(ports_config.get("mobile_cs_pin", 5))
 
-    buzzer = Pin(int(ports_config.get("buzzer_pin", 0)), Pin.OUT)
+    buzzer = Pin(int(ports_config.get("buzzer_pin", 2)), Pin.OUT)
 
     modbus_uart = UART(
         int(ports_config.get("uart_num_2", 2)),
@@ -219,3 +223,23 @@ class MobilePins:
         mosi=Pin(int(ports_config.get("mosi_pin_2", 23))),
         miso=Pin(int(ports_config.get("miso_pin_2", 19))),
     )
+
+    @staticmethod
+    def setup():
+        MobilePins.enable_normal_mode()
+
+    @staticmethod
+    def enable_normal_mode():
+        MobilePins.EN_3V3_PIN.off()
+        MobilePins.EN_PWR_PIN.on()
+
+    @staticmethod
+    def enable_low_power_mode():
+        MobilePins.EN_3V3_PIN.on()
+        MobilePins.EN_PWR_PIN.off()
+
+
+####################################
+#           HardwarePins           #
+####################################
+HardwarePins = MobilePins

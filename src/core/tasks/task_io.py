@@ -9,10 +9,7 @@ from core.drivers import MODBUS, WS300
 from core.libs import get_local_time
 from core.board import Main, IoType, Measurement, Slot, network_manager, ui
 from core.board.gui import GUI, UIState, UIEvent
-from core.board.pin_out import (
-    i2c_1,
-    FracttalSensePins as HardwarePins,
-)
+from core.board.pin_out import i2c_1, HardwarePins
 
 GENERAL = "general"
 REPORTING_PERIOD = "reporting_period"

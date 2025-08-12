@@ -6,11 +6,7 @@ from network import PHY_W5500
 from .config import load_config
 from core.drivers import QuectelEC25
 from core.libs import update_ntp_time, is_rtc_set
-from core.board.pin_out import (
-    mac,
-    FracttalSensePins as HardwarePins,
-    # MobilePins as HardwarePins,
-)
+from core.board.pin_out import mac, HardwarePins
 from core.board.ui import ui, UIType
 
 
