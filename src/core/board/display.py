@@ -32,7 +32,7 @@ class Display(Nextion):
             uart=HardwarePins.display_uart,
             baudrate=baudrate,
             reset_pin=HardwarePins.DISPLAY_RESET_PIN,
-            display_timer=HardwarePins.DISPLAY_TIMER,
+            display_timer=HardwarePins.UI_TIMER,
         )
 
     def wifi_status(self, rssi):

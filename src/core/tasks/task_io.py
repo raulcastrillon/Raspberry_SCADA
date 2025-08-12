@@ -37,13 +37,14 @@ class IoTask(TaskBase):
         ui.set_label("hour", f"{current_time[4]:02d}:{current_time[5]:02d}")
 
     def update_ui(self):
+        rssi = network_manager.get_rssi()
+        ui.wifi_status(rssi)
+
         if not isinstance(ui, GUI) or ui.state != UIState.MAIN:
             return
 
         for key, value in self.values.items():
             ui.set_label(key, value)
-        rssi = network_manager.get_rssi()
-        ui.wifi_status(rssi)
         IoTask.update_display_hour()
 
     async def modbus_slave_send(self, measurements):

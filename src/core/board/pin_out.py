@@ -139,7 +139,8 @@ class FracttalSensePins:
     #  Communication ports  #
     #########################
 
-    DISPLAY_TIMER = Timer(1)
+    UI_TIMER = Timer(1)
+
     DISPLAY_RESET_PIN = int(ports_config.get("display_reset_pin", 2))
     display_uart = UART(
         int(ports_config.get("uart_num_1", 1)),
@@ -201,6 +202,8 @@ class MobilePins:
 
     buzzer = Pin(int(ports_config.get("buzzer_pin", 2)), Pin.OUT)
 
+    UI_TIMER = Timer(1)
+
     modbus_uart = UART(
         int(ports_config.get("uart_num_2", 2)),
         baudrate=9600,
@@ -230,8 +233,8 @@ class MobilePins:
 
     @staticmethod
     def enable_normal_mode():
-        MobilePins.EN_3V3_PIN.off()
         MobilePins.EN_PWR_PIN.on()
+        MobilePins.EN_3V3_PIN.off()
 
     @staticmethod
     def enable_low_power_mode():
