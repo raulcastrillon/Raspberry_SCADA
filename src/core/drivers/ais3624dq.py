@@ -30,10 +30,9 @@ class AIS3624DQ:
     INT1_DURATION = 0x33
 
     # Range configurations
-    RANGE_2G = 0x00
-    RANGE_4G = 0x10
-    RANGE_8G = 0x20
-    RANGE_16G = 0x30
+    RANGE_6G = 0x00  # ±6g
+    RANGE_12G = 0x10  # ±12g
+    RANGE_24G = 0x30  # ±24g
 
     # Sampling frequencies
     FREQ_POWER_DOWN = 0x00
@@ -55,7 +54,7 @@ class AIS3624DQ:
         """
         self.i2c = i2c
         self.address = address
-        self.range_scale = 2.0  # Default scale factor for ±2g
+        self.range_scale = 6.0  # Default scale factor for ±6g
 
         # Check connection
         if not self._check_device():
@@ -76,7 +75,7 @@ class AIS3624DQ:
         """Basic sensor initialization"""
         # Enable sensor at 100Hz, all axes
         self._write_register(self.CTRL_REG1, 0x57)  # 100Hz, XYZ enabled
-        # Configure range to ±2g by default
+        # Configure range to ±6g by default
         self._write_register(self.CTRL_REG4, 0x00)
         time.sleep_ms(10)
 
@@ -103,21 +102,19 @@ class AIS3624DQ:
         Configure the measurement range
 
         Args:
-            range_setting: RANGE_2G, RANGE_4G, RANGE_8G, or RANGE_16G
+            range_setting: RANGE_6G, RANGE_12G, or RANGE_24G
         """
         ctrl_reg4 = self._read_register(self.CTRL_REG4)
         ctrl_reg4 = (ctrl_reg4 & 0xCF) | range_setting
         self._write_register(self.CTRL_REG4, ctrl_reg4)
 
         # Update scale factor
-        if range_setting == self.RANGE_2G:
-            self.range_scale = 2.0
-        elif range_setting == self.RANGE_4G:
-            self.range_scale = 4.0
-        elif range_setting == self.RANGE_8G:
-            self.range_scale = 8.0
-        elif range_setting == self.RANGE_16G:
-            self.range_scale = 16.0
+        if range_setting == self.RANGE_6G:
+            self.range_scale = 6.0
+        elif range_setting == self.RANGE_12G:
+            self.range_scale = 12.0
+        elif range_setting == self.RANGE_24G:
+            self.range_scale = 24.0
 
     def set_frequency(self, freq_setting):
         """
@@ -247,6 +244,9 @@ class AIS3624DQ:
         self._write_register(self.INT1_CFG, 0x00)
 
         # Disable output on INT1 pin
+        ctrl_reg3 = self._read_register(self.CTRL_REG3)
+        ctrl_reg3 &= 0xBF  # Clear I1_INT1 bit
+        self._write_register(self.CTRL_REG3, ctrl_reg3)
         ctrl_reg3 = self._read_register(self.CTRL_REG3)
         ctrl_reg3 &= 0xBF  # Clear I1_INT1 bit
         self._write_register(self.CTRL_REG3, ctrl_reg3)
