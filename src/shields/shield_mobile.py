@@ -1,6 +1,7 @@
 import functools
 from core.board import Main, Measurement, Slot
 from core.drivers.ais3624dq import AIS3624DQ
+from core.drivers.time_driver import TimeDriver
 from core.board.pin_out import i2c_1
 
 
@@ -8,6 +9,7 @@ class ShieldMobile(Main):
     def __init__(self):
         super().__init__()
         self.ais3624dq = None
+        self.time_driver = None
 
     async def config_async(self):
         """
@@ -17,26 +19,63 @@ class ShieldMobile(Main):
             self.ais3624dq = AIS3624DQ(i2c_1, address=AIS3624DQ.I2C_ADDR_DEFAULT)
             print("AIS3624DQ initialized successfully")
 
+            # Create TimeDriver wrapper to track elapsed time when Z-axis > 1.0g
+            self.time_driver = TimeDriver(
+                wrapped_driver=self,  # Wrap self to use read method
+                threshold_value=1.1,  # 1.1g threshold
+                storage_path="shield_mobile_timing",
+                save_interval_ms=30000  # Save every 30 seconds during active sessions
+            )
+            print("TimeDriver wrapper initialized successfully")
+
             # Add measurement for Z-axis acceleration
             self.add_measurement(
                 Measurement(
                     get_read_value=functools.partial(self._read_z_acceleration),
                     label="g",
                     slot=Slot.IO_ANALOG,
-                    channel=2,  # Z-axis channel
+                    channel=0,  # Z-axis channel
                     max_value=24.0,  # Maximum possible range
                     min_value=-24.0,  # Minimum possible range
+                ),
+            )
+
+            # Add measurement for elapsed time above threshold
+            self.add_measurement(
+                Measurement(
+                    get_read_value=functools.partial(self._read_elapsed_time),
+                    label="s",  # seconds
+                    slot=Slot.IO_ANALOG,
+                    channel=1,
+                    min_value=0.0,
                 ),
             )
         except RuntimeError as e:
             print(f"Error initializing AIS3624DQ: {e}")
             self.ais3624dq = None
+            self.time_driver = None
+
+    def read(self):
+        """Read method for TimeDriver to wrap - returns Z-axis acceleration"""
+        if self.ais3624dq is not None:
+            x_g, y_g, z_g = self.ais3624dq.read_acceleration()
+            return abs(z_g)  # Return absolute value for threshold comparison
+        return 0.0
 
     async def _read_z_acceleration(self, **kwargs):
         """Read Z-axis acceleration value"""
         if self.ais3624dq is not None:
             x_g, y_g, z_g = self.ais3624dq.read_acceleration()
             return z_g
+        return 0.0
+
+    async def _read_elapsed_time(self, **kwargs):
+        """Read elapsed time above threshold from TimeDriver"""
+        if self.time_driver is not None:
+            # Call read() to update the TimeDriver state
+            self.time_driver.read()
+            # Return elapsed time in seconds
+            return self.time_driver.get_elapsed_time()
         return 0.0
 
 
