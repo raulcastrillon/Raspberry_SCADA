@@ -4,6 +4,7 @@ from pydantic import BaseModel
 # uvicorn server:server --host 0.0.0.0 --reload
 
 import re
+import uvicorn
 
 
 def validate_dict(data, schema):
@@ -177,3 +178,8 @@ def create_item(data: dict):
 
     config.update(data)
     return {"status": "OK"}
+
+
+if __name__ == "__main__":
+    uvicorn.run("server:server", host="0.0.0.0", port=8000, reload=True)
+
