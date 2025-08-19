@@ -65,10 +65,15 @@ export default function Device({
         value={formData.model}
         onChange={handleChange}
       >
-        <option value="shield_1">I/O Analog</option>
-        <option value="shield_2">Temperature</option>
-        <option value="shield_3">Modbus</option>
-        <option value="mobile">Mobile</option>
+        {formData.is_mobile ? (
+          <option value="mobile">Mobile</option>
+        ) : (
+          <>
+            <option value="shield_1">I/O Analog</option>
+            <option value="shield_2">Temperature</option>
+            <option value="shield_3">Modbus</option>
+          </>
+        )}
       </TextField>
       {formData.model == "shield_1" && (
         <>

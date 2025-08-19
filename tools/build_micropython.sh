@@ -7,6 +7,40 @@ YELLOW='\033[1;33m'
 RED='\033[0;31m'
 NC='\033[0m' # No Color
 
+# Parámetros de línea de comandos
+MOBILE_BUILD=false
+
+# Procesar argumentos de línea de comandos
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --mobile)
+            MOBILE_BUILD=true
+            shift
+            ;;
+        -h|--help)
+            echo "Uso: $0 [opciones]"
+            echo "Opciones:"
+            echo "  --mobile    Compilar firmware para versión móvil (FRACTTAL_MOBILE)"
+            echo "  -h, --help  Mostrar esta ayuda"
+            exit 0
+            ;;
+        *)
+            echo "Opción desconocida: $1"
+            echo "Use -h o --help para ver las opciones disponibles"
+            exit 1
+            ;;
+    esac
+done
+
+# Establecer el prefijo del nombre de la placa
+if [ "$MOBILE_BUILD" = true ]; then
+    BOARD_PREFIX="FRACTTAL_MOBILE"
+    echo -e "${YELLOW}Modo de compilación: MÓVIL${NC}"
+else
+    BOARD_PREFIX="FRACTTAL"
+    echo -e "${YELLOW}Modo de compilación: ESTÁNDAR${NC}"
+fi
+
 echo -e "${YELLOW}============================================${NC}"
 echo -e "${YELLOW}COMPILACIÓN DE MICROPYTHON PARA ESP32${NC}"
 echo -e "${YELLOW}BLE + SpiRAM + OTA${NC}"
@@ -253,7 +287,7 @@ list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../
 list(APPEND MICROPY_USER_C_MODULES \${CMAKE_CURRENT_LIST_DIR}/../../../../../../modules/fft)
 
 list(APPEND MICROPY_DEF_BOARD
-    MICROPY_HW_BOARD_NAME="FRACTTAL ${VERSION_ID}"
+    MICROPY_HW_BOARD_NAME="${BOARD_PREFIX} ${VERSION_ID}"
 )
 EOL
 

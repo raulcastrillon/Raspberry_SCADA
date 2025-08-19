@@ -1,8 +1,8 @@
-from core.board.pin_out import HardwarePins, MobilePins
+from core.board.pin_out import is_build_as_mobile
 
 default_config: dict | None = None
 
-if HardwarePins is MobilePins:
+if is_build_as_mobile():
     from .defaul_config_mobile import default_config_mobile
     default_config = default_config_mobile
 else:

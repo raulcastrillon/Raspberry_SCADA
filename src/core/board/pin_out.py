@@ -30,7 +30,7 @@
 ###########################################################################################
 import network
 from machine import WDT, UART, SPI, Pin, I2C, Timer
-from .config import load_config
+from .config import load_config, update_config
 from core.drivers.tca9539 import TCA9539
 
 
@@ -178,6 +178,10 @@ class FracttalSensePins:
         if FracttalSensePins.expander.detect():
             print("TCA9539 conectado")
 
+        general = load_config().get("general", {})
+        if "is_mobile" in general and general["is_mobile"]:
+            update_config("general", "is_mobile", False)
+
 
 ############### Mobile #################
 #        Pin setup for mobile.         #
@@ -230,6 +234,10 @@ class MobilePins:
 
     @staticmethod
     def setup():
+        general = load_config().get("general", {})
+        if "is_mobile" not in general or not general["is_mobile"]:
+            update_config("general", "is_mobile", True)
+
         MobilePins.enable_normal_mode()
 
     @staticmethod
@@ -241,16 +249,35 @@ class MobilePins:
     def enable_low_power_mode():
         from machine import deepsleep
         from esp32 import wake_on_ext1, WAKEUP_ANY_HIGH
+
         MobilePins.EN_3V3_PIN.on()
         MobilePins.EN_PWR_PIN.off()
         wake_on_ext1((MobilePins.button_pin, MobilePins.status_pin), WAKEUP_ANY_HIGH)
-        deepsleep(60000) # Sleep for 60 seconds
+        deepsleep(60000)  # Sleep for 60 seconds
+
+
+def is_build_as_mobile() -> bool:
+    """Check if the current build is for mobile."""
+    from os import uname
+
+    if uname().machine.startswith("FRACTTAL_MOBILE"):
+        return True
+    return False
+
+
+def _set_hardware_pins():
+    if is_build_as_mobile():
+        print("Using MobilePins for hardware pins")
+        return MobilePins
+    else:
+        print("Using FracttalSensePins for hardware pins")
+        return FracttalSensePins
 
 
 ####################################
 #           HardwarePins           #
 ####################################
-HardwarePins = MobilePins
+HardwarePins = _set_hardware_pins()
 
 
 def supports_low_power_mode():

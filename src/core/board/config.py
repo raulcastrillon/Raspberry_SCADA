@@ -101,7 +101,9 @@ def load_config(path="config.txt", from_cache=True):
                     if value.startswith("[") and value.endswith("]"):
                         # Remover brackets y dividir por comas
                         value = value[1:-1]  # quita los []
-                        config[current_section][key] = [v.strip("'\"\t ") for v in value.split(",")]
+                        config[current_section][key] = [
+                            v.strip("'\"\t ") for v in value.split(",")
+                        ]
                     elif value.lower() == "none":
                         config[current_section][key] = None
                     elif value.lower() == "true":
@@ -160,7 +162,9 @@ def get_flat_config():
     records = []
     for name in records_txt:
         record = records_txt[name]["record"]
-        record["position"] = record.get("position", record.get("default_position", len(records)))
+        record["position"] = record.get(
+            "position", record.get("default_position", len(records))
+        )
         records.append(record)
 
     records = sorted(
@@ -196,6 +200,10 @@ def get_flat_config():
         "display_num_vars": to_int(config_txt["general"].get("display_num_vars"), 6),
         "records": records,
     }
+
+    if config_txt["general"].get("is_mobile", False):
+        data["is_mobile"] = True
+
     return data
 
 
@@ -299,7 +307,9 @@ def flat_config_update(data: dict):
     elif data.get("records"):
         new_records = {}
         for record in data["records"]:
-            new_records[f"record_{record['slot']}_{record['channel']}.txt"] = {"record": record}
+            new_records[f"record_{record['slot']}_{record['channel']}.txt"] = {
+                "record": record
+            }
         save_records(new_records)
 
     if data.get("record_delete"):  # Si se solicita eliminar registros

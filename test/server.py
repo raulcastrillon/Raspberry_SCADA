@@ -51,6 +51,7 @@ config = {
     "apn_user": "user123",
     "apn_password": "pass123",
     "model": "shield_3",
+    # "is_mobile": True,
     "modbus_registers": 1,
     "addr_modbus": 1,
     "bluetooth": False,

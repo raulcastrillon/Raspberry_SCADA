@@ -8,6 +8,7 @@ default_config_mobile = {
         "dhcp": True,
         "mode": "main",
         "model": "mobile",
+        "is_mobile": True,
         "user": "admin",
         "api_key": "",
         "reporting_period": 3600,
@@ -15,7 +16,7 @@ default_config_mobile = {
         "time_zone": "Europe/London",
     },
     "ota": {
-        "url": "https://fota.fracttal.io/fota/MPY",
+        "url": "https://fota.fracttal.io/fota/MPY-MOBILE",
         "sha": "",
         "sha_display": "",
     },
