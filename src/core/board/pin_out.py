@@ -102,12 +102,6 @@ i2c_1 = I2C(
 wdt = WDT(timeout=1800 * 1000)  # 30 minutos
 wdt.feed()
 
-# detectar el TCA9539
-expander = TCA9539(i2c_1)
-
-if expander.detect():
-    print("TCA9539 conectado")
-
 
 ############### Fracttal Sense Pins #################
 #     Pin setup for Fracttal Sense board.           #
@@ -132,6 +126,8 @@ class FracttalSensePins:
     # descomentar para usar el pin de interrupcion
     # w550_int_pin = int(ports_config.get("int_pin_35", 35))
     W550_INT_PIN = None
+
+    expander = None
 
     buzzer = Pin(int(ports_config.get("buzzer_pin", 13)), Pin.OUT)
 
@@ -176,7 +172,11 @@ class FracttalSensePins:
 
     @staticmethod
     def setup():
-        pass
+        # detectar el TCA9539
+        FracttalSensePins.expander = TCA9539(i2c_1)
+
+        if FracttalSensePins.expander.detect():
+            print("TCA9539 conectado")
 
 
 ############### Mobile #################
@@ -189,7 +189,8 @@ class MobilePins:
     # LED_B_PIN = int(ports_config.get("mobile_led_b_pin", 23))
     LED_G_PIN = int(ports_config.get("mobile_led_g_pin", 12))
     LED_R_PIN = int(ports_config.get("mobile_led_r_pin", 4))
-    BUTTON_PIN = int(ports_config.get("mobile_button_pin", 35))
+    button_pin = Pin(int(ports_config.get("mobile_button_pin", 35)), Pin.IN)
+    status_pin = Pin(int(ports_config.get("mobile_status_pin", 36)), Pin.IN)
 
     # se debe activar la fuente auxiliar para mantener la alimentación
     # del mcu cuando entra en modo de bajo consumo
@@ -238,11 +239,20 @@ class MobilePins:
 
     @staticmethod
     def enable_low_power_mode():
+        from machine import deepsleep
+        from esp32 import wake_on_ext1, WAKEUP_ANY_HIGH
         MobilePins.EN_3V3_PIN.on()
         MobilePins.EN_PWR_PIN.off()
+        wake_on_ext1((MobilePins.button_pin, MobilePins.status_pin), WAKEUP_ANY_HIGH)
+        deepsleep(60000) # Sleep for 60 seconds
 
 
 ####################################
 #           HardwarePins           #
 ####################################
 HardwarePins = MobilePins
+
+
+def supports_low_power_mode():
+    """Check if the current hardware supports low power mode."""
+    return HardwarePins is MobilePins

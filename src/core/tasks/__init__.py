@@ -3,6 +3,7 @@ from .task_reporting import TaskReporting
 from .task_ota import OtaTask
 from .task_io import IoTask
 from .task_watchdog import TaskWatchDog
+from .task_power_state_monitor import monitor_power_state
 
 __all__ = [
     "TaskBase",
@@ -10,4 +11,5 @@ __all__ = [
     "OtaTask",
     "IoTask",
     "TaskWatchDog",
+    "monitor_power_state",
 ]

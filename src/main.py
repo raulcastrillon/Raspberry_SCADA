@@ -3,6 +3,7 @@ import asyncio
 from core.board.config import to_bool
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
 from core.board import ui, UIState, ShieldType, PAGE_EVENT_CONFIG,load_config
+from core.board.pin_out import supports_low_power_mode
 
 
 reporting_worker: TaskReporting | None = None
@@ -96,5 +97,8 @@ async def main():
         task_list.append(internet_connection())
         task_list.append(reporting_worker.run(on_start_update=on_update_event))
         task_list.append(ota_worker.run())
+        if supports_low_power_mode():
+            from core.tasks import monitor_power_state
+            task_list.append(monitor_power_state())
 
     await asyncio.gather(*task_list)

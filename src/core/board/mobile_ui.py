@@ -16,9 +16,7 @@ class MobileUI(UIComponent):
         self.led_r = Pin(MobilePins.LED_R_PIN, Pin.OUT)
         self.led_g.off()
         self.led_r.off()
-        self.button = Pin(
-            MobilePins.BUTTON_PIN, Pin.IN
-        )  # No pull-up, using external pull-down
+        self.button = MobilePins.button_pin
         self.timer = MobilePins.UI_TIMER
 
         # LED management system
