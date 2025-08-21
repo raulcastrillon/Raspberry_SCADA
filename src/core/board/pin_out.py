@@ -194,7 +194,7 @@ class MobilePins:
     LED_G_PIN = int(ports_config.get("mobile_led_g_pin", 12))
     LED_R_PIN = int(ports_config.get("mobile_led_r_pin", 4))
     button_pin = Pin(int(ports_config.get("mobile_button_pin", 35)), Pin.IN)
-    status_pin = Pin(int(ports_config.get("mobile_status_pin", 36)), Pin.IN)
+    status_pin = Pin(int(ports_config.get("mobile_status_pin", 36)), Pin.IN, Pin.PULL_DOWN)
 
     # se debe activar la fuente auxiliar para mantener la alimentación
     # del mcu cuando entra en modo de bajo consumo
@@ -252,6 +252,8 @@ class MobilePins:
 
         MobilePins.EN_3V3_PIN.on()
         MobilePins.EN_PWR_PIN.off()
+        MobilePins.EN_3V3_PIN.init(hold=True)
+        MobilePins.EN_PWR_PIN.init(hold=True)
         wake_on_ext1((MobilePins.button_pin, MobilePins.status_pin), WAKEUP_ANY_HIGH)
         deepsleep(60000)  # Sleep for 60 seconds
 

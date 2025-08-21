@@ -2,7 +2,7 @@ import functools
 from core.board import Main, Measurement, Slot
 from core.drivers.ais3624dq import AIS3624DQ
 from core.drivers.time_driver import TimeDriver
-from core.board.pin_out import i2c_1
+from core.board.pin_out import i2c_1, MobilePins
 
 
 class ShieldMobile(Main):
@@ -19,12 +19,14 @@ class ShieldMobile(Main):
             self.ais3624dq = AIS3624DQ(i2c_1, address=AIS3624DQ.I2C_ADDR_DEFAULT)
             print("AIS3624DQ initialized successfully")
 
+            self.status_pin = MobilePins.status_pin
+
             # Create TimeDriver wrapper to track elapsed time when Z-axis > 1.0g
             self.time_driver = TimeDriver(
                 wrapped_driver=self,  # Wrap self to use read method
-                threshold_value=1.1,  # 1.1g threshold
+                threshold_value=0.5,  # For a digital input any threshold lesser than 1 works
                 storage_path="shield_mobile_timing",
-                save_interval_ms=30000  # Save every 30 seconds during active sessions
+                save_interval_ms=30000,  # Save every 30 seconds during active sessions
             )
             print("TimeDriver wrapper initialized successfully")
 
@@ -56,11 +58,8 @@ class ShieldMobile(Main):
             self.time_driver = None
 
     def read(self):
-        """Read method for TimeDriver to wrap - returns Z-axis acceleration"""
-        if self.ais3624dq is not None:
-            x_g, y_g, z_g = self.ais3624dq.read_acceleration()
-            return abs(z_g)  # Return absolute value for threshold comparison
-        return 0.0
+        """Read method for TimeDriver to wrap - returns status_pin value"""
+        return self.status_pin.value()
 
     async def _read_z_acceleration(self, **kwargs):
         """Read Z-axis acceleration value"""
