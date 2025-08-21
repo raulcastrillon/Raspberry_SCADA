@@ -198,8 +198,8 @@ class MobilePins:
 
     # se debe activar la fuente auxiliar para mantener la alimentación
     # del mcu cuando entra en modo de bajo consumo
-    EN_3V3_PIN = Pin(int(ports_config.get("mobile_en_3v3_pin", 25)), Pin.OUT)
-    EN_PWR_PIN = Pin(int(ports_config.get("mobile_en_voltage_pin", 15)), Pin.OUT)
+    EN_3V3_PIN = Pin(int(ports_config.get("mobile_en_3v3_pin", 25)), Pin.OUT, hold=False)
+    EN_PWR_PIN = Pin(int(ports_config.get("mobile_en_voltage_pin", 15)), Pin.OUT, hold=False)
 
     MODEM_ENABLE_PIN = int(ports_config.get("mobile_modem_enable_pin", 13))
     MODEM_RESET_PIN = int(ports_config.get("mobile_modem_reset_pin", 26))
