@@ -34,6 +34,15 @@ from .config import load_config, update_config
 from core.drivers.tca9539 import TCA9539
 
 
+def is_build_as_mobile() -> bool:
+    """Check if the current build is for mobile."""
+    from os import uname
+
+    if uname().machine.startswith("FRACTTAL_MOBILE"):
+        return True
+    return False
+
+
 # Crear una interfaz de red Wi-Fi en modo STA (cliente)
 wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
@@ -194,12 +203,18 @@ class MobilePins:
     LED_G_PIN = int(ports_config.get("mobile_led_g_pin", 12))
     LED_R_PIN = int(ports_config.get("mobile_led_r_pin", 4))
     button_pin = Pin(int(ports_config.get("mobile_button_pin", 35)), Pin.IN)
-    status_pin = Pin(int(ports_config.get("mobile_status_pin", 36)), Pin.IN, Pin.PULL_DOWN)
+    status_pin = Pin(
+        int(ports_config.get("mobile_status_pin", 36)), Pin.IN, Pin.PULL_DOWN
+    )
 
     # se debe activar la fuente auxiliar para mantener la alimentación
     # del mcu cuando entra en modo de bajo consumo
-    EN_3V3_PIN = Pin(int(ports_config.get("mobile_en_3v3_pin", 25)), Pin.OUT, hold=False)
-    EN_PWR_PIN = Pin(int(ports_config.get("mobile_en_voltage_pin", 15)), Pin.OUT, hold=False)
+    EN_3V3_PIN = Pin(
+        int(ports_config.get("mobile_en_3v3_pin", 25)), Pin.OUT, hold=False
+    )
+    EN_PWR_PIN = Pin(
+        int(ports_config.get("mobile_en_voltage_pin", 15)), Pin.OUT, hold=False
+    )
 
     MODEM_ENABLE_PIN = int(ports_config.get("mobile_modem_enable_pin", 13))
     MODEM_RESET_PIN = int(ports_config.get("mobile_modem_reset_pin", 26))
@@ -256,15 +271,6 @@ class MobilePins:
         MobilePins.EN_PWR_PIN.init(hold=True)
         wake_on_ext1((MobilePins.button_pin, MobilePins.status_pin), WAKEUP_ANY_HIGH)
         deepsleep(60000)  # Sleep for 60 seconds
-
-
-def is_build_as_mobile() -> bool:
-    """Check if the current build is for mobile."""
-    from os import uname
-
-    if uname().machine.startswith("FRACTTAL_MOBILE"):
-        return True
-    return False
 
 
 def _set_hardware_pins():
