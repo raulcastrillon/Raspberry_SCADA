@@ -18,7 +18,11 @@ class ShieldMobile(Main):
         try:
             self.ais3624dq = AIS3624DQ(i2c_1, address=AIS3624DQ.I2C_ADDR_DEFAULT)
             print("AIS3624DQ initialized successfully")
+        except Exception as e:
+            print(f"Error initializing AIS3624DQ: {e}")
+            self.ais3624dq = None
 
+        try:
             self.status_pin = MobilePins.status_pin
 
             # Create TimeDriver wrapper to track elapsed time when Z-axis > 1.0g
@@ -30,17 +34,18 @@ class ShieldMobile(Main):
             )
             print("TimeDriver wrapper initialized successfully")
 
-            # Add measurement for Z-axis acceleration
-            self.add_measurement(
-                Measurement(
-                    get_read_value=functools.partial(self._read_z_acceleration),
-                    label="g",
-                    slot=Slot.IO_ANALOG,
-                    channel=0,  # Z-axis channel
-                    max_value=24.0,  # Maximum possible range
-                    min_value=-24.0,  # Minimum possible range
-                ),
-            )
+            if self.ais3624dq:
+                # Add measurement for Z-axis acceleration
+                self.add_measurement(
+                    Measurement(
+                        get_read_value=functools.partial(self._read_z_acceleration),
+                        label="g",
+                        slot=Slot.IO_ANALOG,
+                        channel=0,  # Z-axis channel
+                        max_value=24.0,  # Maximum possible range
+                        min_value=-24.0,  # Minimum possible range
+                    ),
+                )
 
             # Add measurement for elapsed time above threshold
             self.add_measurement(
@@ -53,7 +58,7 @@ class ShieldMobile(Main):
                 ),
             )
         except RuntimeError as e:
-            print(f"Error initializing AIS3624DQ: {e}")
+            print(f"Error initializing: {e}")
             self.ais3624dq = None
             self.time_driver = None
 
