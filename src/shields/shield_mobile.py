@@ -78,8 +78,8 @@ class ShieldMobile(Main):
         if self.time_driver is not None:
             # Call read() to update the TimeDriver state
             self.time_driver.read()
-            # Return elapsed time in seconds
-            return self.time_driver.get_elapsed_time()
+            # Return elapsed time in hours
+            return self.time_driver.get_elapsed_time() / 3600
         return 0.0
 
 
