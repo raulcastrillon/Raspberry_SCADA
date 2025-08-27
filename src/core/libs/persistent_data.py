@@ -129,19 +129,29 @@ class PersistentData:
         """
 
         # Create new file for this data entry
+        current_file_index = self._current_file_index
         current_file = self._get_file_path(self._current_file_index)
+        temp_file = current_file + ".tmp"
 
         try:
-            with open(current_file, "w") as f:
+            # Write to temporary file first
+            with open(temp_file, "w") as f:
                 json.dump(data, f)
 
-            # Move to next file index for future data
+            os.rename(temp_file, current_file)
+
             self._current_file_index += 1
 
-            # Clean up old files if necessary
             self._cleanup_old_files()
 
         except OSError as e:
+            # Clean up temporary file if it exists
+            try:
+                os.remove(temp_file)
+            except OSError:
+                pass
+
+            self._current_file_index = current_file_index  # revert index on failure
             print(f"Error storing data: {e}")
 
     def get_latest(self) -> Optional[Dict[str, Any]]:
