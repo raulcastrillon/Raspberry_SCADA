@@ -1,10 +1,11 @@
 import asyncio
 import time
 from core.board.pin_out import HardwarePins, supports_low_power_mode
+from core.tasks.task_base import TaskBase
 
 
 def _check_reset_cause():
-    from machine import  reset_cause, wake_reason, DEEPSLEEP_RESET, EXT1_WAKE
+    from machine import reset_cause, wake_reason, DEEPSLEEP_RESET, EXT1_WAKE
 
     if not supports_low_power_mode():
         return
@@ -23,35 +24,56 @@ def _check_reset_cause():
         HardwarePins.enable_low_power_mode()
 
 
-async def monitor_power_state():
-    if not supports_low_power_mode():
-        print("[PowerMonitor] Low power mode not supported on this hardware.")
-        return
+class TaskPowerStateMonitor(TaskBase):
+    def __init__(self):
+        super().__init__(
+            name="PowerStateMonitor",
+            description="Monitors hardware status pin and manages low power mode",
+        )
+        self.low_state_start_time = None
 
-    _check_reset_cause()
+    async def run(self):
+        if not supports_low_power_mode():
+            print("[PowerMonitor] Low power mode not supported on this hardware.")
+            return
 
-    print("[PowerMonitor] Starting power state monitoring...")
+        _check_reset_cause()
 
-    low_state_start_time = None
+        print("[PowerMonitor] Starting power state monitoring...")
 
-    while True:
-        try:
-            # Check if status pin is low
-            if HardwarePins.status_pin.value() == 0:  # Pin is low
-                if low_state_start_time is None:
-                    # Start tracking low state time
-                    low_state_start_time = time.ticks_ms()
-                elif time.ticks_diff(time.ticks_ms(), low_state_start_time) > 60000:
-                    print("[PowerMonitor] Status pin low for more than 60 seconds.")
-                    print("[PowerMonitor] Enabling low power mode.")
-                    HardwarePins.enable_low_power_mode()
-                    low_state_start_time = None  # Reset after enabling low power mode
-            else:
-                # Pin is high, reset the timer
-                low_state_start_time = None
+        while True:
+            try:
+                # Check for suspend request
+                await self.is_suspend(self._on_suspend, self._on_resume)
 
-        except Exception as e:
-            print(f"[PowerMonitor] Error monitoring power state: {e}")
-            low_state_start_time = None  # Reset on error
+                # Check if status pin is low
+                if HardwarePins.status_pin.value() == 0:  # Pin is low
+                    if self.low_state_start_time is None:
+                        # Start tracking low state time
+                        self.low_state_start_time = time.ticks_ms()
+                    elif (
+                        time.ticks_diff(time.ticks_ms(), self.low_state_start_time)
+                        > 60000
+                    ):
+                        print("[PowerMonitor] Status pin low for more than 60 seconds.")
+                        print("[PowerMonitor] Enabling low power mode.")
+                        HardwarePins.enable_low_power_mode()
+                        self.low_state_start_time = None
+                else:
+                    # Pin is high, reset the timer
+                    self.low_state_start_time = None
 
-        await asyncio.sleep(1)
+            except Exception as e:
+                print(f"[PowerMonitor] Error monitoring power state: {e}")
+                self.low_state_start_time = None  # Reset on error
+
+            await asyncio.sleep(1)
+
+    def _on_suspend(self):
+        """Called when task is being suspended"""
+        print("[PowerMonitor] Suspending monitoring...")
+        self.low_state_start_time = None
+
+    def _on_resume(self):
+        """Called when task is being resumed"""
+        print("[PowerMonitor] Resuming monitoring...")

@@ -2,13 +2,14 @@ import asyncio
 
 from core.board.config import to_bool
 from core.tasks import IoTask, TaskReporting, OtaTask, TaskWatchDog
-from core.board import ui, UIState, ShieldType, PAGE_EVENT_CONFIG,load_config
+from core.board import ui, UIState, ShieldType, PAGE_EVENT_CONFIG, load_config
 from core.board.pin_out import supports_low_power_mode
 
 
 reporting_worker: TaskReporting | None = None
 ota_worker: OtaTask | None = None
 io_worker: IoTask | None = None
+monitor_power_mode_worker = None
 
 
 def on_update_event():
@@ -21,23 +22,27 @@ def on_update_event():
 async def on_start_update_process():
     global reporting_worker
     global io_worker
+    global monitor_power_mode_worker
     print("OTA Update started")
     if reporting_worker:
         await reporting_worker.suspend()
     if io_worker:
         await io_worker.suspend()
-    else:
-        print("Io worker not found")
+    if monitor_power_mode_worker:
+        await monitor_power_mode_worker.suspend()
 
 
 async def on_finish_update_process():
     global reporting_worker
     global io_worker
+    global monitor_power_mode_worker
     print("OTA Update finished")
     if reporting_worker:
         await reporting_worker.resume()
     if io_worker:
         await io_worker.resume()
+    if monitor_power_mode_worker:
+        await monitor_power_mode_worker.resume()
 
     ui.set_state(UIState.MAIN)
 
@@ -66,14 +71,18 @@ async def main():
     is_bluetooth = to_bool(general["bluetooth"], False)
     bluetooth_serials = []
     if is_bluetooth:
-        bluetooth_serials = [int(serial.strip()) for serial in general["bluetooth_serials"].split(",")]
+        bluetooth_serials = [
+            int(serial.strip()) for serial in general["bluetooth_serials"].split(",")
+        ]
 
     task_list = []
     io_worker = IoTask(shield, bluetooth_serials=bluetooth_serials)
     task_list.append(io_worker.run(is_modbus_slave))
 
     watch_dog = TaskWatchDog()
-    task_list.append(watch_dog.run(mode=mode, on_start_update=on_update_event))  # Configura el evento de actualización
+    task_list.append(
+        watch_dog.run(mode=mode, on_start_update=on_update_event)
+    )  # Configura el evento de actualización
 
     # Crea tareas asíncronas
     if mode == PAGE_EVENT_CONFIG:
@@ -98,7 +107,10 @@ async def main():
         task_list.append(reporting_worker.run(on_start_update=on_update_event))
         task_list.append(ota_worker.run())
         if supports_low_power_mode():
-            from core.tasks import monitor_power_state
-            task_list.append(monitor_power_state())
+            from core.tasks import TaskPowerStateMonitor
+
+            global monitor_power_mode_worker
+            monitor_power_mode_worker = TaskPowerStateMonitor()
+            task_list.append(monitor_power_mode_worker.run())
 
     await asyncio.gather(*task_list)

@@ -141,10 +141,7 @@ class IoTask(TaskBase):
 
         while True:
             try:
-                if self.is_suspend_requested():
-                    await self.acknowledge_suspend()
-                if self.is_resume_requested():
-                    self.acknowledge_resume()
+                await self.is_suspend()
 
                 await self.read_io()
                 self.update_ui()

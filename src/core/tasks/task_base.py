@@ -49,9 +49,12 @@ class TaskBase:
     def is_resume_requested(self):
         return self.__resume_event.is_set()
 
-    async def is_suspend(self, action_suspend):
+    async def is_suspend(self, action_suspend=None, action_resume=None):
         if self.is_suspend_requested():
-            action_suspend()
+            if action_suspend:
+                action_suspend()
             await self.acknowledge_suspend()
         if self.is_resume_requested():
+            if action_resume:
+                action_resume()
             self.acknowledge_resume()

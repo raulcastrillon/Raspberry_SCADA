@@ -296,10 +296,7 @@ class TaskReporting(TaskBase):
         ui.on_event(UIEvent.SEND_DATA, self.manual_send_data)
 
         while True:
-            if self.is_suspend_requested():
-                await self.acknowledge_suspend()
-            if self.is_resume_requested():
-                self.acknowledge_resume()
+            await self.is_suspend()
 
             self.check_periodic_data()
             self._store_elapsed_time_periodically()

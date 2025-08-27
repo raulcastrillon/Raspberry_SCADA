@@ -25,7 +25,7 @@ class ShieldMobile(Main):
         try:
             self.status_pin = MobilePins.status_pin
 
-            # Create TimeDriver wrapper to track elapsed time when Z-axis > 1.0g
+            # Create TimeDriver wrapper to track elapsed time when status pin is high
             self.time_driver = TimeDriver(
                 wrapped_driver=self,  # Wrap self to use read method
                 threshold_value=0.5,  # For a digital input any threshold lesser than 1 works
