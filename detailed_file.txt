@@ -1,0 +1,151 @@
+
+---
+
+## 📌 Archivos principales
+
+### `main.py`
+- Punto de entrada del sistema.
+- Carga configuración y logs.
+- Inicia los **tres hilos principales**:
+  - `sensors.py` → lecturas de sensores.
+  - `communications.py` → envío de datos por HTTPS a Fracttal One.
+  - `display.py` → mostrar datos en Nextion.
+- Mantiene vivo el programa hasta que el usuario lo detiene.
+
+---
+
+### `setup.py`
+- Script estándar de Python para definir el proyecto como un **paquete instalable**.
+- Permite instalar dependencias y ejecutar con `raspi-app`.
+- Útil si quieres distribuir el software en otros equipos o empaquetarlo.
+
+---
+
+### `Makefile`
+- Colección de comandos rápidos para manejar el proyecto.
+- Ejemplos:
+  - `make install` → instala dependencias en un entorno virtual.
+  - `make run` → ejecuta el proyecto.
+  - `make test` → corre pruebas unitarias.
+  - `make lint` → analiza estilo de código.
+  - `make clean` → limpia archivos temporales.
+- Ayuda a mantener un flujo de trabajo profesional y repetible.
+
+---
+
+## 📌 Carpeta `config/`
+
+### `settings.json`
+- Archivo de configuración en formato JSON.
+- Contiene parámetros clave:
+  - Puerto GPIO del sensor.
+  - URL de la API de Fracttal One.
+  - API key de autenticación.
+  - Puerto serie y baudrate de la pantalla Nextion.
+  - Nivel de logging.
+
+### `logging.conf`
+- Configuración detallada del sistema de **logs**.
+- Define:
+  - Nivel de detalle (`INFO`, `DEBUG`, `ERROR`).
+  - Destino (consola y archivo `logs/app.log`).
+  - Formato (timestamp, módulo, mensaje).
+- Permite depurar errores y mantener registro histórico.
+
+### `config_loader.py`
+- Funciones auxiliares:
+  - `load_config()` → lee `settings.json`.
+  - `setup_logging()` → aplica `logging.conf`.
+- Evita repetir código en `main.py` y en los hilos.
+
+---
+
+## 📌 Carpeta `threads/`
+
+### `sensors.py`
+- Encargado de leer datos de sensores conectados a la Raspberry (GPIO/I2C/SPI).
+- En el ejemplo: genera una lectura simulada de temperatura.
+- Guarda el valor en un archivo compartido (`logs/last_value.txt`).
+
+### `communications.py`
+- Envía periódicamente los valores del sensor a **Fracttal One** por **HTTPS POST**.
+- Usa la librería `requests`.
+- Incluye autenticación con API key.
+- Maneja reintentos y loguea errores de comunicación.
+
+### `display.py`
+- Se conecta al puerto serie de la Raspberry Pi.
+- Muestra en la pantalla Nextion los últimos valores leídos.
+- Formatea el texto para visualizarlo claramente.
+- Ejemplo: `Temp: 23.4 C`.
+
+### `utils.py`
+- Funciones auxiliares reutilizables.
+- Ejemplo: normalización de valores.
+- Ideal para guardar transformaciones matemáticas, filtros de señal o utilidades genéricas.
+
+---
+
+## 📌 Carpeta `logs/`
+
+### `app.log`
+- Archivo donde se registran todos los eventos y errores.
+- Útil para depuración y auditoría.
+- Se puede configurar para que rote automáticamente y no crezca indefinidamente.
+
+### `last_value.txt`
+- Archivo temporal generado por `sensors.py`.
+- Guarda el último valor leído del sensor.
+- Sirve como **punto de intercambio** simple entre hilos.
+
+---
+
+## 📌 Carpeta `tests/`
+
+### `test_sensors.py`
+- Pruebas unitarias para `sensors.py`.
+- Verifica que la función de lectura devuelva valores válidos.
+
+### `test_comm.py`
+- Pruebas unitarias para `communications.py`.
+- Simula envío de datos y valida respuestas.
+
+### `__init__.py`
+- Marca la carpeta como módulo de Python.
+
+---
+
+## 📌 Archivos de soporte
+
+### `requirements.txt`
+- Lista de dependencias de Python.
+- Ejemplo:
+  - `requests` (HTTP/HTTPS).
+  - `pyserial` (pantalla Nextion).
+  - `RPi.GPIO` (sensores en GPIO).
+
+### `README.md`
+- Documento principal para nuevos usuarios.
+- Contiene:
+  - Descripción general del proyecto.
+  - Instrucciones de instalación.
+  - Ejemplo de uso.
+  - Notas de configuración.
+
+### `.gitignore`
+- Evita subir archivos innecesarios al repositorio.
+- Ejemplos:
+  - `__pycache__/`
+  - `.venv/`
+  - `*.log`
+  - `*.pyc`
+
+---
+
+# ✅ Conclusión
+
+Esta estructura permite que el proyecto sea:
+- **Modular** → cada hilo se ocupa de una tarea independiente.  
+- **Escalable** → fácil agregar nuevos sensores, protocolos o pantallas.  
+- **Mantenible** → logs centralizados, configuración externa y pruebas unitarias.  
+

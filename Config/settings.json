@@ -1,0 +1,8 @@
+{
+  "sensor_pin": 4,
+  "api_url": "https://api.fracttal.com/ingest",
+  "api_key": "TU_API_KEY",
+  "serial_port": "/dev/ttyAMA0",
+  "baud_rate": 9600,
+  "log_level": "INFO"
+}
