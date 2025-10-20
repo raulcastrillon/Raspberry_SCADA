@@ -2,7 +2,16 @@ from .main import Main, ShieldType
 from .config import get_root_path, write_config, load_config, update_config, load_records, save_records, delete_all_records
 from .default_config import default_config
 from .measurement import IoType, AlarmStatus, Slot, Measurement
-from .network import network_manager
+import sys
+
+# Detectar entorno: MicroPython o Python estándar
+if "machine" in sys.modules:
+    # Estamos en MicroPython (ESP32, LoPy, etc.)
+    from .network import network_manager
+else:
+    # Estamos en Python estándar (Raspberry, PC, etc.)
+    from .network_raspberry import network_manager
+    
 from .display import (
     PAGE_NETWORK,
     PAGE_MAIN,
